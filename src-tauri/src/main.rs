@@ -1,4 +1,5 @@
 mod gan;
+mod signin;
 use btleplug::{
     api::{
         Central, CentralEvent, CentralState, CharPropFlags, Manager as _, Peripheral as _,
@@ -404,37 +405,91 @@ async fn stale_radio_status_expires() {
 }
 
 #[tauri::command]
-fn history(app: tauri::AppHandle, value: Option<String>) -> Result<String> {
+fn history(
+    app: tauri::AppHandle,
+    value: Option<String>,
+    owner: Option<String>,
+    claim: bool,
+) -> Result<String> {
     let path = app.path().app_data_dir().map_err(error)?;
     std::fs::create_dir_all(&path).map_err(error)?;
-    let db = Connection::open(path.join("practice.sqlite")).map_err(error)?;
-    store_attempt(&db, value)
+    let mut db = Connection::open(path.join("practice.sqlite")).map_err(error)?;
+    store_attempt(&mut db, value, owner.as_deref().unwrap_or(""), claim).map_err(error)
 }
-fn store_attempt(db: &Connection, value: Option<String>) -> Result<String> {
-    db.execute_batch(
+fn store_attempt(
+    db: &mut Connection,
+    value: Option<String>,
+    owner: &str,
+    claim: bool,
+) -> rusqlite::Result<String> {
+    let tx = db.transaction_with_behavior(rusqlite::TransactionBehavior::Immediate)?;
+    tx.execute_batch(
         "CREATE TABLE IF NOT EXISTS attempts (id INTEGER PRIMARY KEY, record TEXT NOT NULL)",
-    )
-    .map_err(error)?;
-    if let Some(record) = value {
-        db.execute("INSERT INTO attempts (record) VALUES (?1)", [record])
-            .map_err(error)?;
-        return Ok("[]".into());
+    )?;
+    if !tx.query_row(
+        "SELECT EXISTS(SELECT 1 FROM pragma_table_info('attempts') WHERE name='owner')",
+        [],
+        |r| r.get::<_, bool>(0),
+    )? {
+        tx.execute_batch(
+            "ALTER TABLE attempts ADD COLUMN owner TEXT NOT NULL DEFAULT '';
+            ALTER TABLE attempts ADD COLUMN event_id TEXT;
+            CREATE UNIQUE INDEX event_ids ON attempts(owner,event_id);",
+        )?;
     }
-    db.query_row("SELECT COALESCE('[' || group_concat(record) || ']', '[]') FROM (SELECT record FROM attempts ORDER BY id DESC)",[],|r| r.get(0)).map_err(error)
+    tx.execute(
+        "UPDATE attempts SET event_id=lower(hex(randomblob(16))) WHERE event_id IS NULL",
+        [],
+    )?;
+    if claim && !owner.is_empty() {
+        tx.execute("UPDATE attempts SET owner=?1 WHERE owner=''", [owner])?;
+    }
+    let result = if let Some(record) = value {
+        tx.execute("INSERT INTO attempts(record,owner,event_id) VALUES(?1,?2,json_extract(?1,'$.id')) ON CONFLICT(owner,event_id) DO NOTHING",rusqlite::params![record,owner])?;
+        "[]".into()
+    } else {
+        tx.query_row("SELECT COALESCE('[' || group_concat(row) || ']', '[]') FROM
+          (SELECT json_set(record,'$.id',event_id) AS row FROM attempts WHERE owner=?1 ORDER BY id DESC)",[owner],|r|r.get(0))?
+    };
+    tx.commit()?;
+    Ok(result)
 }
 #[test]
-fn local_history_is_newest_first() {
-    let db = Connection::open_in_memory().unwrap();
-    assert_eq!(store_attempt(&db, None).unwrap(), "[]");
-    store_attempt(&db, Some("1".into())).unwrap();
-    store_attempt(&db, Some("2".into())).unwrap();
-    assert_eq!(store_attempt(&db, None).unwrap(), "[2,1]");
+fn migrate_claim_and_isolate_history() {
+    let mut db = Connection::open_in_memory().unwrap();
+    db.execute_batch(
+        r#"CREATE TABLE attempts(id INTEGER PRIMARY KEY,record TEXT NOT NULL);
+    INSERT INTO attempts(record) VALUES('{"title":"old"}')"#,
+    )
+    .unwrap();
+    let local = store_attempt(&mut db, None, "", false).unwrap();
+    assert!(local.contains("old") && local.contains("id"));
+    assert_eq!(store_attempt(&mut db, None, "alice", true).unwrap(), local);
+    assert_eq!(store_attempt(&mut db, None, "", false).unwrap(), "[]");
+    assert_eq!(store_attempt(&mut db, None, "bob", true).unwrap(), "[]");
+    for _ in 0..2 {
+        store_attempt(
+            &mut db,
+            Some(r#"{"title":"new","id":"abc"}"#.into()),
+            "alice",
+            false,
+        )
+        .unwrap();
+    }
+    let rows = store_attempt(&mut db, None, "alice", false).unwrap();
+    assert_eq!(rows.matches("new").count(), 1);
+    assert!(rows.find("new") < rows.find("old"));
 }
 fn main() {
     tauri::Builder::default()
         .manage(Radio::default())
         .invoke_handler(tauri::generate_handler![
-            scan, stop_scan, connect, disconnect, history
+            scan,
+            stop_scan,
+            connect,
+            disconnect,
+            history,
+            signin::google_login
         ])
         .run(tauri::generate_context!())
         .expect("failed to start Cubing");

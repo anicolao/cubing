@@ -466,10 +466,6 @@ test('Recover a saved cube after a timeout', async ({ page }, info) => {
 
 test('Guide a physical scramble', async ({ page }, info) => {
   const s = story(page, info, 'physical', 'Time a physical solve with simulated turns')
-  await page.addInitScript(() => {
-    let seed = 123
-    Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
-  })
   await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') })
   await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'))
   await s.step(
@@ -478,6 +474,11 @@ test('Guide a physical scramble', async ({ page }, info) => {
     async () => {
       await page.goto('/')
       await click(page, 'Practice')
+      // Module initialization may consume randomness before the first scramble.
+      await page.evaluate(() => {
+        let seed = 123
+        Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+      })
       await click(page, 'Physical')
     },
     () => cube(page, solved)

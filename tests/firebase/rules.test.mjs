@@ -30,7 +30,7 @@ async function identity(google = true) {
   )
   const user = await res.json()
   if (!res.ok) throw Error(user.error?.message)
-  return { uid: user.localId, token: user.idToken }
+  return { uid: user.localId, token: user.idToken, email: user.email }
 }
 
 function value(v) {
@@ -198,4 +198,100 @@ test('RTDB isolates live frames, rejects stale traffic and allows owner cleanup'
   await check(put({ seq: 2, kind: 'activity', move: undefined }), 200)
   await check(live(a, a.uid, session, 'DELETE'), 200)
   assert.equal(await check(live(a, a.uid, session), 200), 'null')
+})
+
+function pathRequest(user, path, method = 'GET', data) {
+  const url = new URL('http://127.0.0.1:19012/' + path + '.json')
+  url.searchParams.set('ns', project + '-default-rtdb')
+  if (user) url.searchParams.set('auth', user.token)
+  return fetch(url, { method, body: JSON.stringify(data) })
+}
+test('Availability requires the verified email and allows exact lookup only', async () => {
+  const host = await identity(),
+    guest = await identity()
+  const path = 'availability/' + host.email
+  const ad = {
+    update: { name: db + '/' + path, ...value({ id: id(), host: host.uid }).mapValue },
+    updateTransforms: [{ fieldPath: 'updated', setToServerValue: 'REQUEST_TIME' }]
+  }
+  await check(commit(host, [ad]), 200)
+  await check(read(guest, path), 200)
+  await check(read(null, path), 403)
+  await check(read(guest, 'availability'), 403)
+  await check(
+    commit(guest, [
+      { ...ad, update: { ...ad.update, fields: { ...ad.update.fields, host: value(guest.uid) } } }
+    ]),
+    403
+  )
+  await check(commit(guest, [{ delete: ad.update.name }]), 403)
+  await check(commit(host, [{ delete: ad.update.name }]), 200)
+})
+test('Practice guests share one board but cannot publish, hijack, or delete an unlisted room', async () => {
+  const host = await identity(),
+    guest = await identity(),
+    room = id()
+  const path = 'rooms/' + room
+  const board = { stage: 0, index: 0, seq: 0, mode: 'follow', round: 0, trail: '-' }
+  const meta = {
+    kind: 'practice',
+    host: host.uid,
+    listed: false,
+    label: 'Friends',
+    beat: { '.sv': 'timestamp' }
+  }
+  await check(pathRequest(host, path, 'PUT', { ...meta, board }), 200)
+  await check(pathRequest(guest, 'rooms'), 401, 403)
+  await check(pathRequest(null, path), 401, 403)
+  await check(pathRequest(guest, path), 200)
+  await check(
+    pathRequest(guest, 'lobby/' + guest.uid, 'PUT', {
+      id: room,
+      kind: meta.kind,
+      label: meta.label,
+      beat: meta.beat
+    }),
+    401,
+    403
+  )
+  await check(pathRequest(guest, path + '/host', 'PUT', guest.uid), 401, 403)
+  await check(pathRequest(guest, path + '/board', 'PUT', { ...board, seq: 1, trail: '-U' }), 200)
+  await check(pathRequest(guest, path + '/board', 'PUT', { ...board, seq: 1, trail: '-F' }), 401, 403)
+  await check(pathRequest(guest, path + '/board', 'PUT', { ...board, seq: 2, trail: '-bad' }), 401, 403)
+  await check(pathRequest(guest, path + '/board', 'DELETE'), 401, 403)
+  await check(pathRequest(guest, path, 'DELETE'), 401, 403)
+  await check(pathRequest(host, path, 'DELETE'), 200)
+  await check(pathRequest(guest, path + '/board', 'PUT', board), 401, 403)
+})
+test('Watch-only room rejects all viewer controls and screen writes', async () => {
+  const host = await identity(),
+    guest = await identity(),
+    path = 'rooms/' + id()
+  const screen = { stickers: '0'.repeat(54), title: 'Cross', status: 'Ready', count: 0 }
+  await check(
+    pathRequest(host, path, 'PUT', {
+      kind: 'watch',
+      host: host.uid,
+      listed: true,
+      label: 'Live',
+      beat: { '.sv': 'timestamp' },
+      screen
+    }),
+    200
+  )
+  await check(pathRequest(guest, path + '/screen'), 200)
+  await check(pathRequest(guest, path + '/screen', 'PUT', { ...screen, count: 12 }), 401, 403)
+  await check(
+    pathRequest(guest, path + '/board', 'PUT', {
+      stage: 0,
+      index: 0,
+      seq: 0,
+      mode: 'follow',
+      round: 0,
+      trail: '-'
+    }),
+    401,
+    403
+  )
+  await check(pathRequest(host, path, 'DELETE'), 200)
 })

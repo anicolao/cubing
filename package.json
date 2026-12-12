@@ -19,6 +19,10 @@
     "pree2e:candidate": "node -e \"require('fs').rmSync('.e2e/candidate',{recursive:true,force:true})\""
   },
   "dependencies": {
+    "@firebase/app": "^0.16.7",
+    "@firebase/auth": "^1.13.11",
+    "@firebase/database": "^1.1.6",
+    "@firebase/firestore": "^4.20.0",
     "@fontsource-variable/inter": "^5.3.1",
     "@fontsource-variable/space-grotesk": "^5.3.1",
     "@lucide/svelte": "^1.90.0",

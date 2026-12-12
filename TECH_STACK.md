@@ -15,7 +15,7 @@ The initial [GAN adapter](src-tauri/src/gan.rs) implements the Gen 2 move stream
 | Rust session engine | Own move ordering, cube state, timing, gestures, replay and stage detection. Run scramble generation and solution search away from the input path. |
 | [Tauri commands and channels](https://v2.tauri.app/develop/calling-frontend/) | Use commands for requests such as connecting a cube or loading a case. Stream ordered updates to Svelte over a channel so animation speed cannot affect recorded times. |
 | SQLite | Store attempts locally with their initial state, orientation, mode, moves, timestamps, timing source and completion status. Keep private device preferences separate from shareable records. |
-| Firebase (planned) | Use Google sign-in for optional cloud storage. Commit durable solver events to Cloud Firestore. Publish transient turn and connection summaries to Realtime Database. |
+| [Firebase](BACKEND.md) | Use Google sign-in for optional cloud storage. Commit durable solver events to Cloud Firestore. Use Realtime Database for transient Bluetooth activity, public availability, shared practice and watch-only rooms. |
 
 ## Connecting a cube
 
@@ -48,7 +48,9 @@ Represent Roux and CFOP stages as goals over cube state and allowed orientations
 
 The [backend design](BACKEND.md) keeps signed-out practice entirely local. After Google sign-in, SQLite queues existing and new practice records for the solver’s private Firestore log. Replay and statistics use committed events and pending local changes. A separate Realtime Database stream carries short-lived activity. Local Bluetooth timing stays independent of network availability.
 
-For later discussion and shared practice, share a versioned copy of the initial position, orientation, selected move range and goal. A partner can open it in controller mode and attach their own recorded continuation as a reply. Exclude Bluetooth identifiers and unrelated history. Enforce the chosen audience on posts and embedded attempts.
+Each shared practice room has one virtual cube. Realtime Database transactions order participants’ moves, case changes and resets. A watch-only room sends a snapshot of the host’s live position, timer and turn count. Signed-in solvers can list a room publicly or publish a short-lived exact email lookup in Firestore.
+
+For later discussion, share a versioned copy of the initial position, orientation, selected move range and goal. A partner can open it in controller mode and attach their own recorded continuation as a reply. Exclude Bluetooth identifiers and unrelated history. Enforce the chosen audience on posts and embedded attempts.
 
 ## First hardware tests
 

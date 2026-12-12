@@ -29,6 +29,7 @@ let
       root = ../.;
       fileset = lib.fileset.unions [
         ../src
+        ../src-tauri/firebase-config.json
         ../static
         ../package.json
         ../vite.config.ts
@@ -107,6 +108,11 @@ in
         mainProgram = manifest.name;
       };
     }
+    // lib.optionalAttrs isLinux {
+      preFixup = ''
+        gappsWrapperArgs+=(--prefix PATH : "${lib.makeBinPath [ pkgs.xdg-utils ]}")
+      '';
+    }
     // lib.optionalAttrs isDarwin {
       # Seal the bundle after Nix has stripped the binary and fixed library paths.
       postFixup = ''
@@ -125,7 +131,7 @@ in
       pkg-config
       git
       importNpmLock.hooks.linkNodeModulesHook
-    ];
+    ] ++ lib.optionals isLinux [ pkgs.xdg-utils ];
     buildInputs = nativeLibraries;
     npmDeps = modules;
     PLAYWRIGHT_BROWSERS_PATH = import ./playwright.nix { inherit pkgs; };

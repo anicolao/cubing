@@ -751,3 +751,32 @@ input {
     transition: none;
   }
 }
+.room-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 18px;
+  color: var(--mint);
+  background: #19312f;
+  margin: 18px 0;
+  border-radius: 12px;
+  overflow-wrap: anywhere;
+}
+.room-bar button {
+  flex: none;
+}
+@media (max-width: 760px) {
+  .bar button.pair {
+    max-width: 65%;
+    overflow-wrap: anywhere;
+  }
+  .bar nav {
+    gap: 0;
+  }
+  .bar nav button {
+    gap: 5px;
+    padding: 10px 5px;
+    font-size: 12px;
+  }
+}
