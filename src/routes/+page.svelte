@@ -32,9 +32,10 @@
   import { courses, stages, goals } from '../lib/lessons.ts'
   import { faces, apply, ganTurn, scramble, solved } from '../lib/cube.ts'
   import { newSession, nextTurn, duration, type Attempt } from '../lib/session.ts'
+  import { newReview, reviewTurn } from '../lib/review.ts'
   import { history, connect, disconnect, scan, stopScan, native, type Device } from '../lib/native.ts'
   import './style.css'
-  type View = 'Learn' | 'Practice' | 'History' | 'Replay'
+  type View = 'Learn' | 'Review' | 'Practice' | 'History' | 'Replay'
   const pages = [
     { label: 'Learn', icon: BookOpen },
     { label: 'Practice', icon: Timer },
@@ -52,13 +53,17 @@
   let records = $state<Attempt[]>([]),
     replay = $state<Attempt | null>(null)
   let session = $state.raw(newSession(courses[0][0].start, 'cross'))
+  let review = $state.raw(newReview(courses[0][0].start))
+  let reviewing = $derived(view === 'Review')
   let physical = $state(false),
     hint = $state(false),
     expanded = $state(false),
     running = $state(false)
   let moves = $derived(view === 'Replay' && replay ? replay.turns.map((t) => t.token) : lesson.moves)
   let start = $derived(view === 'Replay' && replay ? replay.start : lesson.start)
-  let position = $derived(view === 'Practice' ? session.state : apply(moves.slice(0, cursor), start))
+  let position = $derived(
+    reviewing ? review.state : view === 'Practice' ? session.state : apply(moves.slice(0, cursor), start)
+  )
   let motion = $state<{ from: number[]; token: string } | null>(null)
   let yaw = $state(45),
     pitch = $state(30)
@@ -99,6 +104,10 @@
     modal.close()
     popup = ''
   }
+  function restartReview() {
+    motion = null
+    review = newReview(lesson.start)
+  }
   function reset() {
     stop()
     motion = null
@@ -108,6 +117,7 @@
     began = 0
     interrupted = false
     home()
+    if (reviewing) restartReview()
     session = physical ? newSession(solved, 'solve', scramble()) : newSession(lesson.start, lesson.goal)
   }
   function go(dest: View, full = false) {
@@ -165,11 +175,20 @@
       clock = 0
     }
     if (popup || !ready || interrupted) return
+    if (reviewing) {
+      if (device && !bluetooth) return
+      const next = reviewTurn(review, moves, token)
+      motion =
+        next.state === review.start || next.state === review.state ? null : { from: review.state, token }
+      review = next
+      return
+    }
     if (guided && bluetooth) {
       if (token === 'U') step(cursor + 1)
       if (token === "U'") step(cursor - 1)
       if (token === 'R') go('Practice')
       if (token === 'L' && view === 'Learn') advance(1)
+      if (token === 'B' && view === 'Learn') go('Review')
       return
     }
     if (!practice || (!bluetooth && device)) return
@@ -189,7 +208,8 @@
   function key(e: KeyboardEvent) {
     if (popup || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
     const face = e.key.toUpperCase()
-    if (practice && faces.includes(face)) turn(face + (e.shiftKey ? "'" : ''), performance.now())
+    if ((practice || reviewing) && faces.includes(face))
+      turn(face + (e.shiftKey ? "'" : ''), performance.now())
     if (guided && e.key === 'ArrowRight') step(cursor + 1)
     if (guided && e.key === 'ArrowLeft') step(cursor - 1)
     if (e.key === 'Escape') expanded = false
@@ -327,7 +347,9 @@
     <nav>
       {#each pages as p}
         <button
-          class:active={view === p.label || (view === 'Replay' && p.label === 'History')}
+          class:active={view === p.label ||
+            (view === 'Replay' && p.label === 'History') ||
+            (reviewing && p.label === 'Learn')}
           onclick={() => go(p.label)}
         >
           <p.icon size={17} />{p.label}
@@ -352,13 +374,15 @@
       <h1>
         {view === 'Learn'
           ? 'CFOP essentials'
-          : view === 'History'
-            ? 'Solve history'
-            : view === 'Replay'
-              ? 'Solve replay'
-              : physical
-                ? 'Physical solve'
-                : 'Virtual practice'}
+          : reviewing
+            ? 'Review lesson'
+            : view === 'History'
+              ? 'Solve history'
+              : view === 'Replay'
+                ? 'Solve replay'
+                : physical
+                  ? 'Physical solve'
+                  : 'Virtual practice'}
       </h1>
     </div>
     {#if view === 'Learn'}
@@ -433,6 +457,24 @@
           <Cube state={position} {yaw} {pitch} {motion} />
         </div>
         <div class="under"><Move3d size={16} /> Drag to rotate</div>
+        {#if reviewing}
+          <div class="review-controls">
+            <div role="status" class:correction={review.undo.length > 0}>
+              {#if review.undo.length}
+                Undo with <strong>{review.undo.at(-1)}</strong>
+              {:else if review.half}
+                Repeat <strong>{review.half}</strong> to finish {moves[review.cursor]}
+              {:else if review.cursor === moves.length}
+                <Check size={17} /> Sequence complete
+              {:else}
+                Next <strong>{moves[review.cursor]}</strong>
+              {/if}
+            </div>
+            <button class="outline" onclick={restartReview}>
+              <RotateCcw size={15} /> Reset to start
+            </button>
+          </div>
+        {/if}
         {#if guided}
           <div class="transport">
             <button title="Restart demonstration" onclick={() => step(0)}>
@@ -456,13 +498,13 @@
             </button>
             <span>{cursor} / {moves.length}</span>
           </div>
-        {:else}
+        {:else if !reviewing || !device}
           <div class="entry">
             {#if device}<small>{device.name} · Yellow up · Green front</small>
             {:else}
               {#each [...faces] as face}<div>
                   {#each [face, face + "'"] as token}<button
-                      disabled={session.done || interrupted}
+                      disabled={!reviewing && (session.done || interrupted)}
                       onclick={() => turn(token, performance.now())}
                     >
                       {token}
@@ -543,10 +585,40 @@
             </button>
             {#if !physical}<button
                 class="primary"
-                onclick={() => (session.done ? advance(1) : go('Learn'))}
+                onclick={() => (session.done ? advance(1) : go('Review'))}
               >
                 {session.done ? nextLabel : 'Review lesson'}<ArrowRight size={17} />
               </button>{/if}
+          </div>
+        {:else if reviewing}
+          <div class="moves review-moves">
+            <div class="casebar">
+              <h3>Follow along</h3>
+              <span>{review.cursor} / {moves.length} moves</span>
+            </div>
+            <progress aria-label="Moves completed" max={moves.length} value={review.cursor}></progress>
+            <div class="tokens">
+              {#each moves as m, i}
+                <span
+                  class:matched={i < review.cursor}
+                  class:current={i === review.cursor}
+                  aria-current={i === review.cursor ? 'step' : undefined}
+                >
+                  {m}
+                </span>
+              {/each}
+            </div>
+          </div>
+          <div class="note">
+            <Lightbulb size={18} />
+            <div>
+              Follow the highlighted move with yellow up and green in front. Turn the bottom twice in the
+              same direction (D2) to restart at any time.
+            </div>
+          </div>
+          <div class="actions">
+            <button class="outline" onclick={() => go('Learn')}><Play size={15} /> Watch demo</button>
+            <button class="primary" onclick={() => go('Practice')}>Practise this case</button>
           </div>
         {:else}
           <div class="moves">
@@ -571,27 +643,32 @@
               <Lightbulb size={18} />
               <div>{stages[stage].guide}</div>
             </div>
+            <div class="actions">
+              <button class="outline" onclick={() => go('Review')}>Follow along</button>
+              <button class="primary" onclick={() => go('Practice')}>Practise this case</button>
+            </div>
+          {:else}
+            <button class="primary wide" onclick={() => go('Practice', !!replay?.physical)}>
+              {replay?.physical ? 'New physical solve' : 'Practise this case'}
+              <ArrowRight size={18} />
+            </button>
           {/if}
-          <button
-            class="primary wide"
-            onclick={() => go('Practice', view === 'Replay' && !!replay?.physical)}
-          >
-            {view === 'Replay' && replay?.physical ? 'New physical solve' : 'Practise this case'}
-            <ArrowRight size={18} />
-          </button>
         {/if}
       </article>
     </section>
     <footer>
       <span>
         <Keyboard size={17} />{device
-          ? practice
-            ? nextStage && !physical
-              ? `After solving · R retries and U starts ${nextStage}.`
-              : 'Virtual cases · R retries and U advances.'
-            : 'U / U′ step through moves · R starts practice · ' +
-              (nextStage && view === 'Learn' ? `L starts ${nextStage}` : 'L skips case')
-          : practice
+          ? reviewing
+            ? 'Turn your cube to follow the sequence · D2 restarts'
+            : practice
+              ? nextStage && !physical
+                ? `After solving · R retries and U starts ${nextStage}.`
+                : 'Virtual cases · R retries and U advances.'
+              : 'U / U′ step through moves · R starts practice · ' +
+                (view === 'Learn' ? 'B follows along · ' : '') +
+                (nextStage && view === 'Learn' ? `L starts ${nextStage}` : 'L skips case')
+          : practice || reviewing
             ? 'Face keys turn clockwise · Shift reverses direction'
             : 'Use ← and → to step through moves'}
       </span>

@@ -1,8 +1,9 @@
 {
   "learn": ["cross", "insert", "rotate", "pair", "oll", "pll"],
+  "review": ["start", "correct", "half", "complete", "restart"],
   "last-layer": ["oll", "pll", "line"],
   "controller": ["connected", "armed", "completed", "retry", "interrupted", "saved", "replay"],
   "reconnect": ["timeout", "rescan", "ready"],
   "physical": ["scramble", "armed", "recorded"],
-  "phone": ["lesson", "practice"]
+  "phone": ["lesson", "practice", "review"]
 }

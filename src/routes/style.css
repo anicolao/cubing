@@ -397,6 +397,44 @@ p,
   border-color: var(--mint);
   color: var(--mint);
 }
+.review-controls,
+.review-controls [role='status'] {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.review-controls {
+  gap: 12px;
+}
+.review-controls [role='status'] {
+  font-weight: 600;
+  color: var(--mint);
+}
+.review-controls strong {
+  font: 700 19px var(--display);
+}
+.review-controls .correction {
+  color: #ffac93;
+}
+.review-moves .casebar span {
+  font-size: 13px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.review-moves progress {
+  width: 100%;
+}
+.review-moves .matched {
+  color: var(--mint);
+  border-color: #29544d;
+  background: #18312f;
+}
+.review-moves .current {
+  background: var(--mint);
+  color: #09271f;
+}
 .note {
   display: flex;
   align-items: flex-start;

@@ -6,10 +6,10 @@
       "id": "lesson",
       "caption": "Open the Sune lesson from the library",
       "image": {
-        "blobDigest": "sha256:7b638c1014d73237a1912f614b4c6a1346487524d32c1e9efaf02daed0027e7a",
-        "byteLength": 178939,
+        "blobDigest": "sha256:cbc9446f3a75be0111cb9bf1e914df976adfb87c876e5ed1915db0d2d55563c1",
+        "byteLength": 181361,
         "width": 390,
-        "height": 1465
+        "height": 1501
       }
     },
     {
@@ -20,6 +20,16 @@
         "byteLength": 173891,
         "width": 390,
         "height": 1477
+      }
+    },
+    {
+      "id": "review",
+      "caption": "Follow the first three moves of Sune with on-screen and keyboard turns",
+      "image": {
+        "blobDigest": "sha256:e79f2605a1828fedd459ca02485ada93eee42991eafe7780cefe2f693c03d00d",
+        "byteLength": 193175,
+        "width": 390,
+        "height": 1584
       }
     }
   ]

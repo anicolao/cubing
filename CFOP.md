@@ -15,6 +15,8 @@ A centre has one colour, an edge has two and a corner has three. The centres tel
 
 Read moves from left to right. A bare letter means a clockwise quarter turn **looking directly at that face**. A prime reverses it. A 2 means a half turn. For example, in `U F2`, turn the top once clockwise, then turn the front twice. A smart cube reports those as three quarter turns.
 
+Try **Follow along** on the first lesson. Turn U and watch the highlight move to F2. Turn F once in either direction, then repeat it in the same direction to finish. If you miss a move, follow the undo prompt to get back on track. Use D2 or **Reset to start** to try again. You can also open this view from **Review lesson** during practice.
+
 ## 1. Build a white cross
 
 [Open the first example](tests/baselines/darwin-arm64/learn/001-cross.png). Find white on the upper-right edge. Its second colour is green. Predict where it will land after U. Step forward once and check the green sticker against the front centre. F2 sends the edge to the bottom. Look in the mirror below the cube to check the white cross. The row reflected closest to you belongs to the green front face.

@@ -1,3 +1,4 @@
+import { newReview, reviewTurn } from '../src/lib/review.ts'
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
@@ -159,4 +160,55 @@ test('mirrors retain their handedness and fit the viewport throughout a drag', (
         assert.ok(corners.every(([u, v]) => u > x && u < x + w && v > y && v < y + h))
       }
     }
+})
+
+test('review follows all 24 algorithms with either direction of half turn', () => {
+  for (const { title, moves, start } of courses.flat()) {
+    for (const prime of ['', "'"]) {
+      let review = newReview(start)
+      let state = start
+      for (const [i, m] of moves.entries()) {
+        assert.notEqual(m, 'D2', 'D2 is reserved for review reset')
+        if (m.endsWith('2')) {
+          review = reviewTurn(review, moves, m[0] + prime)
+          assert.equal(review.cursor, i)
+          assert.equal(review.half, m[0] + prime)
+          assert.deepEqual(review.state, move(state, m[0] + prime))
+        }
+        review = reviewTurn(review, moves, m.endsWith('2') ? m[0] + prime : m)
+        state = move(state, m)
+        assert.equal(review.cursor, i + 1, title)
+        assert.equal(review.half, '')
+        assert.deepEqual(review.state, state)
+        assert.deepEqual(review.undo, [])
+      }
+      assert.deepEqual(reviewTurn(review, moves, 'U').state, state)
+      const down = 'D' + prime
+      assert.deepEqual(reviewTurn(reviewTurn(review, moves, down), moves, down), newReview(start))
+    }
+  }
+})
+test('review corrects off-sequence turns without losing partial or completed moves', () => {
+  const { start, moves } = courses[0][0]
+  let r = newReview(start)
+  const turn = (m: string) => (r = reviewTurn(r, moves, m))
+  turn('U')
+  turn("F'")
+  turn('R')
+  turn("U'")
+  assert.deepEqual(r.undo, ["R'", 'U'])
+  assert.equal(r.cursor, 1)
+  assert.deepEqual(r.state, apply(['U', "F'", 'R', "U'"], start))
+  turn('U')
+  turn("R'")
+  assert.deepEqual(r.undo, [])
+  assert.equal(r.half, "F'")
+  turn('F')
+  assert.equal(r.half, '')
+  assert.equal(r.cursor, 1)
+  assert.deepEqual(r.state, move(start, 'U'))
+  turn('F')
+  turn('D')
+  turn('D')
+  assert.deepEqual(r, newReview(start))
 })

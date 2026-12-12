@@ -14,7 +14,7 @@ The flake targets Apple Silicon Macs and Linux desktops on x86-64 and ARM64. The
 
 1. Open **Connect cube**, select **Scan for cubes** and turn the cube during the 15-second scan. Select the cube as soon as it appears. The native adapter targets Monster Go, GAN iCarry and GAN i3 with the GAN Gen 2 protocol. The Monster Go connected and sent live turns on macOS. Other models and Linux still need hardware verification. If the advertisement omits the device address, use the optional address field.
 2. Hold yellow up and green facing you. Keep this grip even on an i3. The trainer uses face turns and ignores gyro data. The mirrors show hidden stickers in reverse. In the starting view, the left mirror shows Left, the right mirror shows Back and the bottom mirror shows Down. Drag the cube to change the viewing angle.
-3. In **Learn**, use U and U′ to step forward and back, L to advance to the next case or R to begin virtual practice. Once the case starts, every turn changes the virtual puzzle. After completion, R retries and U advances.
+3. In **Learn**, use U and U′ to step forward and back, L to advance to the next case, B to follow along or R to begin timed virtual practice. After a timed case, R retries and U advances.
 4. Without a connected cube, use the on-screen buttons or the U, R, F, D, L and B keys. Hold Shift to reverse a turn.
 
 Cubing looks for your saved cube on startup and retries once if the connection fails. If the cube was asleep, open **Connect cube**, choose **Reconnect** and turn a face during the scan. **Cancel connection** keeps the saved cube and its address. To switch cubes, choose **Scan for cubes**.
@@ -39,6 +39,8 @@ Use `nix run .` for the local release build or `nix build` to keep it under `res
 **Physical solves.** Start with the real cube solved. Select **Practice → Physical** and follow the scramble. The app tracks your turns from that solved reference and displays corrections. Timing begins with the first solving turn after setup and ends when the tracked state is solved. Use **History** to replay the attempt.
 
 **Virtual controller mode.** Pick a case and look at the on-screen cube. Your physical cube can start in any state. Its turns drive the virtual cube, whose colours and position can be completely different. Retry instantly or advance to the next case without undoing moves or scrambling the physical cube.
+
+For an untimed walkthrough, choose **Practice → Review lesson** or **Learn → Follow along**. Turn your cube to match the highlighted move. The trainer tracks your progress and shows how to undo a mistake. Turn the bottom face twice in the same direction (D2) or select **Reset to start** to repeat the case. Reviews stay out of solve history.
 
 ## Longer-term goals
 

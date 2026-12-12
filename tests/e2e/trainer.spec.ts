@@ -246,6 +246,95 @@ test('Use a smart cube and replay a saved attempt', async ({ page }, info) => {
   s.finish()
 })
 
+test('Follow a lesson on a Bluetooth cube and start again', async ({ page }, info) => {
+  const s = story(page, info, 'review', 'Review Sune without a timer')
+  await simulateRadio(page)
+  const { start, moves } = courses[2][3]
+  const status = page.getByRole('status')
+  async function progress(count: number, extra: string[] = []) {
+    await title(page, 'Review lesson')
+    await title(page, 'Sune')
+    await expect(page.getByRole('progressbar')).toHaveAttribute('value', String(count))
+    await expect(page.locator('.tokens .matched')).toHaveText(moves.slice(0, count))
+    await expect(page.locator('[aria-current="step"]')).toHaveText(moves.slice(count, count + 1))
+    await cube(page, apply([...moves.slice(0, count), ...extra], start))
+  }
+  await s.step(
+    'start',
+    'Review the same case from its initial position',
+    async () => {
+      await page.goto('/')
+      await click(page, 'Connect cube')
+      await click(page, 'Scan for cubes')
+      await click(page, 'GAN iCarry')
+      await click(page, 'Case library')
+      await click(page, 'Sune')
+      await emit(page, 'L') // R starts practice
+      await emit(page, 'F')
+      await click(page, 'Review lesson')
+    },
+    () => progress(0)
+  )
+  await s.step(
+    'correct',
+    'Keep the first move while correcting a wrong left turn',
+    async () => {
+      await emit(page, 'L') // R counts as an algorithm move
+      await emit(page, 'R') // L must not skip the lesson
+    },
+    async () => {
+      await expect(status).toHaveText("Undo with L'")
+      await progress(1, ['L'])
+    }
+  )
+  await s.step(
+    'half',
+    'Undo the error and turn halfway through U2 in the reverse direction',
+    async () => {
+      await emit(page, "R'")
+      await progress(1)
+      for (const token of ['D', "L'", 'D', 'L', "D'"]) await emit(page, token)
+    },
+    async () => {
+      await expect(status).toHaveText("Repeat U' to finish U2")
+      await progress(5, ["U'"])
+    }
+  )
+  await s.step(
+    'complete',
+    'Finish the sequence without recording a timed solve',
+    async () => {
+      await emit(page, "D'")
+      await emit(page, "L'")
+    },
+    async () => {
+      await progress(7)
+      await expect(status).toHaveText('Sequence complete')
+      expect(await page.evaluate(() => localStorage.getItem('db'))).toBeNull()
+    }
+  )
+  await s.step(
+    'restart',
+    'Restart from the cube with D2 or use Reset to start',
+    async () => {
+      await emit(page, 'U')
+      await emit(page, 'U')
+      await progress(0)
+      await emit(page, 'L')
+      await progress(1)
+      await click(page, 'Reset to start')
+      await progress(0)
+      await click(page, 'Watch demo')
+      await emit(page, 'B')
+      await emit(page, 'F')
+      await emit(page, "U'")
+      await emit(page, "U'")
+    },
+    () => progress(0)
+  )
+  s.finish()
+})
+
 test('Advance from OLL to PLL with the cube', async ({ page }, info) => {
   const s = story(page, info, 'last-layer', 'Recognise the transition from OLL to PLL')
   await simulateRadio(page)
@@ -413,6 +502,22 @@ test('Use the narrow layout', async ({ page }, info) => {
       await click(page, 'Show solution')
     },
     () => expect(page.locator('.tokens span')).toHaveText(courses[2][3].moves)
+  )
+  await s.step(
+    'review',
+    'Follow the first three moves of Sune with on-screen and keyboard turns',
+    async () => {
+      await click(page, 'Review lesson')
+      await click(page, 'R')
+      await click(page, 'U')
+      await page.keyboard.press('Shift+r')
+    },
+    async () => {
+      const { moves, start } = courses[2][3]
+      await cube(page, apply(moves.slice(0, 3), start))
+      await expect(page.getByRole('status')).toHaveText('Next U')
+      await expect(page.getByRole('progressbar')).toHaveAttribute('value', '3')
+    }
   )
   s.finish()
 })

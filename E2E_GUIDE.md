@@ -29,6 +29,8 @@ The [controller story](tests/baselines/darwin-arm64/controller/README.md) suppli
 
 The [reconnection story](tests/baselines/darwin-arm64/reconnect/README.md) simulates two failed connections, another nearby cube and a cancelled attempt. It checks that each retry needs a fresh advertisement and that cancellation preserves the saved address.
 
+The [review story](tests/baselines/darwin-arm64/review/README.md) follows Sune with simulated GAN turns. It checks the next move, correction after a mistake, a partial U2, untimed completion and both ways to restart.
+
 ## Review visual changes
 
 1. Run `npm run e2e:candidate` after building. Inspect the generated walkthroughs and PNGs in `.e2e/candidate/`. Compare the cube orientation, emphasis, wording, controls and layout with the accepted stories.
@@ -45,6 +47,7 @@ Run `npm run tauri dev` on macOS and Linux. Repeat with a Monster Go, GAN iCarry
 - Take the saved cube out of range during connection. Verify startup retries once, then offers a fresh scan. Bring it back, choose **Reconnect**, turn a face and check that the next turn works without restarting the app.
 - With yellow up and green facing you, turn each face once and back. Confirm notation and direction. Turn rapidly, including double turns. Compare to a video for misses and duplicates.
 - Leave the physical cube scrambled. Finish a virtual cross, retry and complete a pair. Check that retry restores only the on-screen case. Reopen a saved attempt and step through the recorded moves.
+- Open **Review lesson** on the first cross case. Turn U, then R by mistake. Check that the trainer asks for R′ and keeps F2 highlighted. Undo R and finish with two F′ turns. Check that D2 restarts the case, **Reset to start** works midway through F2 and neither review appears in history.
 - Disconnect mid-attempt. Verify the interrupted sequence cannot become a valid result. Reconnect and repeat from a fresh position.
 - For a physical solve start from solved, follow the scramble, solve and compare the saved sequence with the real turns. Check first and last turn times, including rapid final turns.
 
