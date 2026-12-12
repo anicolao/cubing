@@ -29,7 +29,7 @@ A white plus alone can be misleading. Check that all four side stickers also mat
 
 ## 2. Solve the first two layers in pairs
 
-[Study a right insertion](tests/baselines/darwin-arm64/learn/003-pair.png). Look for the white–green–orange corner and the green–orange edge. Their home is the front-right slot. The four drills isolate the last pair so you can see if your insertion disturbs another slot.
+[Study a right insertion](tests/baselines/darwin-arm64/learn/004-pair.png). Look for the white–green–orange corner and the green–orange edge. Their home is the front-right slot. The four drills isolate the last pair so you can see if your insertion disturbs another slot.
 
 1. Find both pieces. If one is trapped in an unsolved slot, lift the slot, move the piece clear on top and restore the cross.
 2. Pair the pieces. Try to make a small block whose touching side stickers match. If they are joined incorrectly, hide one piece with a side turn, move the top and undo the side turn.
@@ -56,7 +56,9 @@ For Sune, put the lone yellow corner at front left and look for yellow on the fr
 
 ## 4. Two-look PLL
 
-Permutation moves pieces to their final locations while keeping yellow on top at the end of each sequence.
+All six PLL cases start with a solid yellow top. Permutation moves pieces to their final locations while keeping yellow on top at the end of each sequence.
+
+After **H shape**, the tenth OLL case, a U gesture starts **2-look PLL**. The first two cases practise T-perm (adjacent corners) and Y-perm (diagonal corners). Select **2-look OLL** to return to **Line**. A checkmark means you have practised every case in that stage. [See the transition](tests/baselines/darwin-arm64/last-layer/README.md).
 
 **First look — corners.** A pair of headlights means the two top corner stickers on one side have the same colour. Ignore the edge between them. With one pair, put it on the left and use the adjacent-corner lesson. With none, use the diagonal case. With headlights on every side, align the corners to their centres with a top turn.
 

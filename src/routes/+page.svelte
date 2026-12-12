@@ -45,6 +45,10 @@
     index = $state(0),
     cursor = $state(0)
   let lesson = $derived(courses[stage][index])
+  let nextStage = $derived(
+    index === courses[stage].length - 1 ? stages[(stage + 1) % stages.length].title : null
+  )
+  let nextLabel = $derived(nextStage ? 'Start ' + nextStage : 'Next case')
   let records = $state<Attempt[]>([]),
     replay = $state<Attempt | null>(null)
   let session = $state.raw(newSession(courses[0][0].start, 'cross'))
@@ -120,9 +124,9 @@
   }
   function advance(offset: number) {
     const i = index + offset
-    if (i >= courses[stage].length) choose((stage + 1) % 4)
+    if (i >= courses[stage].length) choose((stage + 1) % stages.length)
     else if (i < 0) {
-      const s = (stage + 3) % 4
+      const s = (stage + stages.length - 1) % stages.length
       choose(s, courses[s].length - 1)
     } else choose(stage, i)
   }
@@ -398,9 +402,11 @@
     {#if !physical && view !== 'Replay'}
       <div class="stages">
         {#each stages as item, s}
-          <button style:--accent={item.color} class:selected={stage === s} onclick={() => choose(s)}>
+          <button style:--accent={item.color} aria-pressed={stage === s} onclick={() => choose(s)}>
             <Badge stage={s} /><span><small>STAGE 0{s + 1}</small><b>{item.title}</b></span>
-            {#if courses[s].every((c) => completed.has(c.title))}<Check size={17} />{/if}
+            {#if courses[s].every((c) => completed.has(c.title))}
+              <span title="All cases practised"><Check size={17} /></span>
+            {/if}
           </button>
         {/each}
       </div>
@@ -484,15 +490,16 @@
           </p>
         {:else}
           <div class="casebar">
-            <button class="eyebrow" onclick={() => open('cases')}>
-              <Layers size={15} /> Case {String(index + 1).padStart(2, '0')} / {String(
+            <button class="eyebrow" style:color={stages[stage].color} onclick={() => open('cases')}>
+              <Layers size={15} />
+              {stages[stage].title} · Case {String(index + 1).padStart(2, '0')} / {String(
                 courses[stage].length
               ).padStart(2, '0')}
             </button>
             <div class="cluster">
               <button title="Previous case" onclick={() => advance(-1)}>
                 <ChevronLeft size={18} />
-              </button><button title="Next case" onclick={() => advance(1)}>
+              </button><button title={nextLabel} onclick={() => advance(1)}>
                 <ChevronRight size={18} />
               </button>
             </div>
@@ -538,7 +545,7 @@
                 class="primary"
                 onclick={() => (session.done ? advance(1) : go('Learn'))}
               >
-                {session.done ? 'Next case' : 'Review lesson'}<ArrowRight size={17} />
+                {session.done ? nextLabel : 'Review lesson'}<ArrowRight size={17} />
               </button>{/if}
           </div>
         {:else}
@@ -579,8 +586,11 @@
       <span>
         <Keyboard size={17} />{device
           ? practice
-            ? 'Virtual cases · R retries and U advances.'
-            : 'U / U′ step through moves · R starts practice · L skips case'
+            ? nextStage && !physical
+              ? `After solving · R retries and U starts ${nextStage}.`
+              : 'Virtual cases · R retries and U advances.'
+            : 'U / U′ step through moves · R starts practice · ' +
+              (nextStage && view === 'Learn' ? `L starts ${nextStage}` : 'L skips case')
           : practice
             ? 'Face keys turn clockwise · Shift reverses direction'
             : 'Use ← and → to step through moves'}

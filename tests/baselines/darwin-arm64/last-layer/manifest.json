@@ -1,0 +1,36 @@
+{
+  "browser": "160.0.8195.19",
+  "environment": "darwin-arm64",
+  "entries": [
+    {
+      "id": "oll",
+      "caption": "Finish H shape and see which stage comes next",
+      "image": {
+        "blobDigest": "sha256:bd2484baec8cb4bf910c8f46ef304ea66152f654c00d029e02e594637b6eb92b",
+        "byteLength": 236923,
+        "width": 1240,
+        "height": 920
+      }
+    },
+    {
+      "id": "pll",
+      "caption": "Advance with U to the first PLL case with yellow already on top",
+      "image": {
+        "blobDigest": "sha256:342be8bc2223fc337f538ca2c132ca44fb4e8b912e4a3ff3858c2bc1fa3ff1c9",
+        "byteLength": 247839,
+        "width": 1240,
+        "height": 920
+      }
+    },
+    {
+      "id": "line",
+      "caption": "Select OLL again to practise the horizontal line",
+      "image": {
+        "blobDigest": "sha256:f28fd76e686566d9250a362ccfb494173b51d41e8663e1817912a60926e65c27",
+        "byteLength": 242987,
+        "width": 1240,
+        "height": 920
+      }
+    }
+  ]
+}

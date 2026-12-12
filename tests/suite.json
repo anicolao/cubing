@@ -1,5 +1,6 @@
 {
   "learn": ["cross", "insert", "rotate", "pair", "oll", "pll"],
+  "last-layer": ["oll", "pll", "line"],
   "controller": ["connected", "armed", "completed", "retry", "interrupted", "saved", "replay"],
   "reconnect": ["timeout", "rescan", "ready"],
   "physical": ["scramble", "armed", "recorded"],
