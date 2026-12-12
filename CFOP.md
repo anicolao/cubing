@@ -17,7 +17,7 @@ Read moves from left to right. A bare letter means a clockwise quarter turn **lo
 
 ## 1. Build a white cross
 
-[Open the first example](tests/baselines/darwin-arm64/learn/001-cross.png). Find white on the upper-right edge. Its second colour is green. Predict where it will land after U. Step forward once and check the green sticker against the front centre. F2 sends the edge to the bottom. Drag the view to inspect the underside.
+[Open the first example](tests/baselines/darwin-arm64/learn/001-cross.png). Find white on the upper-right edge. Its second colour is green. Predict where it will land after U. Step forward once and check the green sticker against the front centre. F2 sends the edge to the bottom. Check the white cross in the Down view. The top row of that view touches the green front face.
 
 For each remaining edge, decide where it belongs before turning.
 

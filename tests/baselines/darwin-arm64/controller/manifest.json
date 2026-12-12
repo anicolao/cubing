@@ -6,8 +6,8 @@
       "id": "connected",
       "caption": "Choose a nearby cube",
       "image": {
-        "blobDigest": "sha256:84420ac28c8d248cb6b7c7d9c9f30989061f47db0fa9eca6dc7c28f72a70e312",
-        "byteLength": 244133,
+        "blobDigest": "sha256:585f68febe60b389d0f4cc54c598bd2d4cc9efa8e6f138a1e8757b8119dfb9d4",
+        "byteLength": 237675,
         "width": 1240,
         "height": 920
       }
@@ -16,8 +16,8 @@
       "id": "armed",
       "caption": "Start practice with a right turn",
       "image": {
-        "blobDigest": "sha256:af7af0473ac3d20f4fc0e7ef865dd7f0458ca8953334b4f2fd5a17a868fd747e",
-        "byteLength": 227317,
+        "blobDigest": "sha256:a862898a12ab460269f7957fe53438cde8b40dd0b8e81ebf8e683b51bb7151e6",
+        "byteLength": 219297,
         "width": 1240,
         "height": 920
       }
@@ -26,8 +26,8 @@
       "id": "completed",
       "caption": "Complete the cross in three turns and 1.25 seconds",
       "image": {
-        "blobDigest": "sha256:2306aaa15c266bf34d83796acae4701540944c68b966f8926982ca02bb98a2e4",
-        "byteLength": 217752,
+        "blobDigest": "sha256:567d68d34d50cf47e789d22de4ca09e78801940f0da4ba6e4d5fc13c00d58ef2",
+        "byteLength": 209359,
         "width": 1240,
         "height": 920
       }
@@ -36,8 +36,8 @@
       "id": "retry",
       "caption": "Restore the same virtual position without undoing the physical turns",
       "image": {
-        "blobDigest": "sha256:af7af0473ac3d20f4fc0e7ef865dd7f0458ca8953334b4f2fd5a17a868fd747e",
-        "byteLength": 227317,
+        "blobDigest": "sha256:a862898a12ab460269f7957fe53438cde8b40dd0b8e81ebf8e683b51bb7151e6",
+        "byteLength": 219297,
         "width": 1240,
         "height": 920
       }
@@ -46,10 +46,10 @@
       "id": "interrupted",
       "caption": "Interrupt the second attempt before it can count",
       "image": {
-        "blobDigest": "sha256:355ce436b1c1e29658c90c0bec67aba1cc1ca5f94d09640eceb7f50af82c1d66",
-        "byteLength": 246296,
+        "blobDigest": "sha256:a4e63dbc332ee8279efc211f29acf3fee0f5e048ef1b3389ce5b8ae4a28e68d2",
+        "byteLength": 240612,
         "width": 1240,
-        "height": 952
+        "height": 966
       }
     },
     {
@@ -66,8 +66,8 @@
       "id": "replay",
       "caption": "Replay the recorded turns through the final position",
       "image": {
-        "blobDigest": "sha256:2c27d3329314a4aa68df644cefb7e624c19a887051425da67acd9fbdb49f6836",
-        "byteLength": 198003,
+        "blobDigest": "sha256:77e88e011d03d993f1e23c80090924ac187c7f533a9f2623db2512d81057f5aa",
+        "byteLength": 192814,
         "width": 1240,
         "height": 920
       }

@@ -1,5 +1,17 @@
 <script lang="ts">
-  import { stickers, colors, dot, cross, rotate, add, normals, faces, type Vec } from './cube.ts'
+  import {
+    stickers,
+    colors,
+    dot,
+    camera,
+    hiddenFaces,
+    faceNames,
+    rotate,
+    add,
+    normals,
+    faces,
+    type Vec
+  } from './cube.ts'
   import { onDestroy } from 'svelte'
   let {
     state: tiles,
@@ -29,12 +41,11 @@
     return () => cancelAnimationFrame(frame)
   })
   onDestroy(() => cancelAnimationFrame(frame))
+  const view = $derived(camera(yaw, pitch))
+  const hidden = $derived(hiddenFaces(view.eye))
+  const colorNames = ['yellow', 'orange', 'green', 'white', 'red', 'blue']
   function project() {
-    const a = (yaw * Math.PI) / 180,
-      b = (pitch * Math.PI) / 180
-    const right: Vec = [Math.cos(a), 0, -Math.sin(a)]
-    const eye: Vec = [Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)]
-    const down = cross(right, eye)
+    const { right, eye, down } = view
     const project2 = (v: Vec) => [dot(v, right), dot(v, down)]
     const active = motion && progress < 1 ? motion : null
     const axis = active ? normals[faces.indexOf(active.token[0])] : normals[0]
@@ -65,33 +76,132 @@
   }
 </script>
 
-<svg viewBox="-2.65 -2.65 5.3 5.3" aria-label="Virtual cube" role="img" data-state={tiles.join('')}>
-  {#each project() as tile}
-    <g transform={tile.transform}>
-      <rect
-        x="-.51"
-        y="-.51"
-        width="1.02"
-        height="1.02"
-        rx=".075"
-        stroke="#0a0e18"
-        stroke-width=".044"
-        fill="#0a0e18"
-      />
-      <rect x="-.455" y="-.455" width=".91" height=".91" rx=".12" fill={tile.color} />
-      <rect x="-.455" y="-.455" width=".91" height=".91" rx=".12" fill="#080e1d" opacity={tile.shade} />
-      <path
-        d="M-.42 .3 V-.3 Q-.42 -.42 -.3 -.42 H.31"
-        fill="none"
-        stroke="white"
-        stroke-opacity=".27"
-        stroke-width=".025"
-      />
-    </g>
+<div class="model">
+  <svg viewBox="-2.65 -2.65 5.3 5.3" aria-label="Virtual cube" role="img" data-state={tiles.join('')}>
+    {#each project() as tile}
+      <g transform={tile.transform}>
+        <rect
+          x="-.51"
+          y="-.51"
+          width="1.02"
+          height="1.02"
+          rx=".075"
+          stroke="#0a0e18"
+          stroke-width=".044"
+          fill="#0a0e18"
+        />
+        <rect x="-.455" y="-.455" width=".91" height=".91" rx=".12" fill={tile.color} />
+        <rect
+          x="-.455"
+          y="-.455"
+          width=".91"
+          height=".91"
+          rx=".12"
+          fill="#080e1d"
+          opacity={tile.shade}
+        />
+        <path
+          d="M-.42 .3 V-.3 Q-.42 -.42 -.3 -.42 H.31"
+          fill="none"
+          stroke="white"
+          stroke-opacity=".27"
+          stroke-width=".025"
+        />
+      </g>
+    {/each}
+  </svg>
+</div>
+<div class="faces" role="group" aria-label="Hidden faces" style:--count={hidden.length}>
+  {#each hidden as face (face)}
+    {@const squares = tiles.slice(face * 9, face * 9 + 9)}
+    <div class="face" data-face={faces[face]}>
+      <div
+        class="grid"
+        role="img"
+        aria-label={faceNames[face] +
+          ' face, top to bottom: ' +
+          squares.map((c) => colorNames[c]).join(', ')}
+      >
+        {#each squares as color}
+          <span style:background={colors[color]}></span>
+        {/each}
+      </div>
+      <div class="caption">{faceNames[face]}</div>
+    </div>
   {/each}
-</svg>
+</div>
 
 <style>
+  .model {
+    min-width: 0;
+    height: 100%;
+    flex: 1;
+  }
+  .faces {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    gap: 10px;
+    width: clamp(160px, 30%, 310px);
+  }
+  .face {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    height: min(27%, calc((100% - 40px) / var(--count)));
+  }
+  .grid {
+    height: 100%;
+    display: grid;
+    aspect-ratio: 1;
+    grid-template-columns: repeat(3, 1fr);
+    grid-template-rows: repeat(3, 1fr);
+    background: #0a0e18;
+    border-radius: 10%;
+    padding: 3px;
+    gap: 2px;
+  }
+  .grid span {
+    border-radius: 15%;
+    box-shadow: inset 0 1px 0 #ffffff40;
+  }
+  .caption {
+    width: 40px;
+    font-weight: 550;
+    font-size: 12px;
+    color: #c1cadb;
+  }
+  @container (max-width: 460px) {
+    .model {
+      width: 100%;
+      min-height: 0;
+      height: auto;
+    }
+    .faces {
+      height: auto;
+      flex-direction: row;
+      width: 100%;
+      padding: 0;
+      gap: 9px;
+    }
+    .face {
+      width: min(70px, calc((100% - 36px) / var(--count)));
+      height: auto;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .grid {
+      height: auto;
+      width: 100%;
+    }
+    .caption {
+      width: auto;
+      font-size: 11px;
+    }
+  }
+
   svg {
     width: 100%;
     height: 100%;

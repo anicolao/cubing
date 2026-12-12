@@ -8,14 +8,18 @@
 
 ![insert](002-insert.png)
 
-## 3. Study Insert on the right
+## 3. Inspect the right face after dragging the camera to the left
 
-![pair](003-pair.png)
+![rotate](003-rotate.png)
 
-## 4. Study Line
+## 4. Study Insert on the right
 
-![oll](004-oll.png)
+![pair](004-pair.png)
 
-## 5. Study Adjacent corners
+## 5. Study Line
 
-![pll](005-pll.png)
+![oll](005-oll.png)
+
+## 6. Study Adjacent corners
+
+![pll](006-pll.png)
