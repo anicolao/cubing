@@ -16,7 +16,7 @@ use std::{
 };
 use tauri::{ipc::Channel, Manager as _, State};
 use tokio::{
-    sync::oneshot,
+    sync::{oneshot, watch},
     time::{sleep, timeout},
 };
 type Result<T> = std::result::Result<T, String>;
@@ -29,7 +29,7 @@ struct Radio {
     adapter: tokio::sync::Mutex<Option<Adapter>>,
     devices: Mutex<HashMap<String, Peripheral>>,
     scan_stop: Mutex<Option<oneshot::Sender<()>>>,
-    stop: Mutex<Option<oneshot::Sender<()>>>,
+    stop: Mutex<Option<watch::Sender<bool>>>,
 }
 #[derive(Serialize)]
 struct Device {
@@ -153,14 +153,23 @@ fn advertised_cube_names() {
     assert!(!cube_name("Some GAN accessory"));
 }
 
-async fn stream(p: &Peripheral, address: String, channel: Channel<Update>) -> Result<()> {
-    if !p.is_connected().await.map_err(error)? {
-        timeout(Duration::from_secs(15), p.connect())
-            .await
-            .map_err(|_| {
-                "Connection timed out. Turn the cube to wake it and disconnect other cube apps."
-            })?
-            .map_err(error)?;
+// CoreBluetooth removes a disconnected peripheral. btleplug can leave a
+// status query on that handle pending forever, even before connect() runs.
+async fn connected(
+    status: impl std::future::Future<Output = btleplug::Result<bool>>,
+) -> Result<bool> {
+    timeout(Duration::from_secs(2), status)
+        .await
+        .map_err(|_| "Cube is no longer reachable. Turn it and scan again.")?
+        .map_err(error)
+}
+
+async fn open_cube(
+    p: &Peripheral,
+    address: String,
+) -> Result<(gan::Protocol, impl futures::Stream<Item = Vec<u8>> + Unpin)> {
+    if !connected(p.is_connected()).await? {
+        p.connect().await.map_err(error)?;
     }
     p.discover_services().await.map_err(error)?;
     let props = p
@@ -194,7 +203,7 @@ async fn stream(p: &Peripheral, address: String, channel: Channel<Update>) -> Re
             data
         }
     };
-    let mut protocol = gan::Protocol::new(salt);
+    let protocol = gan::Protocol::new(salt);
     let find = |id: &str| {
         p.characteristics()
             .into_iter()
@@ -203,7 +212,7 @@ async fn stream(p: &Peripheral, address: String, channel: Channel<Update>) -> Re
     };
     let notify = find(gan::NOTIFY)?;
     let write = find(gan::WRITE)?;
-    let mut packets = p.notifications().await.map_err(error)?;
+    let packets = p.notifications().await.map_err(error)?;
     p.subscribe(&notify).await.map_err(error)?;
     let mode = if write.properties.contains(CharPropFlags::WRITE) {
         WriteType::WithResponse
@@ -213,6 +222,18 @@ async fn stream(p: &Peripheral, address: String, channel: Channel<Update>) -> Re
     p.write(&write, &protocol.request(), mode)
         .await
         .map_err(error)?;
+    let packets = packets
+        .filter_map(move |msg| std::future::ready((msg.uuid == notify.uuid).then_some(msg.value)));
+    Ok((protocol, packets))
+}
+
+async fn stream(p: &Peripheral, address: String, channel: Channel<Update>) -> Result<()> {
+    // Bound all setup calls, including discovery, subscription and the state request.
+    let (mut protocol, mut packets) = timeout(Duration::from_secs(15), open_cube(p, address))
+        .await
+        .map_err(|_| {
+            "Connection timed out. Turn the cube and scan again. Close other cube apps."
+        })??;
     let start = Instant::now();
     let mut time = 0;
     let mut last = None;
@@ -223,12 +244,11 @@ async fn stream(p: &Peripheral, address: String, channel: Channel<Update>) -> Re
                 if protocol.counter.is_none() && start.elapsed().as_secs() > 5 {
                     return Err("Cube did not respond. Check its Bluetooth address.".into())
                 }
-                if !p.is_connected().await.map_err(error)? { break; }
+                if !connected(p.is_connected()).await? { break; }
             }
             packet = packets.next() => {
                 let Some(msg) = packet else { break };
-                if msg.uuid != notify.uuid { continue }
-                let Ok(data) = msg.value.try_into() else { continue };
+                let Ok(data) = msg.try_into() else { continue };
                 let waiting = protocol.counter.is_none();
                 let turns = protocol.decode(protocol.decrypt(data))?;
                 if waiting && protocol.counter.is_some() {
@@ -253,23 +273,25 @@ async fn connect(
     address: String,
     channel: Channel<Update>,
 ) -> Result<()> {
-    let p = radio
-        .devices
-        .lock()
-        .unwrap()
-        .get(&id)
-        .cloned()
-        .ok_or("Scan again")?;
-    let (tx, rx) = oneshot::channel();
-    {
+    let (tx, mut rx) = watch::channel(false);
+    let p = {
         let mut stop = radio.stop.lock().unwrap();
         if stop.is_some() {
             return Err("Previous connection is closing. Try again.".into());
         }
+        // A peripheral is valid for one attempt. Only a fresh advertisement
+        // can supply a new handle after a timeout, cancellation or disconnect.
+        let p = radio
+            .devices
+            .lock()
+            .unwrap()
+            .remove(&id)
+            .ok_or("Turn the cube and scan again.")?;
         *stop = Some(tx);
-    }
+        p
+    };
     let result = tokio::select! {
-        _ = rx => Ok(()),
+        _ = rx.changed() => Ok(()),
         res = stream(&p,address,channel) => res
     };
     let _ = timeout(Duration::from_secs(2), p.disconnect()).await;
@@ -277,11 +299,26 @@ async fn connect(
     result
 }
 #[tauri::command]
-fn disconnect(radio: State<Radio>) {
-    if let Some(sender) = radio.stop.lock().unwrap().take() {
-        let _ = sender.send(());
+async fn disconnect(radio: State<'_, Radio>) -> Result<()> {
+    // Keep the slot reserved until the old connection finishes cleanup.
+    let sender = radio.stop.lock().unwrap().clone();
+    if let Some(sender) = sender {
+        let _ = sender.send(true);
+        sender.closed().await;
     }
+    Ok(())
 }
+
+#[tokio::test]
+async fn stale_radio_status_expires() {
+    assert!(connected(std::future::pending())
+        .await
+        .unwrap_err()
+        .contains("scan again"));
+    assert!(connected(std::future::ready(Ok(true))).await.unwrap());
+    assert!(!connected(std::future::ready(Ok(false))).await.unwrap());
+}
+
 #[tauri::command]
 fn history(app: tauri::AppHandle, value: Option<String>) -> Result<String> {
     let path = app.path().app_data_dir().map_err(error)?;

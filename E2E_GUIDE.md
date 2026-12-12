@@ -26,6 +26,8 @@ The pinned [shared E2E library](https://github.com/anicolao/e2e) checks the orde
 
 The [controller story](tests/baselines/darwin-arm64/controller/README.md) supplies GAN turns at the Tauri channel boundary. It verifies that starting practice consumes the gesture, a retry restores the original case, a dropped connection blocks completion and only the saved attempt survives a reload. The [physical story](tests/baselines/darwin-arm64/physical/README.md) uses deterministic scramble generation and a controlled clock. The [narrow layout](tests/baselines/darwin-arm64/phone/README.md) checks a phone-sized viewport.
 
+The [reconnection story](tests/baselines/darwin-arm64/reconnect/README.md) simulates two failed connections, another nearby cube and a cancelled attempt. It checks that each retry needs a fresh advertisement and that cancellation preserves the saved address.
+
 ## Review visual changes
 
 1. Run `npm run e2e:candidate` after building. Inspect the generated walkthroughs and PNGs in `.e2e/candidate/`. Compare the cube orientation, emphasis, wording, controls and layout with the accepted stories.
@@ -39,6 +41,7 @@ For this small first suite we keep each environment’s reviewed PNGs alongside 
 Run `npm run tauri dev` on macOS and Linux. Repeat with a Monster Go, GAN iCarry and GAN i3. Record OS, cube, firmware and results. Keep a fixed grip on all three. This version ignores i3 gyro events.
 
 - Deny permission, restore it, choose the right cube with two awake and reconnect after sleep. Check the app reports failures and never attributes a move to a different device.
+- Take the saved cube out of range during connection. Verify startup retries once, then offers a fresh scan. Bring it back, choose **Reconnect**, turn a face and check that the next turn works without restarting the app.
 - With yellow up and green facing you, turn each face once and back. Confirm notation and direction. Turn rapidly, including double turns. Compare to a video for misses and duplicates.
 - Leave the physical cube scrambled. Finish a virtual cross, retry and complete a pair. Check that retry restores only the on-screen case. Reopen a saved attempt and step through the recorded moves.
 - Disconnect mid-attempt. Verify the interrupted sequence cannot become a valid result. Reconnect and repeat from a fresh position.

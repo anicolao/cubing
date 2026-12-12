@@ -204,7 +204,7 @@
     scanId++
     void stopScan().catch((e) => (problem = String(e)))
   }
-  async function discover(auto = false) {
+  async function discover(target: Device | null = null, retry = false) {
     const id = ++scanId
     devices = []
     scanning = true
@@ -213,11 +213,12 @@
       await scan((d) => {
         if (id !== scanId) return
         if (!devices.some((item) => item.id === d.id)) devices.push(d)
-        if (auto && lastDevice?.id === d.id) void pair(d)
+        if (target?.id === d.id) void pair(d, retry)
       })
-      if (id === scanId && !devices.length)
-        problem =
-          'No cubes found in 15 seconds. Turn the cube during the scan and disconnect other cube apps.'
+      if (id === scanId && (target || !devices.length))
+        problem = target
+          ? `Could not find ${target.name}. Turn the cube and try again.`
+          : 'No cubes found in 15 seconds. Turn the cube during the scan and disconnect other cube apps.'
     } catch (e) {
       if (id === scanId) problem = String(e)
     } finally {
@@ -225,8 +226,9 @@
     }
   }
   let connection = 0
-  async function pair(d: Device) {
+  async function pair(d: Device, retry = false) {
     cancelScan()
+    devices = []
     const id = ++connection
     busy = 'Connecting to ' + d.name + '…'
     problem = ''
@@ -245,7 +247,11 @@
         } else if (device) turn(ganTurn(token), time, true)
       })
     } catch (e) {
-      if (id === connection) problem = String(e)
+      if (id !== connection) return
+      // Retry startup once, using a new advertisement for the same cube.
+      // A dropped live session must remain interrupted until a deliberate retry.
+      if (retry && !device) void discover(d)
+      else problem = String(e)
     } finally {
       if (id === connection) {
         if (device && practice && !session.done) {
@@ -258,20 +264,28 @@
       }
     }
   }
-  async function detach() {
-    if (lastDevice) localStorage.removeItem('address:' + lastDevice.id)
+  async function detach(forget: boolean) {
     connection++
-    busy = ''
+    busy = 'Disconnecting…'
     device = null
-    lastDevice = null
-    localStorage.removeItem('device')
-    address = ''
-    if (practice && !session.done) {
-      interrupted = true
-      began = 0
-      clock = 0
+    if (forget) {
+      if (lastDevice) localStorage.removeItem('address:' + lastDevice.id)
+      lastDevice = null
+      localStorage.removeItem('device')
+      address = ''
+      if (practice && !session.done) {
+        interrupted = true
+        began = 0
+        clock = 0
+      }
     }
-    await disconnect()
+    try {
+      await disconnect()
+    } catch (e) {
+      problem = String(e)
+    } finally {
+      busy = ''
+    }
   }
   onMount(async () => {
     try {
@@ -284,7 +298,7 @@
       if (began) clock = (performance.now() - began) / 1000
     }, 40)
     lastDevice = JSON.parse(localStorage.getItem('device') ?? 'null')
-    if (native && lastDevice) discover(true)
+    if (native && lastDevice) void discover(lastDevice, true)
   })
   onDestroy(() => {
     stop()
@@ -590,7 +604,7 @@
         Use the Cubing desktop app for Bluetooth. In this preview you can practise with the on-screen
         turns or keyboard.
       </div>
-    {:else if device}<button class="outline" onclick={detach}>
+    {:else if device}<button class="outline" onclick={() => detach(true)}>
         Disconnect {device.name} and forget
       </button>
     {:else}
@@ -600,7 +614,7 @@
       </p>
       {#if problem}<p class="warning">{problem}</p>{/if}
       {#if busy}<p>{busy}</p>
-        {#if busy.startsWith('Connecting')}<button class="outline" onclick={detach}>
+        {#if busy.startsWith('Connecting')}<button class="outline" onclick={() => detach(false)}>
             Cancel connection
           </button>{/if}{:else}
         {#if scanning}<p role="status">Scanning for 15 seconds… Turn your cube now.</p>{/if}
@@ -616,6 +630,11 @@
           />
         </details>
         {#if scanning}<button class="outline" onclick={cancelScan}>Stop scanning</button>{:else}
+          {#if lastDevice}
+            <button class="outline" onclick={() => discover(lastDevice)}>
+              Reconnect {lastDevice.name}
+            </button>
+          {/if}
           <button class="primary" onclick={() => discover()}>
             <RefreshCw size={16} /> Scan for cubes
           </button>{/if}
