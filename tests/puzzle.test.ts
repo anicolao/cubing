@@ -212,3 +212,64 @@ test('review corrects off-sequence turns without losing partial or completed mov
   turn('D')
   assert.deepEqual(r, newReview(start))
 })
+
+import { analyse, cfop, matches, methodError, readMethod, roux, blank } from '../src/lib/method.ts'
+test('CFOP stage masks match the trainer goals in the fixed frame', () => {
+  const goals = ['cross', 'pair', 'orient', 'solve'] as const
+  for (const state of [solved, ...courses.flat().map((l) => l.start), apply(['D']), apply(['U', 'R'])]) {
+    cfop.stages.forEach((s, i) => assert.equal(matches(state, s), reached(state, goals[i])))
+  }
+})
+test('Roux recognizes a left block, both blocks and CMLL up to a U adjustment', () => {
+  assert.deepEqual(
+    roux.stages.map((s) => matches(move(solved, 'R'), s)),
+    [true, false, false, false]
+  )
+  assert.deepEqual(
+    roux.stages.map((s) => matches(move(solved, 'U'), s)),
+    [true, true, true, false]
+  )
+  assert.deepEqual(
+    roux.stages.map((s) => matches(courses[2][3].start, s)),
+    [true, true, false, false]
+  )
+})
+test('Boundaries count each turn and interval once, including skips', () => {
+  const start = apply(['U', 'R', 'R'])
+  const turns = [
+    { token: 'R', time: 100 },
+    { token: 'R', time: 310 },
+    { token: "U'", time: 800 }
+  ]
+  const result = analyse(cfop, start, turns)
+  assert.deepEqual(
+    result.map((r) => [r.status, r.count, r.ms, r.end]),
+    [
+      ['complete', 2, 210, 2],
+      ['skip', 0, 0, 2],
+      ['skip', 0, 0, 2],
+      ['complete', 1, 490, 3]
+    ]
+  )
+  assert.deepEqual(
+    analyse(roux, start, turns).map((r) => r.status),
+    ['start', 'complete', 'skip', 'complete']
+  )
+  assert.deepEqual(
+    analyse(cfop, start, turns.slice(0, 1)).map((r) => r.status),
+    ['partial']
+  )
+  assert.deepEqual(analyse(cfop, start, turns.slice(0, 2)).at(-1)?.status, 'pending')
+})
+test('Method snapshots reject blank targets, duplicate names and incomplete finish stages', () => {
+  const m = readMethod(cfop)
+  assert.equal(methodError(m), '')
+  m.stages[0].mask = blank
+  assert.throws(() => readMethod(m))
+  m.stages[0] = m.stages[1]
+  assert.throws(() => readMethod(m))
+  m.stages.shift()
+  m.stages.pop()
+  assert.throws(() => readMethod(m))
+  assert.equal(methodError(cfop), '')
+})

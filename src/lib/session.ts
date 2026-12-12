@@ -1,6 +1,8 @@
+import type { Method } from './method.ts'
 import { move, reached, solved, apply, inverse, type Goal } from './cube.ts'
 export type Turn = { token: string; time: number }
 export type Attempt = {
+  method?: Method
   id?: string
   occurredAtMs?: number | null
   title: string

@@ -1,0 +1,56 @@
+{
+  "browser": "160.0.8195.19",
+  "environment": "darwin-arm64",
+  "entries": [
+    {
+      "id": "library",
+      "caption": "Choose a starting method in Practice",
+      "image": {
+        "blobDigest": "sha256:b191e3ee96692ead0a1311926595e15dd121c44e8f9e342f701f8f7550c3c1df",
+        "byteLength": 111978,
+        "width": 1240,
+        "height": 944
+      }
+    },
+    {
+      "id": "edit",
+      "caption": "Set the white cross target and name its split",
+      "image": {
+        "blobDigest": "sha256:7100858cf952578d7e933a39590ced032e7c32bc2de7d614745859b7da505a20",
+        "byteLength": 112310,
+        "width": 1240,
+        "height": 944
+      }
+    },
+    {
+      "id": "result",
+      "caption": "Solve the cross and check the split",
+      "image": {
+        "blobDigest": "sha256:e32e74d5c39296b2bda0fc2d0b7c20cd8be86c177397525f3b6263aa32c9b2fb",
+        "byteLength": 272600,
+        "width": 1240,
+        "height": 944
+      }
+    },
+    {
+      "id": "boundary",
+      "caption": "Jump to the last turn of the cross",
+      "image": {
+        "blobDigest": "sha256:dbd1a6d24d35a759a1504c14b4cce9b2a2e06d7ccb293615763c48355a169cd9",
+        "byteLength": 242755,
+        "width": 1240,
+        "height": 920
+      }
+    },
+    {
+      "id": "compare",
+      "caption": "Compare the same moves with Roux without changing history",
+      "image": {
+        "blobDigest": "sha256:f203d13fd4f7a836f79062af621684cb6da3a2302203afcc2ec14ad613365286",
+        "byteLength": 238161,
+        "width": 1240,
+        "height": 920
+      }
+    }
+  ]
+}

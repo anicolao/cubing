@@ -558,3 +558,127 @@ test('Use the narrow layout', async ({ page }, info) => {
   )
   s.finish()
 })
+
+test('Create a method and inspect a recorded stage', async ({ page }, info) => {
+  const s = story(page, info, 'method', 'Build a method and inspect a split')
+  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') })
+  await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'))
+  const picker = page.getByTitle('Choose or edit a method')
+  const splits = page.getByRole('region', { name: 'Stage analysis' })
+  await s.step(
+    'library',
+    'Choose a starting method in Practice',
+    async () => {
+      await page.goto('/')
+      await click(page, 'Practice')
+      await picker.click()
+    },
+    () => title(page, 'Solve methods')
+  )
+  await s.step(
+    'edit',
+    'Set the white cross target and name its split',
+    async () => {
+      await click(page, 'New method')
+      await page.getByLabel('Method name').fill('Cross training')
+      await page.getByLabel('Stage name').fill('White edges')
+      await click(page, 'Clear')
+      await expect(page.getByText(/Select target stickers/)).toBeVisible()
+      await click(page, 'Down sticker 2')
+      await expect(page.getByRole('button', { name: 'Down sticker 2' })).toHaveAttribute(
+        'aria-pressed',
+        'true'
+      )
+      await page.getByLabel('Target preset').selectOption({ label: 'Cross' })
+      await click(page, 'Add stage')
+      await page.getByLabel('Stage name').fill('Pair')
+      await page.getByTitle('Move stage up').click()
+      await page.getByTitle('Remove stage').click()
+    },
+    async () => {
+      await expect(page.getByLabel('Stage name')).toHaveValue('White edges')
+      await expect(page.locator('.face [aria-pressed="true"]')).toHaveCount(8)
+    }
+  )
+  await s.step(
+    'result',
+    'Solve the cross and check the split',
+    async () => {
+      await click(page, 'Save method')
+      await click(page, 'Use for practice')
+      await expect(picker).toContainText('Cross training')
+      await page.reload()
+      await click(page, 'Practice')
+      await expect(picker).toContainText('Cross training')
+      for (const token of ['U', 'F', 'F']) {
+        await page.clock.fastForward(250)
+        await click(page, token)
+        if (token === 'U') await expect(picker).toBeDisabled()
+      }
+    },
+    async () => {
+      await expect(splits).toContainText('0.50 s')
+      await expect(splits).toContainText('White edges')
+      await expect(splits).toContainText('Not reached')
+    }
+  )
+  await s.step(
+    'boundary',
+    'Jump to the last turn of the cross',
+    async () => {
+      await click(page, 'Review splits')
+      await splits.getByRole('button', { name: /White edges/ }).click()
+    },
+    async () => {
+      await expect(page.locator('.transport')).toContainText('3 / 3')
+      await cube(page, apply(['U', 'F', 'F'], courses[0][0].start))
+    }
+  )
+  await s.step(
+    'compare',
+    'Compare the same moves with Roux without changing history',
+    async () => {
+      await picker.click()
+      await page.getByRole('button', { name: /Roux/ }).click()
+      await click(page, 'Analyse replay')
+    },
+    async () => {
+      await expect(splits).toContainText('First block')
+      await expect(page.getByText(/Recorded with Cross training/)).toBeVisible()
+    }
+  )
+  s.finish()
+})
+
+test('Editing and deleting a private draft leaves a saved solve intact on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await click(page, 'Practice')
+  const picker = page.getByTitle('Choose or edit a method')
+  await picker.click()
+  await click(page, 'Duplicate')
+  const name = page.getByLabel('Method name')
+  await name.fill('Personal CFOP')
+  await page.getByLabel('Stage name').fill('Initial cross')
+  await expect(page.getByRole('dialog')).toBeVisible()
+  expect(await page.locator('dialog').evaluate((e) => e.scrollWidth <= e.clientWidth)).toBeTruthy()
+  await click(page, 'Save method')
+  await click(page, 'Use for practice')
+  for (const token of ['U', 'F', 'F']) await click(page, token)
+  await picker.click()
+  await click(page, 'Edit')
+  await name.fill('Newer draft')
+  await page.getByLabel('Stage name').fill('Changed')
+  await click(page, 'Save method')
+  await page.getByTitle('Delete draft').click()
+  await page.locator('dialog .actions').getByRole('button', { name: 'Delete draft' }).click()
+  await click(page, 'Close')
+  await page.reload()
+  await click(page, 'History')
+  await page.locator('.record').click()
+  await expect(page.locator('.splits')).toContainText('Initial cross')
+  await expect(picker).toContainText('Personal CFOP')
+  await picker.click()
+  await expect(page.getByLabel('Method ID', { exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: 'Duplicate' })).toBeVisible()
+})

@@ -780,3 +780,51 @@ input {
     font-size: 12px;
   }
 }
+dialog.library {
+  width: min(830px, 94vw);
+  max-height: 92dvh;
+}
+.method-tools {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.pick span {
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pick svg {
+  color: var(--mint);
+}
+.record b,
+.record small,
+article p {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 920px) {
+  .headline.with-method {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 14px;
+  }
+  .method-tools {
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .method-tools .toggle button {
+    padding: 9px;
+  }
+  .method-tools .pick {
+    padding: 10px;
+  }
+  .pick span {
+    max-width: 175px;
+  }
+  dialog.library {
+    padding: 15px;
+  }
+}

@@ -44,9 +44,27 @@ Use `nix run .` for the local release build or `nix build` to keep it under `res
 
 For an untimed walkthrough, choose **Practice → Review lesson** or **Learn → Follow along**. Turn your cube to match the highlighted move. The trainer tracks your progress and shows how to undo a mistake. Turn the bottom face twice in the same direction (D2) or select **Reset to start** to repeat the case. Reviews stay out of solve history.
 
+## Choose a method and review splits
+
+In **Practice**, open **Method · CFOP** before starting a timed solve. Choose **CFOP**, **Roux**, a private draft or a community method. Select **Use for practice**. The first timed turn locks the choice for this attempt. The method controls analysis for both physical solves and virtual drills. Virtual drills still use the selected CFOP lesson’s starting position and goal.
+
+**Build your own method.** Choose **New method** or **Duplicate**. Name the method and its ordered stages. Click stickers on the unfolded cube to mark which ones must match their centres. Grey stickers can be any colour. Each stage describes its whole target, so include any pieces from earlier stages you want to preserve. New stages inherit the previous target. Use the arrows to reorder them. The last stage always requires a solved cube.
+
+For example, duplicate CFOP and add a **Yellow cross** stage. Apply the **Yellow cross** preset, then move the stage above OLL. Save it and solve a last-layer drill. You can now see how much time you spent orienting the edges before the corners. [See the editor walkthrough](tests/baselines/darwin-arm64/method/README.md).
+
+**Read a split.** The trainer checks the initial position and each recorded quarter turn in order. Each stage ends at its first match after the preceding stage. **Allow a U adjustment** also accepts a position that would match after turning the top face. This option leaves the recording unchanged. The analyser uses the trainer’s fixed yellow-up, green-front grip.
+
+- **At start** means the starting position already met the target. **Skipped** means the preceding stage finished it on the same turn.
+- **Partial** means a drill ended while working on a stage. **Not reached** means there were no turns left to begin the next stage.
+- Time runs from the first timed turn or the last split. TPS counts quarter turns per second. Zero-duration splits show a dash for TPS.
+
+Choose **Review splits** or open a solve in **History**. Select a stage to jump to its final turn. Use **Analyse as** to try another method without rewriting the recording. Older solves open with CFOP as a starting point.
+
+**Publish a method.** After Google sign-in, open a saved draft and choose **Publish → Confirm publication**. All signed-in solvers can browse the community list, search loaded methods by name or use **Find by ID** with a shared ID. **Copy ID** identifies that exact version. Publications are permanent. Edit the private draft and publish again for a new ID. Publishing shares the definition and Firebase author ID. Solve history stays private.
+
 ## Back up and practise together
 
-Choose **Sign in → Sign in with Google**, continue in your browser and return to Cubing. Check the email and local solve count before choosing **Back up and continue**. This attaches your local solves to that account and restores its private history. Sign-in lasts until you sign out or quit. Signed-out practice stays on this device in a separate profile.
+Choose **Sign in → Sign in with Google**, continue in your browser and return to Cubing. Check the email and local solve count before choosing **Back up and continue**. This attaches your local solves and method drafts to that account and restores its private history. Sign-in lasts until you sign out or quit. Signed-out practice stays on this device in a separate profile.
 
 Open **Rooms** and choose how others can find you. **By email** lets signed-in users enter your exact Google email under **Find room**. **Public** lists your room for all signed-in users. Use a name you are comfortable sharing. Anyone signed in who knows an unlisted room’s address or room ID can join.
 
@@ -59,7 +77,7 @@ See [Firebase storage and privacy](BACKEND.md) and the [emulator tests](E2E_GUID
 
 ## Longer-term goals
 
-The [vision](VISION.md) and [technology stack](TECH_STACK.md) describe the broader project. Roux training, stage analysis, competitive play and the discussion board are planned.
+The [vision](VISION.md) and [technology stack](TECH_STACK.md) describe the broader project. Roux lessons, competitive play and the discussion board are planned.
 
 For example, suppose you hesitate during a Roux second block. Step back through the recorded solve to just before the pause. Open that position in controller mode, try three insertions and share the one you like. A friend can open your post and try a fourth with their own cube.
 

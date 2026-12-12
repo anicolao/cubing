@@ -38,6 +38,7 @@ import {
 import { invoke } from '@tauri-apps/api/core'
 import config from '../../src-tauri/firebase-config.json'
 import { history, native, uid } from './native.ts'
+import { Library } from './library.svelte.ts'
 import { backup } from './backup.ts'
 import type { Attempt } from './session.ts'
 import {
@@ -56,6 +57,7 @@ const description = (e: unknown) => (e instanceof Error ? e.message : String(e))
 const fresh = (at: number) => Date.now() - at < 45000
 const validId = (id: string) => /^[0-9a-f]{32}$/.test(id)
 export class Cloud {
+  methods = new Library()
   owner = $state('')
   email = $state('')
   busy = $state('')
@@ -130,6 +132,7 @@ export class Cloud {
       connectDatabaseEmulator(this.live, '127.0.0.1', 19012)
     }
     this.owner = user.uid
+    this.methods.open(user.uid, this.db)
     this.render(rows)
     this.status = 'Checking backup…'
     this.sync = backup(this.db, user.uid, rows, (all, status) => {
@@ -340,6 +343,7 @@ export class Cloud {
   async dispose() {
     await this.leave()
     this.sync?.close()
+    this.methods.open()
     this.sync = undefined
     this.unsub.splice(0).forEach((stop) => stop())
     if (this.connected && this.session) void remove(this.privatePath()).catch(() => {})

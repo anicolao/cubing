@@ -295,3 +295,59 @@ test('Watch-only room rejects all viewer controls and screen writes', async () =
   )
   await check(pathRequest(host, path, 'DELETE'), 200)
 })
+
+test('Method drafts stay private and publication creates a permanent shared reference', async () => {
+  const writer = await identity(),
+    reader = await identity(),
+    guest = await identity(false)
+  const method = {
+    id: id(),
+    name: 'Blocks',
+    stages: [{ name: 'Solve', mask: '111101111'.repeat(6), auf: false }]
+  }
+  const path = 'users/' + writer.uid + '/methods/draft-' + method.id
+  const draft = {
+    update: { name: db + '/' + path, ...value({ ...method, id: 'draft-' + method.id }).mapValue }
+  }
+  await check(commit(writer, [draft]), 200)
+  await check(read(reader, path), 403)
+  await check(commit(reader, [draft]), 403)
+  const publish = (m, author = writer.uid) => ({
+    update: { name: db + '/methods/' + m.id, ...value({ ...m, author }).mapValue },
+    updateTransforms: [{ fieldPath: 'publishedAt', setToServerValue: 'REQUEST_TIME' }]
+  })
+  await check(commit(reader, [publish(method)]), 403)
+  await check(commit(guest, [publish(method, guest.uid)]), 403)
+  await check(commit(writer, [publish({ ...method, stages: [] })]), 403)
+  await check(
+    commit(writer, [
+      publish({ ...method, stages: [{ name: 'Bad', mask: '1', auf: false }, ...method.stages] })
+    ]),
+    403
+  )
+  await check(commit(writer, [publish({ ...method, privateEmail: 'extra' })]), 403)
+  await check(commit(writer, [publish(method)]), 200)
+  await check(read(reader, 'methods/' + method.id), 200)
+  await check(read(null, 'methods/' + method.id), 403)
+  await check(read(guest, 'methods/' + method.id), 403)
+  await check(commit(writer, [publish(method)]), 403)
+  await check(commit(writer, [{ delete: db + '/methods/' + method.id }]), 403)
+  await check(commit(writer, [{ delete: draft.update.name }]), 200)
+  await check(read(reader, 'methods/' + method.id), 200)
+})
+
+test('Attempt snapshots support up to ten stages while rejecting malformed methods', async () => {
+  const user = await identity()
+  const writes = append(user.uid, 1)
+  const fields = writes[1].update.fields.body.mapValue.fields
+  const stages = Array.from({ length: 10 }, (_, i) => ({
+    name: 'Stage ' + i,
+    mask: '111101111'.repeat(6),
+    auf: false
+  }))
+  const method = { id: id(), name: 'My method', stages }
+  fields.method = value({ ...method, stages: [...stages, stages[0]] })
+  await check(commit(user, writes), 403)
+  fields.method = value(method)
+  await check(commit(user, writes), 200)
+})

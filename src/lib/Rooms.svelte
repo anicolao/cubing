@@ -36,7 +36,8 @@
   {#if cloud.email}
     <p>
       Back up {count} local {count === 1 ? 'solve' : 'solves'} to <b>{cloud.email}</b> and restore your saved
-      history? These solves will belong to this account.
+      history? These solves will belong to this account. Local method drafts will also move to your private
+      library.
     </p>
     <button
       class="primary"

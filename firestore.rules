@@ -19,10 +19,52 @@ service cloud.firestore {
         && !exists(event) && getAfter(event).data.revision == revision;
     }
 
+    function validStage(s) {
+      return s is map && s.keys().hasOnly(['name', 'mask', 'auf'])
+        && s.name is string && s.name.size() > 0 && s.name.size() <= 32
+        && s.auf is bool && s.mask is string
+        && s.mask.matches('^([01]{4}0[01]{4}){6}$') && s.mask.matches('.*1.*');
+    }
+    function definition(m) {
+      let steps = m.stages;
+      let n = steps.size();
+      return m.name is string && m.name.size() > 0 && m.name.size() <= 48
+        && steps is list && n >= 1 && n <= 10
+        && steps[n-1].mask == '111101111111101111111101111111101111111101111111101111' && steps[n-1].auf == false
+        && validStage(steps[0])
+        && (n <= 1 || validStage(steps[1]))
+        && (n <= 2 || validStage(steps[2]))
+        && (n <= 3 || validStage(steps[3]))
+        && (n <= 4 || validStage(steps[4]))
+        && (n <= 5 || validStage(steps[5]))
+        && (n <= 6 || validStage(steps[6]))
+        && (n <= 7 || validStage(steps[7]))
+        && (n <= 8 || validStage(steps[8]))
+        && (n <= 9 || validStage(steps[9]));
+    }
+    function snapshot(m) {
+      return m is map && m.keys().hasOnly(['name','stages','id'])
+        && (m.id in ['cfop','roux'] || m.id.matches('^(draft-)?[0-9a-f]{32}$')) && definition(m);
+    }
+
+    // A publication is immutable. Authors publish revisions under fresh IDs.
+    match /methods/{id} {
+      function google() {
+        return request.auth != null && request.auth.token.firebase.sign_in_provider == 'google.com';
+      }
+      allow get: if google();
+      allow list: if google() && request.query.limit <= 50;
+      allow create: if google() && validId(id)
+        && request.resource.data.keys().hasOnly(['id','author','name','stages','publishedAt'])
+        && request.resource.data.id == id && request.resource.data.author == request.auth.uid
+        && request.resource.data.publishedAt == request.time && definition(request.resource.data);
+    }
+
     function validBody(kind, b) {
       return b is map && (
         (kind == 'AttemptRecorded'
-          && b.keys().hasOnly(['mode', 'caseId', 'title', 'start', 'turns'])
+          && b.keys().hasOnly(['mode', 'caseId', 'title', 'start', 'turns', 'method'])
+          && (!('method' in b) || snapshot(b.method))
           && b.mode in ['physical', 'drill']
           && b.caseId is string && b.caseId.size() <= 80
           && b.title is string && b.title.size() <= 160
@@ -55,6 +97,12 @@ service cloud.firestore {
       allow get: if owner(uid);
       allow create: if owner(uid) && validHead(uid, request.resource.data, 1);
       allow update: if owner(uid) && validHead(uid, request.resource.data, resource.data.revision + 1);
+
+      match /methods/{id} {
+        allow read, delete: if owner(uid);
+        allow create, update: if owner(uid) && id.matches('^draft-[0-9a-f]{32}$')
+          && request.resource.data.id == id && snapshot(request.resource.data);
+      }
 
       match /events/{id} {
         function validEvent(e) {
