@@ -141,6 +141,49 @@ nav .active,
 .link {
   color: var(--mint);
 }
+.signal {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  border-left: 1px solid #39475d;
+  padding-left: 10px;
+}
+.last-turn {
+  width: 16px;
+  font: 700 14px/17px var(--display);
+  color: var(--text);
+}
+.light {
+  position: relative;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #55647a;
+}
+.light span {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: currentColor;
+  box-shadow: 0 0 8px currentColor;
+  opacity: 0;
+  animation: receive 550ms ease-out;
+}
+.data-light {
+  color: #77baff;
+}
+.turn-light {
+  color: var(--mint);
+}
+@keyframes receive {
+  0%,
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+  }
+}
 .headline {
   margin: 36px 0 25px;
   align-items: flex-end;

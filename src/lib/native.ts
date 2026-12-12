@@ -9,8 +9,9 @@ export function scan(receive: (device: Device) => void) {
 export function stopScan() {
   return invoke<void>('stop_scan')
 }
-export function connect(device: Device, address: string, receive: (turn: Turn) => void) {
-  const channel = new Channel<Turn>()
+type CubeUpdate = { kind: 'ready' } | { kind: 'activity' } | ({ kind: 'turn' } & Turn)
+export function connect(device: Device, address: string, receive: (update: CubeUpdate) => void) {
+  const channel = new Channel<CubeUpdate>()
   channel.onmessage = receive
   return invoke<void>('connect', { id: device.id, address, channel })
 }

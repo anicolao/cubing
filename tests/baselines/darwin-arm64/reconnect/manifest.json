@@ -26,8 +26,8 @@
       "id": "ready",
       "caption": "Connect when the saved cube wakes up",
       "image": {
-        "blobDigest": "sha256:ec5c4b28c404c38fadaf251202cb1da189cb3e9a494e595e0581799072cdc86e",
-        "byteLength": 273419,
+        "blobDigest": "sha256:c13411e9984fe165881f875329c1fbd509fbdb9021971576d6a46c4c80f68dc8",
+        "byteLength": 273612,
         "width": 1240,
         "height": 926
       }

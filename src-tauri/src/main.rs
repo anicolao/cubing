@@ -37,9 +37,11 @@ struct Device {
     name: String,
 }
 #[derive(Clone, Serialize)]
-struct Update {
-    token: String,
-    time: u64,
+#[serde(tag = "kind", rename_all = "lowercase")]
+enum Update {
+    Ready,
+    Activity,
+    Turn { token: String, time: u64 },
 }
 
 const SCAN_WINDOW: Duration = Duration::from_secs(15);
@@ -227,6 +229,33 @@ async fn open_cube(
     Ok((protocol, packets))
 }
 
+// Keep the light on during a continuous gyro stream without forwarding every
+// sample to the webview. Decoded turns always bypass this limit.
+#[derive(Default)]
+struct ActivityLight(Option<Instant>);
+
+impl ActivityLight {
+    fn due(&mut self, now: Instant) -> bool {
+        if self
+            .0
+            .is_some_and(|last| now.duration_since(last) < Duration::from_millis(150))
+        {
+            return false;
+        }
+        self.0 = Some(now);
+        true
+    }
+}
+
+#[test]
+fn activity_coalesces_gyro_bursts() {
+    let mut light = ActivityLight::default();
+    let start = Instant::now();
+    assert!(light.due(start));
+    assert!(!light.due(start + Duration::from_millis(100)));
+    assert!(light.due(start + Duration::from_millis(150)));
+}
+
 async fn stream(p: &Peripheral, address: String, channel: Channel<Update>) -> Result<()> {
     // Bound all setup calls, including discovery, subscription and the state request.
     let (mut protocol, mut packets) = timeout(Duration::from_secs(15), open_cube(p, address))
@@ -237,6 +266,7 @@ async fn stream(p: &Peripheral, address: String, channel: Channel<Update>) -> Re
     let start = Instant::now();
     let mut time = 0;
     let mut last = None;
+    let mut activity = ActivityLight::default();
     let mut health = tokio::time::interval(Duration::from_secs(1));
     loop {
         tokio::select! {
@@ -248,17 +278,22 @@ async fn stream(p: &Peripheral, address: String, channel: Channel<Update>) -> Re
             }
             packet = packets.next() => {
                 let Some(msg) = packet else { break };
-                let Ok(data) = msg.try_into() else { continue };
                 let waiting = protocol.counter.is_none();
-                let turns = protocol.decode(protocol.decrypt(data))?;
-                if waiting && protocol.counter.is_some() {
-                    channel.send(Update {token:String::new(), time:0}).map_err(error)?;
+                let turns = match msg.try_into() {
+                    Ok(data) => protocol.decode(protocol.decrypt(data))?,
+                    Err(_) => Vec::new(),
+                };
+                if protocol.counter.is_none() { continue; }
+                if waiting {
+                    channel.send(Update::Ready).map_err(error)?;
+                } else if turns.is_empty() && activity.due(Instant::now()) {
+                    channel.send(Update::Activity).map_err(error)?;
                 }
                 for (token,elapsed) in turns {
                     let now = start.elapsed().as_millis() as u64;
                     time += if elapsed > 0 { elapsed as u64 } else { now - last.unwrap_or(now) };
                     last = Some(now);
-                    channel.send(Update {token,time}).map_err(error)?;
+                    channel.send(Update::Turn {token,time}).map_err(error)?;
                 }
             }
         }
