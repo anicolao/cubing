@@ -2,7 +2,9 @@
 
 Use **Tauri 2, Rust and SvelteKit** for an installed app. The first milestone is a complete practice session with a Bluetooth cube on **macOS and Linux**. Pair once, record a physical solve, then use the same cube to retry a position on screen. No account or network connection should be needed.
 
-This document describes the intended architecture. Device support still needs to be verified on real hardware.
+This document describes the intended architecture. In the first version, Rust handles native BLE, packet ordering, turn timestamps and SQLite. The puzzle model, goal checks and session logic currently run in TypeScript so the desktop and browser tests exercise the same code. Device support still needs to be verified on real hardware.
+
+The initial [GAN adapter](src-tauri/src/gan.rs) implements the Gen 2 move stream with a fixed grip. Its protocol constants and test vector come from [BlueRoux](https://github.com/anicolao/blueroux/blob/main/tests/ganv2.unit.ts). The [GAN Web Bluetooth protocol implementation](https://github.com/afedotov/gan-web-bluetooth/blob/main/src/gan-cube-protocol.ts) also documents the state packet layout. We validate the packet and use its counter for synchronization. Physical mode assumes a solved starting cube. Virtual mode loads a lesson independently of the physical state. A connection loss invalidates the active attempt.
 
 ## Components
 

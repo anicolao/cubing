@@ -1,0 +1,47 @@
+# Testing Cubing
+
+Use Playwright stories to establish what a learner can see and do. Use Rust tests for the GAN wire protocol, TypeScript tests for puzzle rules and hardware sessions for the radio. A green browser suite alone cannot establish Bluetooth compatibility.
+
+## Run locally
+
+Use Node 24.18.1 or newer, Rust stable and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for your OS. From the repository root run
+
+```sh
+npm ci
+npx playwright install chromium --only-shell
+npm run check
+npm test
+cargo test --manifest-path src-tauri/Cargo.toml
+npm run build
+npm run e2e
+```
+
+The production web build runs in software-rendered Chromium. [Playwright](playwright.config.ts) disables partial rasterization, and the helper parks the pointer outside the controls to avoid hover differences. The browser supplies simulated turns to the same controller used by the desktop app. Exercise the actual controls and verify goals, move counts and saved results. Keep visual checks off a running clock. Use deterministic cases and fixed times, isolated profiles, local fonts, one worker, zero retries and no arbitrary sleeps. Actions and assertions each get 2,000 ms. Readiness, layout and byte verification share a 2,000 ms deadline.
+
+## Write a story
+
+Keep stories in [tests/e2e](tests/e2e/trainer.spec.ts). Give each story a stable ID and declare its ordered steps in [tests/suite.json](tests/suite.json). Use the [step helper](tests/e2e/story.ts) for the action, observable expectation, layout check, PNG and walkthrough caption. The helper owns numbering and filenames. A step should show a decision or result a learner cares about. Include the position before a turn and its effect. Check that no content overflows horizontally.
+
+The pinned [shared E2E library](https://github.com/anicolao/e2e) checks the ordered inventory, PNG SHA-256, byte count and dimensions. Exact bytes are required. A selected story is diagnostic. Run the complete suite before accepting changes.
+
+The [controller story](tests/baselines/darwin-arm64/controller/README.md) supplies GAN turns at the Tauri channel boundary. It verifies that starting practice consumes the gesture, a retry restores the original case, a dropped connection blocks completion and only the saved attempt survives a reload. The [physical story](tests/baselines/darwin-arm64/physical/README.md) uses deterministic scramble generation and a controlled clock. The [narrow layout](tests/baselines/darwin-arm64/phone/README.md) checks a phone-sized viewport.
+
+## Review visual changes
+
+1. Run `npm run e2e:candidate` after building. Inspect the generated walkthroughs and PNGs in `.e2e/candidate/`. Compare the cube orientation, emphasis, wording, controls and layout with the accepted stories.
+2. Fix unintended differences. For a deliberate change, run `npm run e2e:accept` after review. Check the manifest and README changes in Git.
+3. Run `npm run e2e` independently against the accepted files. Inspect failure artifacts under `test-results/`. Never loosen the comparison or regenerate during verification.
+
+For this small first suite we keep each environment’s reviewed PNGs alongside its manifest and generated walkthrough, following the Food layout. This keeps review usable without access to a separate release store. Use distinct baselines for macOS and Linux. An unrecorded environment needs a reviewed candidate before it can pass.
+
+## Check real cubes
+
+Run `npm run tauri dev` on macOS and Linux. Repeat with a Monster Go, GAN iCarry and GAN i3. Record OS, cube, firmware and results. Keep a fixed grip on all three. This version ignores i3 gyro events.
+
+- Deny permission, restore it, choose the right cube with two awake and reconnect after sleep. Check the app reports failures and never attributes a move to a different device.
+- With yellow up and green facing you, turn each face once and back. Confirm notation and direction. Turn rapidly, including double turns. Compare to a video for misses and duplicates.
+- Leave the physical cube scrambled. Finish a virtual cross, retry and complete a pair. Check that retry restores only the on-screen case. Reopen a saved attempt and step through the recorded moves.
+- Disconnect mid-attempt. Verify the interrupted sequence cannot become a valid result. Reconnect and repeat from a fresh position.
+- For a physical solve start from solved, follow the scramble, solve and compare the saved sequence with the real turns. Check first and last turn times, including rapid final turns.
+
+Record untested combinations as pending. A generated walkthrough covers the browser view. Inspect the native webview separately.

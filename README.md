@@ -1,18 +1,36 @@
 # Cubing
 
-Cubing is an open-source speedcubing app in the design stage. A **Bluetooth 3×3×3 cube** is the primary control for the whole practice session. Turn it to solve, navigate a replay or practise a position someone shared. The app captures the moves, so nobody needs to type, copy or paste algorithms to take part.
+Cubing is an open-source speedcubing trainer for a Bluetooth 3×3×3 cube. The first desktop version teaches **CFOP (Fridrich)** through 24 interactive cases. Practise a case with the physical cube as a controller or time a full physical solve. Completed attempts stay on your device for replay.
 
-We’re starting with **Roux** and **CFOP (Fridrich)** on **macOS and Linux**. See the [vision](VISION.md) and [technology stack](TECH_STACK.md) for the intended experience and the first hardware tests.
+## Get started
+
+Use Node 24.18.1 or newer, stable Rust and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for macOS or Linux. On Debian or Ubuntu also install `libdbus-1-dev` and enable BlueZ.
+
+```sh
+npm ci
+npm run tauri dev
+```
+
+For a packaged desktop build, run `npm run tauri build -- --bundles app` on macOS or `npm run tauri build -- --bundles deb` on Linux. The browser preview (`npm run dev`) supports keyboard and on-screen turns. Bluetooth runs in the desktop app.
+
+1. Open **Connect cube**, wake the cube with a turn and select **Scan for cubes**. The native adapter targets Monster Go, GAN iCarry and GAN i3 with the GAN Gen 2 protocol. Live hardware verification is pending. If the advertisement omits the device address, use the optional address field.
+2. Hold yellow up and green facing you. Keep this grip even on an i3. The trainer uses face turns and ignores gyro data. Drag the on-screen cube to inspect hidden pieces.
+3. In **Learn**, use U and U′ to step forward and back, L to advance to the next case or R to begin virtual practice. Once the case starts, every turn changes the virtual puzzle. After completion, R retries and U advances.
+4. Without a connected cube, use the on-screen buttons or the U, R, F, D, L and B keys. Hold Shift to reverse a turn.
+
+Read the [beginner lessons](CFOP.md) or browse the [illustrated walkthrough](tests/baselines/darwin-arm64/learn/README.md). The [E2E guide](E2E_GUIDE.md) explains the shared testing library, screenshot review and hardware checks.
 
 ## Two ways to use the same cube
 
-**Physical solves.** Follow a guided scramble on the real cube. The app checks the position, offers inspection, starts timing on the first solving turn and stops when the cube is solved. The replay, move counts and stage times come from that attempt.
+**Physical solves.** Start with the real cube solved. Select **Practice → Physical** and follow the scramble. The app tracks your turns from that solved reference and displays corrections. Timing begins with the first solving turn after setup and ends when the tracked state is solved. Use **History** to replay the attempt.
 
 **Virtual controller mode.** Pick a case and look at the on-screen cube. Your physical cube can start in any state. Its turns drive the virtual cube, whose colours and position can be completely different. Retry instantly or advance to the next case without undoing moves or scrambling the physical cube.
 
-For example, suppose you hesitate during a Roux second block. Step back through the recorded solve to just before the pause. Open that position in controller mode, try three insertions and share the one you like. A friend can open your post and try a fourth with their own cube.
+## Longer-term goals
 
-## Goals
+The [vision](VISION.md) and [technology stack](TECH_STACK.md) describe the broader project. Roux training, stage analysis, online collaboration and the discussion board are planned.
+
+For example, suppose you hesitate during a Roux second block. Step back through the recorded solve to just before the pause. Open that position in controller mode, try three insertions and share the one you like. A friend can open your post and try a fourth with their own cube.
 
 - **Keep the cube in hand.** Remember a paired cube and reconnect when it wakes. Between attempts, use cube gestures to choose a drill, repeat a case or step through a replay. During an attempt, every turn counts as a move.
 - **Track full solves.** Keep scrambles, times, penalties, notes and personal bests across sessions. Show rolling averages of 5 and 12, with clear handling of +2 penalties and did-not-finish results.
