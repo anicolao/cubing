@@ -250,6 +250,12 @@
     }
   }
   let connection = 0
+  let activity = $state(0)
+  let lastTurn = $state.raw<{ token: string } | null>(null)
+  let signalHelp = $derived(
+    'Blue indicates cube data. Mint indicates a turn.' +
+      (lastTurn ? ' Last turn received: ' + lastTurn.token : ' No turns received yet.')
+  )
   async function pair(d: Device, retry = false) {
     cancelScan()
     devices = []
@@ -258,17 +264,25 @@
     problem = ''
     const savedAddress = address || localStorage.getItem('address:' + d.id) || ''
     try {
-      await connect(d, savedAddress, ({ token, time }) => {
+      await connect(d, savedAddress, (update) => {
         if (id !== connection) return
-        if (!token) {
+        if (update.kind === 'ready') {
           busy = ''
+          lastTurn = null
           device = d
           lastDevice = d
           localStorage.setItem('device', JSON.stringify(d))
           if (savedAddress) localStorage.setItem('address:' + d.id, savedAddress)
           if (practice) reset()
           if (popup === 'pair') close()
-        } else if (device) turn(ganTurn(token), time, true)
+        } else if (device && update.kind === 'activity') {
+          activity++
+        } else if (device && update.kind === 'turn') {
+          // Show every received turn, even if this mode has no action for it.
+          const token = ganTurn(update.token)
+          lastTurn = { token }
+          turn(token, update.time, true)
+        }
       })
     } catch (e) {
       if (id !== connection) return
@@ -356,9 +370,25 @@
         </button>
       {/each}
     </nav>
-    <button class="pair" class:connected={device} onclick={() => open('pair')}>
+    <button
+      class="pair"
+      class:connected={device}
+      onclick={() => open('pair')}
+      title={device ? signalHelp : undefined}
+    >
       <Bluetooth size={17} />{device?.name ??
         (busy ? 'Connecting…' : scanning ? 'Scanning…' : 'Connect cube')}
+      {#if device}
+        <span class="signal" aria-hidden="true">
+          <span class="light">
+            {#key activity}<span class="data-light"></span>{/key}
+            {#if lastTurn}
+              {#key lastTurn}<span class="turn-light"></span>{/key}
+            {/if}
+          </span>
+          <span class="last-turn">{lastTurn?.token ?? '–'}</span>
+        </span>
+      {/if}
     </button>
   </div>
 </header>

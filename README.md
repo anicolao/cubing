@@ -17,6 +17,8 @@ The flake targets Apple Silicon Macs and Linux desktops on x86-64 and ARM64. The
 3. In **Learn**, use U and U′ to step forward and back, L to advance to the next case, B to follow along or R to begin timed virtual practice. After a timed case, R retries and U advances.
 4. Without a connected cube, use the on-screen buttons or the U, R, F, D, L and B keys. Hold Shift to reverse a turn.
 
+Watch the light beside the connected cube’s name. It flashes mint for each turn and blue for other incoming data, such as gyro readings. The last turn stays visible even when it has no action in the current mode. For example, F leaves the demo in place in **Learn**. Choose **Follow along** to perform the algorithm yourself. A grey light means the link is quiet.
+
 Cubing looks for your saved cube on startup and retries once if the connection fails. If the cube was asleep, open **Connect cube**, choose **Reconnect** and turn a face during the scan. **Cancel connection** keeps the saved cube and its address. To switch cubes, choose **Scan for cubes**.
 
 Read the [beginner lessons](CFOP.md) or browse the [illustrated walkthrough](tests/baselines/darwin-arm64/learn/README.md). The [E2E guide](E2E_GUIDE.md) explains the shared testing library, screenshot review and hardware checks.

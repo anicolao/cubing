@@ -141,7 +141,7 @@ async function simulateRadio(page: Page, reconnect = false) {
               if (attempts === 3) return new Promise((_, reject) => (drop = reject))
             }
             index = 0
-            send({ index: index++, message: { token: '', time: 0 } })
+            send({ index: index++, message: { kind: 'ready' } })
             return new Promise((_, reject) => (drop = reject))
           }
           if (command === 'disconnect') {
@@ -160,7 +160,11 @@ async function simulateRadio(page: Page, reconnect = false) {
   }, reconnect)
 }
 const emit = (page: Page, token: string, time = 0) =>
-  page.evaluate((detail) => window.dispatchEvent(new CustomEvent('cube', { detail })), { token, time })
+  page.evaluate((detail) => window.dispatchEvent(new CustomEvent('cube', { detail })), {
+    kind: 'turn',
+    token,
+    time
+  })
 
 test('Use a smart cube and replay a saved attempt', async ({ page }, info) => {
   const s = story(page, info, 'controller', 'Control a virtual case with a simulated GAN cube')
@@ -182,8 +186,37 @@ test('Use a smart cube and replay a saved attempt', async ({ page }, info) => {
       await expect(page.getByRole('button', { name: /MG3iXXX/ })).toHaveCount(0)
       await click(page, 'GAN iCarry')
     },
-    () => expect(page.locator('.connected')).toHaveText('GAN iCarry')
+    () => expect(page.locator('.connected')).toHaveAccessibleName('GAN iCarry')
   )
+  await test.step('Show data and repeated turns even when Learn ignores them', async () => {
+    const pill = page.locator('.connected')
+    const flashes: string[] = []
+    await page.exposeFunction('recordFlash', (name: string) => flashes.push(name))
+    await page.evaluate(() => {
+      const { recordFlash } = window as unknown as { recordFlash: (name: string) => void }
+      document.addEventListener('animationstart', (event) => {
+        const light = event.target as HTMLElement
+        if (light.closest('.signal')) recordFlash(light.className)
+      })
+    })
+    const data = () =>
+      page.evaluate(() =>
+        window.dispatchEvent(new CustomEvent('cube', { detail: { kind: 'activity' } }))
+      )
+    await data()
+    await expect.poll(() => flashes).toEqual(['data-light'])
+    await expect(pill.locator('.last-turn')).toHaveText('–')
+    await emit(page, "L'") // R' has no binding in Learn
+    await expect.poll(() => flashes).toEqual(['data-light', 'turn-light'])
+    await emit(page, "L'")
+    await expect.poll(() => flashes).toEqual(['data-light', 'turn-light', 'turn-light'])
+    await data()
+    await expect.poll(() => flashes).toEqual(['data-light', 'turn-light', 'turn-light', 'data-light'])
+    await expect(pill.locator('.turn-light')).toHaveCSS('opacity', '0')
+    await expect(pill.locator('.last-turn')).toHaveText("R'")
+    await title(page, 'CFOP essentials')
+    await cube(page, courses[0][0].start)
+  })
   await s.step(
     'armed',
     'Start practice with a right turn',
@@ -223,7 +256,10 @@ test('Use a smart cube and replay a saved attempt', async ({ page }, info) => {
       await emit(page, 'D', 2000)
       await emit(page, 'drop')
     },
-    () => expect(page.getByText(/Attempt interrupted/)).toBeVisible()
+    async () => {
+      await expect(page.getByText(/Attempt interrupted/)).toBeVisible()
+      await expect(page.locator('.signal')).toHaveCount(0)
+    }
   )
   await s.step(
     'saved',
@@ -423,7 +459,7 @@ test('Recover a saved cube after a timeout', async ({ page }, info) => {
     }
   )
   await s.step('ready', 'Connect when the saved cube wakes up', wake, () =>
-    expect(page.locator('.connected')).toHaveText('MG3iXXX [MG3iabc]')
+    expect(page.locator('.connected')).toHaveAccessibleName('MG3iXXX [MG3iabc]')
   )
   s.finish()
 })
