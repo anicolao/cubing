@@ -17,6 +17,25 @@
     in
     {
       packages = builtins.mapAttrs (_: project: { default = project.app; }) perSystem;
+      apps = builtins.mapAttrs (system: project: {
+        default = {
+          type = "app";
+          meta.description = project.app.meta.description;
+          program =
+            let
+              pkgs = nixpkgs.legacyPackages.${system};
+            in
+            if pkgs.stdenv.hostPlatform.isDarwin then
+              # LaunchServices associates the Bluetooth prompt with Cubing.app.
+              toString (
+                pkgs.writeShellScript "cubing" ''
+                  exec /usr/bin/open -W "${project.app}/Applications/Cubing.app" --args "$@"
+                ''
+              )
+            else
+              pkgs.lib.getExe project.app;
+        };
+      }) perSystem;
       checks = builtins.mapAttrs (_: project: { inherit (project) app; }) perSystem;
       devShells = builtins.mapAttrs (_: project: { default = project.shell; }) perSystem;
     };
