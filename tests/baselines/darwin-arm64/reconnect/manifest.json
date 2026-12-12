@@ -1,0 +1,36 @@
+{
+  "browser": "160.0.8195.19",
+  "environment": "darwin-arm64",
+  "entries": [
+    {
+      "id": "timeout",
+      "caption": "Retry startup once and discard expired scan results",
+      "image": {
+        "blobDigest": "sha256:131795a06df96789ed7e21bae7bf4207154c2ad37efbb6ad2ae3d3c0706a6238",
+        "byteLength": 167834,
+        "width": 1240,
+        "height": 926
+      }
+    },
+    {
+      "id": "rescan",
+      "caption": "Cancel without forgetting the cube and start a new scan",
+      "image": {
+        "blobDigest": "sha256:0022589bb39c331683fbb919e80f0a63150e8e12de072087543404599aebebec",
+        "byteLength": 169638,
+        "width": 1240,
+        "height": 926
+      }
+    },
+    {
+      "id": "ready",
+      "caption": "Connect when the saved cube wakes up",
+      "image": {
+        "blobDigest": "sha256:d308ca8ce9aa5a5c35615c0e4a73ed5d78150715656e43a1a921c8d9c66a3ed3",
+        "byteLength": 268883,
+        "width": 1240,
+        "height": 926
+      }
+    }
+  ]
+}

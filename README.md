@@ -18,6 +18,8 @@ For a packaged desktop build, run `npm run tauri build -- --bundles app` on macO
 3. In **Learn**, use U and U′ to step forward and back, L to advance to the next case or R to begin virtual practice. Once the case starts, every turn changes the virtual puzzle. After completion, R retries and U advances.
 4. Without a connected cube, use the on-screen buttons or the U, R, F, D, L and B keys. Hold Shift to reverse a turn.
 
+Cubing looks for your saved cube on startup and retries once if the connection fails. If the cube was asleep, open **Connect cube**, choose **Reconnect** and turn a face during the scan. **Cancel connection** keeps the saved cube and its address. To switch cubes, choose **Scan for cubes**.
+
 Read the [beginner lessons](CFOP.md) or browse the [illustrated walkthrough](tests/baselines/darwin-arm64/learn/README.md). The [E2E guide](E2E_GUIDE.md) explains the shared testing library, screenshot review and hardware checks.
 
 ## Two ways to use the same cube

@@ -1,6 +1,7 @@
 {
   "learn": ["cross", "insert", "rotate", "pair", "oll", "pll"],
   "controller": ["connected", "armed", "completed", "retry", "interrupted", "saved", "replay"],
+  "reconnect": ["timeout", "rescan", "ready"],
   "physical": ["scramble", "armed", "recorded"],
   "phone": ["lesson", "practice"]
 }

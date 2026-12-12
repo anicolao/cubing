@@ -85,8 +85,13 @@ test('Explore the four CFOP stages', async ({ page }, info) => {
 })
 
 // Supply the native transport boundary only. The app creates a real Tauri Channel.
-async function simulateRadio(page: Page) {
-  await page.addInitScript(() => {
+async function simulateRadio(page: Page, reconnect = false) {
+  await page.addInitScript((reconnect) => {
+    let attempts = 0
+    if (reconnect) {
+      localStorage.setItem('device', JSON.stringify({ name: 'MG3iXXX [MG3iabc]', id: 'monster' }))
+      localStorage.setItem('address:monster', 'AA:BB:CC:DD:EE:FF')
+    }
     let send: (event: unknown) => void, drop: (e: string) => void
     let index = 0
     let stopScan: () => void
@@ -97,7 +102,7 @@ async function simulateRadio(page: Page) {
           send = cb
           return 1
         },
-        invoke(command: string, args: { value: string }) {
+        invoke(command: string, args: { value: string; id: string; address: string }) {
           if (command === 'history') {
             if (args.value)
               localStorage.setItem(
@@ -128,8 +133,20 @@ async function simulateRadio(page: Page) {
             return Promise.resolve()
           }
           if (command === 'connect') {
+            if (reconnect) {
+              if (args.id !== 'monster' || args.address !== 'AA:BB:CC:DD:EE:FF')
+                throw Error('Wrong cube or address')
+              attempts++
+              if (attempts <= 2) return Promise.reject('Connection timed out.')
+              if (attempts === 3) return new Promise((_, reject) => (drop = reject))
+            }
+            index = 0
             send({ index: index++, message: { token: '', time: 0 } })
             return new Promise((_, reject) => (drop = reject))
+          }
+          if (command === 'disconnect') {
+            drop('Cancelled')
+            return Promise.resolve()
           }
           throw Error(command)
         }
@@ -140,7 +157,7 @@ async function simulateRadio(page: Page) {
       if (message.token === 'drop') drop('Cube disconnected')
       else send({ index: index++, message })
     })
-  })
+  }, reconnect)
 }
 const emit = (page: Page, token: string, time = 0) =>
   page.evaluate((detail) => window.dispatchEvent(new CustomEvent('cube', { detail })), { token, time })
@@ -225,6 +242,48 @@ test('Use a smart cube and replay a saved attempt', async ({ page }, info) => {
       await page.getByTitle('Go to move 3', { exact: true }).click()
     },
     () => cube(page, apply(['U', 'F2'], courses[0][0].start))
+  )
+  s.finish()
+})
+
+test('Recover a saved cube after a timeout', async ({ page }, info) => {
+  const s = story(page, info, 'reconnect', 'Reconnect a remembered Monster Go')
+  await simulateRadio(page, true)
+  const wake = () => page.evaluate(() => window.dispatchEvent(new Event('wake-monster')))
+  const retry = 'Reconnect MG3iXXX [MG3iabc]'
+  await s.step(
+    'timeout',
+    'Retry startup once and discard expired scan results',
+    async () => {
+      await page.goto('/')
+      await click(page, 'Scanning…')
+      await expect(page.getByRole('button', { name: 'GAN iCarry' })).toBeVisible()
+      await wake()
+      await expect(page.getByRole('status')).toContainText('Turn your cube')
+      await expect(page.getByRole('button', { name: 'GAN iCarry' })).toBeVisible()
+      await wake()
+    },
+    async () => {
+      await expect(page.getByText('Connection timed out.')).toBeVisible()
+      await expect(page.getByRole('button', { name: /^(MG3i|GAN)/ })).toHaveCount(0)
+    }
+  )
+  await s.step(
+    'rescan',
+    'Cancel without forgetting the cube and start a new scan',
+    async () => {
+      await click(page, retry)
+      await wake()
+      await click(page, 'Cancel connection')
+      await click(page, retry)
+    },
+    async () => {
+      await expect(page.getByRole('status')).toBeVisible()
+      await expect(page.getByRole('button', { name: 'GAN iCarry' })).toBeVisible()
+    }
+  )
+  await s.step('ready', 'Connect when the saved cube wakes up', wake, () =>
+    expect(page.locator('.connected')).toHaveText('MG3iXXX [MG3iabc]')
   )
   s.finish()
 })
