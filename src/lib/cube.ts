@@ -79,3 +79,20 @@ export function scramble() {
   }
   return result
 }
+
+// Use the same camera for visibility tests and the main projection.
+export function camera(yaw: number, pitch: number) {
+  const a = (yaw * Math.PI) / 180
+  const b = (pitch * Math.PI) / 180
+  const right: Vec = [Math.cos(a), 0, -Math.sin(a)]
+  const eye: Vec = [Math.sin(a) * Math.cos(b), Math.sin(b), Math.cos(a) * Math.cos(b)]
+  return { eye, right, down: cross(right, eye) }
+}
+
+export const faceNames = ['Up', 'Right', 'Front', 'Down', 'Left', 'Back']
+
+// A grazing face is technically visible but its stickers are hard to read.
+// Keep the side views in a consistent order, with Up or Down last.
+export function hiddenFaces(eye: Vec) {
+  return [4, 2, 1, 5, 0, 3].filter((face) => dot(normals[face], eye) < 0.16)
+}

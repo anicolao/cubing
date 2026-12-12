@@ -6,20 +6,20 @@
       "id": "lesson",
       "caption": "Open the Sune lesson from the library",
       "image": {
-        "blobDigest": "sha256:bb0fb33f2bca9396e91e6c4e84a8651d697aebfe3b4371268e73335426ee5d92",
-        "byteLength": 156883,
+        "blobDigest": "sha256:6c8eb0a1868445bceccedfb65a957bc6b620b2e41dddc2240bccc375d0779c2b",
+        "byteLength": 174864,
         "width": 390,
-        "height": 1384
+        "height": 1508
       }
     },
     {
       "id": "practice",
       "caption": "Reveal the solution during a drill",
       "image": {
-        "blobDigest": "sha256:d65665802946828958c5ea59d8f9c9c9345c8af65dd2e68edfdda7677d4030c8",
-        "byteLength": 152279,
+        "blobDigest": "sha256:abcee266ce2098a4f666d7a6a6abad068df29e615c639d422e44f53c51474178",
+        "byteLength": 169695,
         "width": 390,
-        "height": 1397
+        "height": 1521
       }
     }
   ]

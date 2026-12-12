@@ -1,12 +1,35 @@
 import { test, expect, type Page } from '@playwright/test'
 import { story } from './story.ts'
-import { solved, apply, inverse } from '../../src/lib/cube.ts'
+import { solved, apply, inverse, colors, faces } from '../../src/lib/cube.ts'
 import { courses } from '../../src/lib/lessons.ts'
 const click = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click()
 const title = (page: Page, name: string) =>
   expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
-const cube = (page: Page, state: number[]) =>
-  expect(page.locator('[data-state]')).toHaveAttribute('data-state', state.join(''))
+async function cube(page: Page, state: number[], panels = 'LBD') {
+  await expect(page.locator('[data-state]')).toHaveAttribute('data-state', state.join(''))
+  const views = page.locator('[data-face]')
+  await expect(views).toHaveCount(panels.length)
+  const actual = await views.evaluateAll((items) =>
+    items.map((item) => ({
+      face: item.getAttribute('data-face'),
+      colors: [...item.querySelectorAll('span')].map((tile) => getComputedStyle(tile).backgroundColor)
+    }))
+  )
+  const rgb = (hex: string) =>
+    'rgb(' +
+    hex
+      .slice(1)
+      .match(/../g)!
+      .map((x) => parseInt(x, 16))
+      .join(', ') +
+    ')'
+  expect(actual).toEqual(
+    [...panels].map((face) => {
+      const start = faces.indexOf(face) * 9
+      return { face, colors: state.slice(start, start + 9).map((i) => rgb(colors[i])) }
+    })
+  )
+}
 
 test('Explore the four CFOP stages', async ({ page }, info) => {
   const s = story(page, info, 'learn', 'Learn the four stages of CFOP')
@@ -27,6 +50,20 @@ test('Explore the four CFOP stages', async ({ page }, info) => {
       await page.keyboard.press('ArrowRight')
     },
     () => cube(page, apply(['U', 'F2'], courses[0][0].start))
+  )
+  await s.step(
+    'rotate',
+    'Inspect the right face after dragging the camera to the left',
+    async () => {
+      const box = (await page.locator('[data-state]').boundingBox())!
+      const x = box.x + box.width / 2,
+        y = box.y + box.height / 2
+      await page.mouse.move(x, y)
+      await page.mouse.down()
+      await page.mouse.move(x - 136, y)
+      await page.mouse.up()
+    },
+    () => cube(page, apply(['U', 'F2'], courses[0][0].start), 'RBD')
   )
   for (const [i, id] of ['pair', 'oll', 'pll'].entries()) {
     const lesson = courses[i + 1][0]
@@ -150,6 +187,7 @@ test('Use a smart cube and replay a saved attempt', async ({ page }, info) => {
     async () => {
       await expect(page.locator('.stats')).toContainText('1.25 s')
       await expect(page.locator('.success')).toContainText('Case complete')
+      await cube(page, apply(['U', 'F2'], courses[0][0].start))
     }
   )
   await s.step(

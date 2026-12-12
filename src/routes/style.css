@@ -243,6 +243,7 @@ dialog {
   min-height: 487px;
 }
 .visual {
+  container-type: inline-size;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -302,12 +303,14 @@ dialog {
   background: #30405a;
 }
 .scene {
+  display: flex;
+  align-items: center;
   height: clamp(290px, 38vh, 396px);
   width: 100%;
   cursor: grab;
   touch-action: none;
   user-select: none;
-  margin-top: 18px;
+  margin-top: 32px;
 }
 .scene:active {
   cursor: grabbing;
@@ -666,5 +669,13 @@ input {
 @media (prefers-reduced-motion: reduce) {
   button {
     transition: none;
+  }
+}
+
+@container (max-width: 460px) {
+  .scene {
+    flex-direction: column;
+    height: 340px;
+    gap: 6px;
   }
 }

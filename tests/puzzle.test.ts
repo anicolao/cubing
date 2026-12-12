@@ -1,6 +1,16 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { apply, faces, ganTurn, inverse, move, reached, solved } from '../src/lib/cube.ts'
+import {
+  apply,
+  camera,
+  hiddenFaces,
+  faces,
+  ganTurn,
+  inverse,
+  move,
+  reached,
+  solved
+} from '../src/lib/cube.ts'
 import { courses } from '../src/lib/lessons.ts'
 import { newSession, nextTurn, duration } from '../src/lib/session.ts'
 test('turns rotate the intended pieces, preserve centres and invert', () => {
@@ -61,4 +71,16 @@ test('setup errors are corrected before the first timed turn, and completion fre
   assert.equal(duration(s), '1.23')
   assert.equal(s.done, true)
   assert.equal(nextTurn(s, 'L', 2300), s)
+})
+
+test('face panels cover occluded and edge-on stickers as the camera rotates', () => {
+  const panels = (yaw: number, pitch: number) =>
+    hiddenFaces(camera(yaw, pitch).eye)
+      .map((f) => faces[f])
+      .join('')
+  assert.equal(panels(34, 27), 'LBD')
+  assert.equal(panels(-34, 27), 'RBD')
+  assert.equal(panels(214, -27), 'FRU')
+  assert.equal(panels(0, 0), 'LRBUD')
+  assert.equal(panels(34, 89), 'LFRBD')
 })
