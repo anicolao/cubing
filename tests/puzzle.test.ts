@@ -11,6 +11,7 @@ import {
   reached,
   solved
 } from '../src/lib/cube.ts'
+import { mirrorLayout } from '../src/lib/mirrors.ts'
 import { courses } from '../src/lib/lessons.ts'
 import { newSession, nextTurn, duration } from '../src/lib/session.ts'
 test('turns rotate the intended pieces, preserve centres and invert', () => {
@@ -73,7 +74,7 @@ test('setup errors are corrected before the first timed turn, and completion fre
   assert.equal(nextTurn(s, 'L', 2300), s)
 })
 
-test('face panels cover occluded and edge-on stickers as the camera rotates', () => {
+test('mirrors cover occluded and edge-on stickers as the camera rotates', () => {
   const panels = (yaw: number, pitch: number) =>
     hiddenFaces(camera(yaw, pitch).eye)
       .map((f) => faces[f])
@@ -83,4 +84,32 @@ test('face panels cover occluded and edge-on stickers as the camera rotates', ()
   assert.equal(panels(214, -27), 'FRU')
   assert.equal(panels(0, 0), 'LRBUD')
   assert.equal(panels(34, 89), 'LFRBD')
+})
+
+test('reflections are reversed and sit beyond the left, back and bottom of the cube', () => {
+  const { mirrors } = mirrorLayout(camera(45, 30))
+  const [left, back, down] = mirrors
+  assert.deepEqual(
+    mirrors.map((m) => faces[m.face]),
+    ['L', 'B', 'D']
+  )
+  // Left and Back both reverse the left-to-right order. Down reverses front-to-back.
+  assert.ok(left.matrix[0] < 0 && back.matrix[0] < 0 && down.matrix[3] < 0)
+  assert.ok(left.corners.every(([x]) => x < -2.12))
+  assert.ok(back.corners.every(([x]) => x > 2.12))
+  assert.ok(down.corners.every(([, y]) => y > 2.35))
+})
+test('mirrors retain their handedness and fit the viewport throughout a drag', () => {
+  for (let yaw = 0; yaw < 360; yaw += 10)
+    for (const pitch of [-89, -45, -10, 0, 10, 30, 70, 89]) {
+      const { mirrors, viewBox } = mirrorLayout(camera(yaw, pitch))
+      const [x, y, w, h] = viewBox.split(' ').map(Number)
+      for (const {
+        matrix: [a, b, c, d],
+        corners
+      } of mirrors) {
+        assert.ok(a * d - b * c < -0.15)
+        assert.ok(corners.every(([u, v]) => u > x && u < x + w && v > y && v < y + h))
+      }
+    }
 })
