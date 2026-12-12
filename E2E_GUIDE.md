@@ -44,6 +44,7 @@ For this small first suite we keep each environment’s reviewed PNGs alongside 
 Run `npm run tauri dev` on macOS and Linux. Repeat with a Monster Go, GAN iCarry and GAN i3. Record OS, cube, firmware and results. Keep a fixed grip on all three. This version ignores i3 gyro events.
 
 - Deny permission, restore it, choose the right cube with two awake and reconnect after sleep. Check the app reports failures and never attributes a move to a different device.
+- With a cube connected in development, reload the webview while keeping the native process running. Check that startup can reconnect to the saved cube. Repeat and select the other cube during discovery. Verify the selected cube alone updates the activity light and moves the virtual puzzle.
 - Take the saved cube out of range during connection. Verify startup retries once, then offers a fresh scan. Bring it back, choose **Reconnect**, turn a face and check that the next turn works without restarting the app.
 - With yellow up and green facing you, turn each face once and back. Confirm notation and direction. Turn rapidly, including double turns. Compare to a video for misses and duplicates.
 - In **Learn**, turn F twice with a pause between turns. Check for two mint flashes and an F beside the device name while the demo stays still. On the i3, check that gyro traffic lights up blue without changing the last turn or advancing the lesson.

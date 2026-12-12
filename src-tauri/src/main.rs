@@ -29,7 +29,35 @@ struct Radio {
     adapter: tokio::sync::Mutex<Option<Adapter>>,
     devices: Mutex<HashMap<String, Peripheral>>,
     scan_stop: Mutex<Option<oneshot::Sender<()>>>,
-    stop: Mutex<Option<watch::Sender<bool>>>,
+    sessions: Sessions,
+}
+
+// The native process outlives a webview reload. A new scan or connection
+// takes ownership even if the previous webview never called disconnect.
+#[derive(Default)]
+struct Sessions(tokio::sync::Mutex<Option<watch::Sender<bool>>>);
+
+impl Sessions {
+    async fn replace(&self, next: Option<watch::Sender<bool>>) {
+        let mut current = self.0.lock().await;
+        if let Some(previous) = current.as_ref() {
+            let _ = previous.send(true);
+            // The receiver lives through the bounded peripheral disconnect.
+            // If the old task already exited or was aborted this is immediate.
+            previous.closed().await;
+        }
+        *current = next;
+    }
+
+    async fn begin(&self) -> watch::Receiver<bool> {
+        let (tx, rx) = watch::channel(false);
+        self.replace(Some(tx)).await;
+        rx
+    }
+
+    async fn stop(&self) {
+        self.replace(None).await;
+    }
 }
 #[derive(Serialize)]
 struct Device {
@@ -129,6 +157,8 @@ async fn scan(radio: State<'_, Radio>, channel: Channel<Device>) -> Result<()> {
     if let Some(previous) = active {
         let _ = previous.send(());
     }
+    // A connected cube may not advertise until its old link is released.
+    radio.sessions.stop().await;
     discover(&radio, channel, rx).await
 }
 
@@ -308,40 +338,59 @@ async fn connect(
     address: String,
     channel: Channel<Update>,
 ) -> Result<()> {
-    let (tx, mut rx) = watch::channel(false);
-    let p = {
-        let mut stop = radio.stop.lock().unwrap();
-        if stop.is_some() {
-            return Err("Previous connection is closing. Try again.".into());
-        }
-        // A peripheral is valid for one attempt. Only a fresh advertisement
-        // can supply a new handle after a timeout, cancellation or disconnect.
-        let p = radio
-            .devices
-            .lock()
-            .unwrap()
-            .remove(&id)
-            .ok_or("Turn the cube and scan again.")?;
-        *stop = Some(tx);
-        p
-    };
+    // Consume a fresh advertisement before replacing any active connection.
+    let p = radio
+        .devices
+        .lock()
+        .unwrap()
+        .remove(&id)
+        .ok_or("Turn the cube and scan again.")?;
+    let mut rx = radio.sessions.begin().await;
     let result = tokio::select! {
+        biased;
         _ = rx.changed() => Ok(()),
         res = stream(&p,address,channel) => res
     };
     let _ = timeout(Duration::from_secs(2), p.disconnect()).await;
-    *radio.stop.lock().unwrap() = None;
+    drop(rx);
     result
 }
 #[tauri::command]
 async fn disconnect(radio: State<'_, Radio>) -> Result<()> {
-    // Keep the slot reserved until the old connection finishes cleanup.
-    let sender = radio.stop.lock().unwrap().clone();
-    if let Some(sender) = sender {
-        let _ = sender.send(true);
-        sender.closed().await;
-    }
+    radio.sessions.stop().await;
     Ok(())
+}
+
+#[tokio::test]
+async fn scan_releases_an_orphaned_connection_before_discovery() {
+    let sessions = Sessions::default();
+    let mut orphan = sessions.begin().await;
+    let stop = sessions.stop();
+    tokio::pin!(stop);
+    assert!(futures::poll!(&mut stop).is_pending());
+    assert!(orphan.has_changed().unwrap());
+    orphan.borrow_and_update();
+    assert!(futures::poll!(&mut stop).is_pending());
+    drop(orphan);
+    assert!(futures::poll!(&mut stop).is_ready());
+    let new_cube = sessions.begin().await;
+    assert!(!*new_cube.borrow());
+}
+
+#[tokio::test]
+async fn selecting_another_cube_waits_for_cleanup_and_skips_dead_connections() {
+    let sessions = Sessions::default();
+    let first = sessions.begin().await;
+    let next = sessions.begin();
+    tokio::pin!(next);
+    assert!(futures::poll!(&mut next).is_pending());
+    assert!(*first.borrow());
+    drop(first);
+    let second = next.await;
+    assert!(!*second.borrow());
+    drop(second); // A dropped task cannot permanently reserve the radio.
+    let third = sessions.begin().await;
+    assert!(!*third.borrow());
 }
 
 #[tokio::test]
