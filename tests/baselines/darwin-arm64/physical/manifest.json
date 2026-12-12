@@ -1,0 +1,36 @@
+{
+  "browser": "160.0.8195.19",
+  "environment": "darwin-arm64",
+  "entries": [
+    {
+      "id": "scramble",
+      "caption": "Start from a solved physical cube",
+      "image": {
+        "blobDigest": "sha256:c98664f8cd05a34a9bcd5721526027b8002ef90ef6a4f09415eb5ff591318267",
+        "byteLength": 217700,
+        "width": 1240,
+        "height": 920
+      }
+    },
+    {
+      "id": "armed",
+      "caption": "Follow the guided scramble with the timer stopped",
+      "image": {
+        "blobDigest": "sha256:315270f1426111098d6e066bc786b63b3e0aef6532f00e77357dda06021010fa",
+        "byteLength": 211515,
+        "width": 1240,
+        "height": 920
+      }
+    },
+    {
+      "id": "recorded",
+      "caption": "Solve and check that setup turns were excluded",
+      "image": {
+        "blobDigest": "sha256:a2f676227a8bb010735510a3eb33111023f56ea665d6989ae8a62cb62d460ad5",
+        "byteLength": 222013,
+        "width": 1240,
+        "height": 920
+      }
+    }
+  ]
+}

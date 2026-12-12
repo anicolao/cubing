@@ -1,0 +1,244 @@
+import { test, expect, type Page } from '@playwright/test'
+import { story } from './story.ts'
+import { solved, apply, inverse } from '../../src/lib/cube.ts'
+import { courses } from '../../src/lib/lessons.ts'
+const click = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click()
+const title = (page: Page, name: string) =>
+  expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
+const cube = (page: Page, state: number[]) =>
+  expect(page.locator('[data-state]')).toHaveAttribute('data-state', state.join(''))
+
+test('Explore the four CFOP stages', async ({ page }, info) => {
+  const s = story(page, info, 'learn', 'Learn the four stages of CFOP')
+  await s.step(
+    'cross',
+    'Find the white and green edge',
+    () => page.goto('/'),
+    async () => {
+      await title(page, 'Align a white edge')
+      await cube(page, courses[0][0].start)
+    }
+  )
+  await s.step(
+    'insert',
+    'Advance two moves and check the cross',
+    async () => {
+      await page.keyboard.press('ArrowRight')
+      await page.keyboard.press('ArrowRight')
+    },
+    () => cube(page, apply(['U', 'F2'], courses[0][0].start))
+  )
+  for (const [i, id] of ['pair', 'oll', 'pll'].entries()) {
+    const lesson = courses[i + 1][0]
+    await s.step(
+      id,
+      'Study ' + lesson.title,
+      () =>
+        page
+          .locator('.stages button')
+          .nth(i + 1)
+          .click(),
+      async () => {
+        await title(page, lesson.title)
+        await cube(page, lesson.start)
+      }
+    )
+  }
+  s.finish()
+})
+
+// Supply the native transport boundary only. The app creates a real Tauri Channel.
+async function simulateRadio(page: Page) {
+  await page.addInitScript(() => {
+    let send: (event: unknown) => void, drop: (e: string) => void
+    let index = 0
+    Object.assign(window, {
+      isTauri: true,
+      __TAURI_INTERNALS__: {
+        transformCallback(cb: typeof send) {
+          send = cb
+          return 1
+        },
+        invoke(command: string, args: { value: string }) {
+          if (command === 'history') {
+            if (args.value)
+              localStorage.setItem(
+                'db',
+                JSON.stringify([
+                  JSON.parse(args.value),
+                  ...JSON.parse(localStorage.getItem('db') ?? '[]')
+                ])
+              )
+            return Promise.resolve(localStorage.getItem('db') || '[]')
+          }
+          if (command === 'scan') return Promise.resolve([{ name: 'GAN iCarry', id: 'test' }])
+          if (command === 'connect') {
+            send({ index: index++, message: { token: '', time: 0 } })
+            return new Promise((_, reject) => (drop = reject))
+          }
+          throw Error(command)
+        }
+      }
+    })
+    window.addEventListener('cube', (e) => {
+      const message = (e as CustomEvent).detail
+      if (message.token === 'drop') drop('Cube disconnected')
+      else send({ index: index++, message })
+    })
+  })
+}
+const emit = (page: Page, token: string, time = 0) =>
+  page.evaluate((detail) => window.dispatchEvent(new CustomEvent('cube', { detail })), { token, time })
+
+test('Use a smart cube and replay a saved attempt', async ({ page }, info) => {
+  const s = story(page, info, 'controller', 'Control a virtual case with a simulated GAN cube')
+  await simulateRadio(page)
+  await s.step(
+    'connected',
+    'Choose a nearby cube',
+    async () => {
+      await page.goto('/')
+      await click(page, 'Connect cube')
+      await click(page, 'Scan for cubes')
+      await click(page, 'GAN iCarry')
+    },
+    () => expect(page.locator('.connected')).toHaveText('GAN iCarry')
+  )
+  await s.step(
+    'armed',
+    'Start practice with a right turn',
+    () => emit(page, 'L'),
+    async () => {
+      await title(page, 'Virtual practice')
+      await cube(page, courses[0][0].start)
+    }
+  )
+  await s.step(
+    'completed',
+    'Complete the cross in three turns and 1.25 seconds',
+    async () => {
+      await emit(page, 'D', 100)
+      await emit(page, 'F', 900)
+      await emit(page, 'F', 1350)
+    },
+    async () => {
+      await expect(page.locator('.stats')).toContainText('1.25 s')
+      await expect(page.locator('.success')).toContainText('Case complete')
+    }
+  )
+  await s.step(
+    'retry',
+    'Restore the same virtual position without undoing the physical turns',
+    () => emit(page, 'L'),
+    async () => {
+      await cube(page, courses[0][0].start)
+      await expect(page.locator('.stats')).toContainText('0 turns')
+    }
+  )
+  await s.step(
+    'interrupted',
+    'Interrupt the second attempt before it can count',
+    async () => {
+      await emit(page, 'D', 2000)
+      await emit(page, 'drop')
+    },
+    () => expect(page.getByText(/Attempt interrupted/)).toBeVisible()
+  )
+  await s.step(
+    'saved',
+    'Reload and find just one completed attempt',
+    async () => {
+      await page.reload()
+      await click(page, 'History')
+    },
+    () => expect(page.locator('.record')).toHaveCount(1)
+  )
+  await s.step(
+    'replay',
+    'Replay the recorded turns through the final position',
+    async () => {
+      await page.locator('.record').click()
+      await page.getByTitle('Go to move 3', { exact: true }).click()
+    },
+    () => cube(page, apply(['U', 'F2'], courses[0][0].start))
+  )
+  s.finish()
+})
+
+test('Guide a physical scramble', async ({ page }, info) => {
+  const s = story(page, info, 'physical', 'Time a physical solve with simulated turns')
+  await page.addInitScript(() => {
+    let seed = 123
+    Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  })
+  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') })
+  await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'))
+  await s.step(
+    'scramble',
+    'Start from a solved physical cube',
+    async () => {
+      await page.goto('/')
+      await click(page, 'Practice')
+      await click(page, 'Physical')
+    },
+    () => cube(page, solved)
+  )
+  const tokens = await page.locator('.tokens span').allTextContents()
+  expect(tokens).toHaveLength(20)
+  const enter = async (t: string) => {
+    await page.keyboard.press((t.length === 2 ? 'Shift+' : '') + t[0].toLowerCase())
+  }
+  await s.step(
+    'armed',
+    'Follow the guided scramble with the timer stopped',
+    async () => {
+      for (const t of tokens) await enter(t)
+    },
+    async () => {
+      await title(page, 'Solve the cube')
+      await cube(page, apply(tokens))
+    }
+  )
+  await s.step(
+    'recorded',
+    'Solve and check that setup turns were excluded',
+    async () => {
+      for (const t of inverse(tokens)) {
+        await page.clock.fastForward(200)
+        await enter(t)
+      }
+    },
+    async () => {
+      await expect(page.locator('.success')).toContainText('Solve recorded')
+      await expect(page.locator('.stats')).toContainText('20 turns')
+      await expect(page.locator('.stats')).toContainText('3.80 s')
+      await cube(page, solved)
+    }
+  )
+  s.finish()
+})
+
+test('Use the narrow layout', async ({ page }, info) => {
+  const s = story(page, info, 'phone', 'Practise on a narrow screen')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await s.step(
+    'lesson',
+    'Open the Sune lesson from the library',
+    async () => {
+      await page.goto('/')
+      await click(page, 'Case library')
+      await click(page, 'Sune')
+    },
+    () => title(page, 'Sune')
+  )
+  await s.step(
+    'practice',
+    'Reveal the solution during a drill',
+    async () => {
+      await click(page, 'Practise this case')
+      await click(page, 'Show solution')
+    },
+    () => expect(page.locator('.tokens span')).toHaveText(courses[2][3].moves)
+  )
+  s.finish()
+})

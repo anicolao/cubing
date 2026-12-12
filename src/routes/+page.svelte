@@ -1,0 +1,633 @@
+<script lang="ts">
+  import { onMount, onDestroy } from 'svelte'
+  import {
+    Bluetooth,
+    BookOpen,
+    History,
+    Timer,
+    ChevronRight,
+    ChevronLeft,
+    Play,
+    Pause,
+    RotateCcw,
+    ArrowRight,
+    ArrowLeft,
+    Check,
+    Lightbulb,
+    Move3d,
+    Keyboard,
+    HelpCircle,
+    X,
+    RefreshCw,
+    Eye,
+    EyeOff,
+    BookMarked,
+    Repeat2,
+    Maximize2,
+    Minimize2,
+    Layers
+  } from '@lucide/svelte'
+  import Cube from '../lib/Cube.svelte'
+  import Badge from '../lib/Badge.svelte'
+  import { courses, stages, goals } from '../lib/lessons.ts'
+  import { faces, apply, ganTurn, scramble, solved } from '../lib/cube.ts'
+  import { newSession, nextTurn, duration, type Attempt } from '../lib/session.ts'
+  import { history, connect, disconnect, scan, native, type Device } from '../lib/native.ts'
+  import './style.css'
+  type View = 'Learn' | 'Practice' | 'History' | 'Replay'
+  const pages = [
+    { label: 'Learn', icon: BookOpen },
+    { label: 'Practice', icon: Timer },
+    { label: 'History', icon: History }
+  ] as const
+  let view = $state<View>('Learn'),
+    stage = $state(0),
+    index = $state(0),
+    cursor = $state(0)
+  let lesson = $derived(courses[stage][index])
+  let records = $state<Attempt[]>([]),
+    replay = $state<Attempt | null>(null)
+  let session = $state.raw(newSession(courses[0][0].start, 'cross'))
+  let physical = $state(false),
+    hint = $state(false),
+    expanded = $state(false),
+    running = $state(false)
+  let moves = $derived(view === 'Replay' && replay ? replay.turns.map((t) => t.token) : lesson.moves)
+  let start = $derived(view === 'Replay' && replay ? replay.start : lesson.start)
+  let position = $derived(view === 'Practice' ? session.state : apply(moves.slice(0, cursor), start))
+  let motion = $state<{ from: number[]; token: string } | null>(null)
+  let yaw = $state(34),
+    pitch = $state(27)
+  let drag: { x: number; y: number } | null = null
+  let popup = $state(''),
+    modal: HTMLDialogElement
+  let busy = $state(''),
+    problem = $state(''),
+    storageError = $state(''),
+    devices = $state<Device[]>([]),
+    device = $state<Device | null>(null),
+    address = $state('')
+  let clock = $state(0),
+    began = 0
+  let timer: ReturnType<typeof setInterval>, ticker: ReturnType<typeof setInterval>
+  let interrupted = $state(false),
+    ready = $state(false)
+  let completed = $derived(new Set(records.filter((r) => !r.physical).map((r) => r.title)))
+  let lastDevice = $state<Device | null>(null)
+  let practice = $derived(view === 'Practice'),
+    guided = $derived(view === 'Learn' || view === 'Replay')
+  const total = courses.flat().length
+  function stop() {
+    clearInterval(timer)
+    running = false
+  }
+  function home() {
+    yaw = 34
+    pitch = 27
+  }
+  function open(name: string) {
+    stop()
+    popup = name
+    modal.showModal()
+  }
+  function close() {
+    modal.close()
+    popup = ''
+  }
+  function reset() {
+    stop()
+    motion = null
+    cursor = 0
+    hint = false
+    clock = 0
+    began = 0
+    interrupted = false
+    home()
+    session = physical ? newSession(solved, 'solve', scramble()) : newSession(lesson.start, lesson.goal)
+  }
+  function go(dest: View, full = false) {
+    view = dest
+    physical = full
+    expanded = false
+    reset()
+  }
+  function choose(s: number, i = 0) {
+    stage = s
+    index = i
+    physical = false
+    reset()
+  }
+  function advance(offset: number) {
+    const i = index + offset
+    if (i >= courses[stage].length) choose((stage + 1) % 4)
+    else if (i < 0) {
+      const s = (stage + 3) % 4
+      choose(s, courses[s].length - 1)
+    } else choose(stage, i)
+  }
+  function step(n: number, auto = false) {
+    if (!auto) stop()
+    const target = Math.max(0, Math.min(moves.length, n))
+    motion = target === cursor + 1 ? { from: position, token: moves[cursor] } : null
+    cursor = target
+    if (cursor === moves.length) stop()
+  }
+  function play() {
+    if (running) {
+      stop()
+      return
+    }
+    if (cursor === moves.length) step(0)
+    running = true
+    timer = setInterval(() => step(cursor + 1, true), 700)
+  }
+  function record() {
+    const attempt: Attempt = {
+      title: physical ? 'Physical solve' : lesson.title,
+      start: session.target,
+      turns: session.turns,
+      physical,
+      stage,
+      lesson: index
+    }
+    records = [attempt, ...records]
+    history(attempt).catch((e) => (storageError = 'Save failed. ' + String(e)))
+  }
+  function turn(token: string, time: number, bluetooth = false) {
+    if (popup && practice && physical && bluetooth && !session.done) {
+      interrupted = true
+      began = 0
+      clock = 0
+    }
+    if (popup || !ready || interrupted) return
+    if (guided && bluetooth) {
+      if (token === 'U') step(cursor + 1)
+      if (token === "U'") step(cursor - 1)
+      if (token === 'R') go('Practice')
+      if (token === 'L' && view === 'Learn') advance(1)
+      return
+    }
+    if (!practice || (!bluetooth && device)) return
+    if (session.done) {
+      if (token === 'U' && !physical) advance(1)
+      if (token === 'R' && !physical) reset()
+      return
+    }
+    motion = { from: session.state, token }
+    session = nextTurn(session, token, time)
+    if (session.turns.length === 1) began = performance.now()
+    if (session.done) {
+      record()
+      began = 0
+    }
+  }
+  function key(e: KeyboardEvent) {
+    if (popup || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
+    const face = e.key.toUpperCase()
+    if (practice && faces.includes(face)) turn(face + (e.shiftKey ? "'" : ''), performance.now())
+    if (guided && e.key === 'ArrowRight') step(cursor + 1)
+    if (guided && e.key === 'ArrowLeft') step(cursor - 1)
+    if (e.key === 'Escape') expanded = false
+  }
+  function showReplay(a: Attempt) {
+    replay = a
+    stage = a.stage
+    index = a.lesson
+    go('Replay')
+  }
+  async function discover(auto = false) {
+    problem = ''
+    busy = 'Looking for nearby cubes…'
+    try {
+      devices = await scan()
+      const found = devices.find((d) => d.id === lastDevice?.id)
+      busy = ''
+      if (found && auto) {
+        pair(found)
+        return
+      }
+      if (!devices.length) problem = 'No cubes found. Wake your cube with a turn and scan again.'
+    } catch (e) {
+      busy = ''
+      problem = String(e)
+    }
+  }
+  let connection = 0
+  async function pair(d: Device) {
+    const id = ++connection
+    busy = 'Connecting to ' + d.name + '…'
+    problem = ''
+    const savedAddress = address || localStorage.getItem('address:' + d.id) || ''
+    try {
+      await connect(d, savedAddress, ({ token, time }) => {
+        if (id !== connection) return
+        if (!token) {
+          busy = ''
+          device = d
+          lastDevice = d
+          localStorage.setItem('device', JSON.stringify(d))
+          if (savedAddress) localStorage.setItem('address:' + d.id, savedAddress)
+          if (practice) reset()
+          if (popup === 'pair') close()
+        } else if (device) turn(ganTurn(token), time, true)
+      })
+    } catch (e) {
+      if (id === connection) problem = String(e)
+    } finally {
+      if (id === connection) {
+        if (device && practice && !session.done) {
+          interrupted = true
+          began = 0
+          clock = 0
+        }
+        device = null
+        busy = ''
+      }
+    }
+  }
+  async function detach() {
+    if (lastDevice) localStorage.removeItem('address:' + lastDevice.id)
+    connection++
+    busy = ''
+    device = null
+    lastDevice = null
+    localStorage.removeItem('device')
+    address = ''
+    if (practice && !session.done) {
+      interrupted = true
+      began = 0
+      clock = 0
+    }
+    await disconnect()
+  }
+  onMount(async () => {
+    try {
+      records = await history()
+      ready = true
+    } catch (e) {
+      storageError = 'Could not read practice history. ' + String(e)
+    }
+    ticker = setInterval(() => {
+      if (began) clock = (performance.now() - began) / 1000
+    }, 40)
+    lastDevice = JSON.parse(localStorage.getItem('device') ?? 'null')
+    if (native && lastDevice) discover(true)
+  })
+  onDestroy(() => {
+    stop()
+    clearInterval(ticker)
+  })
+</script>
+
+<svelte:window
+  onkeydown={key}
+  onpointerup={() => (drag = null)}
+  onpointermove={(e) => {
+    if (drag) {
+      yaw += (e.clientX - drag.x) * 0.5
+      pitch = Math.max(-89, Math.min(89, pitch + (e.clientY - drag.y) * 0.5))
+      drag = { x: e.clientX, y: e.clientY }
+    }
+  }}
+/>
+<header>
+  <div class="bar">
+    <button class="brand" onclick={() => go('Learn')}><img src="/logo.svg" alt="" />Cubing</button>
+    <nav>
+      {#each pages as p}
+        <button
+          class:active={view === p.label || (view === 'Replay' && p.label === 'History')}
+          onclick={() => go(p.label)}
+        >
+          <p.icon size={17} />{p.label}
+        </button>
+      {/each}
+    </nav>
+    <button class="pair" class:connected={device} onclick={() => open('pair')}>
+      <Bluetooth size={17} />{device?.name ?? (busy ? 'Connecting…' : 'Connect cube')}
+    </button>
+  </div>
+</header>
+
+<main>
+  {#if storageError}<div class="warning">{storageError}</div>{/if}
+  {#if problem && !popup}<button class="warning" onclick={() => open('pair')}>
+      {problem} · Manage connection
+    </button>{/if}
+  <div class="headline">
+    <div>
+      <div class="eyebrow">3×3×3 <span>/</span> FRIDRICH METHOD</div>
+      <h1>
+        {view === 'Learn'
+          ? 'CFOP essentials'
+          : view === 'History'
+            ? 'Solve history'
+            : view === 'Replay'
+              ? 'Solve replay'
+              : physical
+                ? 'Physical solve'
+                : 'Virtual practice'}
+      </h1>
+    </div>
+    {#if view === 'Learn'}
+      <div class="progress">
+        <div><strong>{completed.size} / {total}</strong> cases practised</div>
+        <progress max={total} value={completed.size}></progress>
+      </div>
+    {:else if practice}
+      <div class="toggle">
+        <button class:active={!physical} onclick={() => go('Practice')}>Virtual</button><button
+          class:active={physical}
+          onclick={() => go('Practice', true)}
+        >
+          Physical
+        </button>
+      </div>
+    {:else if view === 'Replay'}<button class="outline" onclick={() => go('History')}>
+        <ArrowLeft size={16} /> Back to history
+      </button>{/if}
+  </div>
+  {#if view === 'History'}
+    <section class="records">
+      {#each records as a}
+        <button class="record" onclick={() => showReplay(a)}>
+          <Badge stage={a.stage} /><span>
+            <b>{a.title}</b><small>
+              {a.physical ? 'Physical solve' : stages[a.stage].title + ' · Virtual'}
+            </small>
+          </span><span>{a.turns.length} turns</span><strong>{duration(a)} s</strong><ChevronRight />
+        </button>
+      {:else}<div class="empty">
+          <History size={40} />
+          <h2>No solves yet</h2>
+          <p>Finish a drill or a physical solve to replay it here.</p>
+          <button class="primary" onclick={() => go('Practice')}>
+            Start practice <ArrowRight size={18} />
+          </button>
+        </div>{/each}
+    </section>
+  {:else}
+    {#if !physical && view !== 'Replay'}
+      <div class="stages">
+        {#each stages as item, s}
+          <button style:--accent={item.color} class:selected={stage === s} onclick={() => choose(s)}>
+            <Badge stage={s} /><span><small>STAGE 0{s + 1}</small><b>{item.title}</b></span>
+            {#if courses[s].every((c) => completed.has(c.title))}<Check size={17} />{/if}
+          </button>
+        {/each}
+      </div>
+    {/if}
+    <section class="workspace">
+      <div class="visual" class:expanded>
+        <div class="topline">
+          <span class="label"><i></i>{physical ? 'Physical cube' : 'Virtual cube'}</span>
+          <div class="cluster">
+            <button title="Reset view" onclick={home}><RotateCcw size={17} /></button><button
+              title={expanded ? 'Exit full screen' : 'Full screen'}
+              onclick={() => (expanded = !expanded)}
+            >
+              {#if expanded}<Minimize2 size={17} />{:else}<Maximize2 size={17} />{/if}
+            </button>
+          </div>
+        </div>
+        <div
+          class="scene"
+          role="application"
+          aria-label="Drag to rotate the cube"
+          onpointerdown={(e) => (drag = { x: e.clientX, y: e.clientY })}
+        >
+          <Cube state={position} {yaw} {pitch} {motion} />
+        </div>
+        <div class="under"><Move3d size={16} /> Drag to rotate</div>
+        {#if guided}
+          <div class="transport">
+            <button title="Restart demonstration" onclick={() => step(0)}>
+              <RotateCcw size={17} />
+            </button>
+            <button title="Previous move" disabled={!cursor} onclick={() => step(cursor - 1)}>
+              <ChevronLeft />
+            </button>
+            <button class="play" title={running ? 'Pause' : 'Play moves'} onclick={play}>
+              {#if running}<Pause size={17} fill="currentColor" />{:else}<Play
+                  size={17}
+                  fill="currentColor"
+                />{/if}
+            </button>
+            <button
+              title="Next move"
+              disabled={cursor === moves.length}
+              onclick={() => step(cursor + 1)}
+            >
+              <ChevronRight />
+            </button>
+            <span>{cursor} / {moves.length}</span>
+          </div>
+        {:else}
+          <div class="entry">
+            {#if device}<small>{device.name} · Yellow up · Green front</small>
+            {:else}
+              {#each [...faces] as face}<div>
+                  {#each [face, face + "'"] as token}<button
+                      disabled={session.done || interrupted}
+                      onclick={() => turn(token, performance.now())}
+                    >
+                      {token}
+                    </button>{/each}
+                </div>{/each}
+            {/if}
+          </div>
+        {/if}
+      </div>
+      <article>
+        {#if view === 'Replay' && replay}
+          <div class="eyebrow">{duration(replay)} s · {replay.turns.length} turns</div>
+          <h2>{replay.title}</h2>
+          <p>
+            Step through the turns recorded during your {replay.physical
+              ? 'physical solve'
+              : 'virtual drill'}.
+          </p>
+        {:else if physical}
+          <div class="eyebrow">Timed solve</div>
+          <h2>{session.setup.length ? 'Follow the scramble' : 'Solve the cube'}</h2>
+          <p>
+            Begin with a solved cube. Hold yellow up and green in front. The first turn after the
+            scramble starts the timer. A wrong setup turn adds its correction to the front.
+          </p>
+        {:else}
+          <div class="casebar">
+            <button class="eyebrow" onclick={() => open('cases')}>
+              <Layers size={15} /> Case {String(index + 1).padStart(2, '0')} / {String(
+                courses[stage].length
+              ).padStart(2, '0')}
+            </button>
+            <div class="cluster">
+              <button title="Previous case" onclick={() => advance(-1)}>
+                <ChevronLeft size={18} />
+              </button><button title="Next case" onclick={() => advance(1)}>
+                <ChevronRight size={18} />
+              </button>
+            </div>
+          </div>
+          <h2>{lesson.title}</h2>
+          {#if !practice || hint}<p>{lesson.tip}</p>
+          {:else if !session.done}<p>
+              Goal · {goals[lesson.goal]}. Hold yellow up and green in front. Follow the screen,
+              regardless of your cube’s colours.
+            </p>{/if}
+        {/if}
+        {#if practice}
+          {#if interrupted}<p class="warning">Attempt interrupted. Reset before continuing.</p>
+          {:else if session.done}
+            <div class="success"><Check /> {physical ? 'Solve recorded' : 'Case complete'}</div>
+          {:else if session.setup.length}
+            <div class="tokens">
+              {#each session.setup as m, i}<span class:current={!i}>{m}</span>{/each}
+            </div>
+          {:else if !physical}
+            <button class="link" onclick={() => (hint = !hint)}>
+              {#if hint}<EyeOff size={16} /> Hide solution{:else}<Eye size={16} /> Show solution{/if}
+            </button>
+            {#if hint}<div class="tokens">
+                {#each moves as m}<span>{m}</span>{/each}
+              </div>{/if}
+          {/if}
+          <div class="stats">
+            <span>{session.done ? duration(session) : clock.toFixed(2)} s</span><small>
+              {session.turns.length}
+              {session.turns.length === 1 ? 'turn' : 'turns'}
+            </small>
+          </div>
+          <div class="tokens">
+            {#each session.turns.slice(-10) as t}<span>{t.token}</span>{/each}
+          </div>
+          <div class="actions">
+            <button class="outline" onclick={reset}>
+              <Repeat2 size={17} />
+              {physical ? 'New scramble' : 'Retry'}
+            </button>
+            {#if !physical}<button
+                class="primary"
+                onclick={() => (session.done ? advance(1) : go('Learn'))}
+              >
+                {session.done ? 'Next case' : 'Review lesson'}<ArrowRight size={17} />
+              </button>{/if}
+          </div>
+        {:else}
+          <div class="moves">
+            <div class="casebar">
+              <h3>{view === 'Replay' ? 'Recorded turns' : 'Move sequence'}</h3>
+              <button class="link" onclick={() => open('notation')}>
+                <HelpCircle size={15} /> Notation
+              </button>
+            </div>
+            <div class="tokens">
+              {#each moves as m, i}<button
+                  class:current={cursor === i + 1}
+                  title={'Go to move ' + (i + 1)}
+                  onclick={() => step(i + 1)}
+                >
+                  {m}
+                </button>{/each}
+            </div>
+          </div>
+          {#if view === 'Learn'}
+            <div class="note">
+              <Lightbulb size={18} />
+              <div>{stages[stage].guide}</div>
+            </div>
+          {/if}
+          <button
+            class="primary wide"
+            onclick={() => go('Practice', view === 'Replay' && !!replay?.physical)}
+          >
+            {view === 'Replay' && replay?.physical ? 'New physical solve' : 'Practise this case'}
+            <ArrowRight size={18} />
+          </button>
+        {/if}
+      </article>
+    </section>
+    <footer>
+      <span>
+        <Keyboard size={17} />{device
+          ? practice
+            ? 'Virtual cases · R retries and U advances.'
+            : 'U / U′ step through moves · R starts practice · L skips case'
+          : practice
+            ? 'Face keys turn clockwise · Shift reverses direction'
+            : 'Use ← and → to step through moves'}
+      </span>
+      <button onclick={() => open('cases')}><BookMarked size={16} /> Case library</button>
+    </footer>
+  {/if}
+</main>
+
+<dialog bind:this={modal} oncancel={() => (popup = '')}>
+  <div class="casebar">
+    <h2>{popup === 'cases' ? 'Case library' : popup === 'pair' ? 'Connect cube' : 'Move notation'}</h2>
+    <button title="Close" onclick={close}><X /></button>
+  </div>
+  {#if popup === 'pair'}
+    <p>
+      Monster Go, GAN iCarry and GAN i3 · Gen 2 Bluetooth. Hold yellow up and green in front. Keep that
+      grip through the exercise.
+    </p>
+    {#if !native}<div class="note">
+        Use the Cubing desktop app for Bluetooth. In this preview you can practise with the on-screen
+        turns or keyboard.
+      </div>
+    {:else if device}<button class="outline" onclick={detach}>
+        Disconnect {device.name} and forget
+      </button>
+    {:else}
+      <p>
+        Wake the cube with a turn, then scan. Your last selection reconnects when you launch the app.
+      </p>
+      {#if problem}<p class="warning">{problem}</p>{/if}
+      {#if busy}<p>{busy}</p>
+        {#if busy.startsWith('Connecting')}<button class="outline" onclick={detach}>
+            Cancel connection
+          </button>{/if}{:else}
+        {#each devices as d}<button class="row" onclick={() => pair(d)}>
+            {d.name}
+            <ChevronRight />
+          </button>{/each}
+        <details>
+          <summary>Optional Bluetooth address</summary><input
+            aria-label="Bluetooth address"
+            placeholder="AA:BB:CC:DD:EE:FF"
+            bind:value={address}
+          />
+        </details>
+        <button class="primary" onclick={() => discover()}>
+          <RefreshCw size={16} /> Scan for cubes
+        </button>
+      {/if}{/if}
+  {:else if popup === 'cases'}
+    {#each courses as list, s}<h3>{stages[s].title}</h3>
+      {#each list as c, i}<button
+          class="row"
+          onclick={() => {
+            if (view === 'Replay' || physical) go('Learn')
+            choose(s, i)
+            close()
+          }}
+        >
+          {c.title}{#if completed.has(c.title)}<Check size={16} />{:else}<ChevronRight size={16} />{/if}
+        </button>{/each}{/each}
+  {:else}
+    <p>
+      Keep yellow on top and green facing you. Each letter names a face. Turn it clockwise as if looking
+      straight at that face.
+    </p>
+    {#each ['U · Up · Yellow', 'R · Right · Orange', 'F · Front · Green', 'D · Down · White', 'L · Left · Red', 'B · Back · Blue'] as name}<div
+        class="row"
+      >
+        {name}
+      </div>{/each}
+    <p>
+      R means a quarter turn. R′ means counterclockwise. R2 means a half turn in either direction. Two
+      physical quarter turns count as two recorded turns.
+    </p>
+  {/if}
+</dialog>

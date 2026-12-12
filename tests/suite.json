@@ -1,0 +1,6 @@
+{
+  "learn": ["cross", "insert", "pair", "oll", "pll"],
+  "controller": ["connected", "armed", "completed", "retry", "interrupted", "saved", "replay"],
+  "physical": ["scramble", "armed", "recorded"],
+  "phone": ["lesson", "practice"]
+}

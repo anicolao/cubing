@@ -1,0 +1,56 @@
+{
+  "browser": "160.0.8195.19",
+  "environment": "darwin-arm64",
+  "entries": [
+    {
+      "id": "cross",
+      "caption": "Find the white and green edge",
+      "image": {
+        "blobDigest": "sha256:ac9a8a30509351689d24193706d8f9a84b887858e9f1121fdcdef5305de77ebd",
+        "byteLength": 243280,
+        "width": 1240,
+        "height": 920
+      }
+    },
+    {
+      "id": "insert",
+      "caption": "Advance two moves and check the cross",
+      "image": {
+        "blobDigest": "sha256:577fd672482cc8fa3edd28e1e9c93409b6cf76d837366b8658ea16fcad3c4a63",
+        "byteLength": 243598,
+        "width": 1240,
+        "height": 920
+      }
+    },
+    {
+      "id": "pair",
+      "caption": "Study Insert on the right",
+      "image": {
+        "blobDigest": "sha256:f7dee6141fc7f20705c14a7a188e669209dc025d451188afd2301e72b7be1e57",
+        "byteLength": 249741,
+        "width": 1240,
+        "height": 920
+      }
+    },
+    {
+      "id": "oll",
+      "caption": "Study Line",
+      "image": {
+        "blobDigest": "sha256:8b1173d2d2220dcbaf390c39f66e58d9e39468ff32fb1b0ecfa8311c06969125",
+        "byteLength": 238870,
+        "width": 1240,
+        "height": 920
+      }
+    },
+    {
+      "id": "pll",
+      "caption": "Study Adjacent corners",
+      "image": {
+        "blobDigest": "sha256:25a64e4610eaf985b891bbbb86f8d936663d159f3b2ecb5bbb65a4c1c21916d9",
+        "byteLength": 258311,
+        "width": 1240,
+        "height": 944
+      }
+    }
+  ]
+}

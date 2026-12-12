@@ -1,0 +1,71 @@
+# Learn CFOP with a Bluetooth cube
+
+CFOP is often called the Fridrich method. Its four stages are **Cross**, **First two layers**, **Orientation of the last layer** and **Permutation of the last layer**. Work through the cases in **Learn**, then try each without the solution visible. The practice goal checks the pieces, so an alternative sequence can succeed.
+
+## Before your first turn
+
+Hold yellow up, green towards you and orange on your right. In virtual practice, follow the centres and stickers on the screen. The physical sticker pattern can be anything. For a full physical solve, start with the real cube solved.
+
+A centre has one colour, an edge has two and a corner has three. The centres tell you where the other pieces belong. A white–green edge belongs between the white and green centres.
+
+| Letter | U | R | F | D | L | B |
+| --- | --- | --- | --- | --- | --- | --- |
+| Face | Up | Right | Front | Down | Left | Back |
+| Centre | Yellow | Orange | Green | White | Red | Blue |
+
+Read moves from left to right. A bare letter means a clockwise quarter turn **looking directly at that face**. A prime reverses it. A 2 means a half turn. For example, in `U F2`, turn the top once clockwise, then turn the front twice. A smart cube reports those as three quarter turns.
+
+## 1. Build a white cross
+
+[Open the first example](tests/baselines/darwin-arm64/learn/001-cross.png). Find white on the upper-right edge. Its second colour is green. Predict where it will land after U. Step forward once and check the green sticker against the front centre. F2 sends the edge to the bottom. Drag the view to inspect the underside.
+
+For each remaining edge, decide where it belongs before turning.
+
+- **White faces up.** Move the top until the other sticker matches the centre below it. Turn that face halfway.
+- **White faces sideways in the middle layer.** Try a quarter turn that drops it into place. The side insertion lesson shows one example.
+- **The edge is trapped or flipped on the bottom.** Bring it out, move it clear of the working face and restore any cross piece you displaced.
+
+A white plus alone can be misleading. Check that all four side stickers also match their centres. Practise planning two edges, then all four before your first turn.
+
+## 2. Solve the first two layers in pairs
+
+[Study a right insertion](tests/baselines/darwin-arm64/learn/003-pair.png). Look for the white–green–orange corner and the green–orange edge. Their home is the front-right slot. The four drills isolate the last pair so you can see if your insertion disturbs another slot.
+
+1. Find both pieces. If one is trapped in an unsolved slot, lift the slot, move the piece clear on top and restore the cross.
+2. Pair the pieces. Try to make a small block whose touching side stickers match. If they are joined incorrectly, hide one piece with a side turn, move the top and undo the side turn.
+3. Watch the pair during `R U R'`. The first turn opens the slot, U feeds in the pair and the last turn restores the cross. In the mirrored case use `F' U' F`.
+4. Check both rows on the sides. Repeat for all four slots on a full solve. Keep the same grip when tracking Bluetooth turns. Use the corresponding faces for slots on other sides.
+
+## 3. Two-look OLL
+
+Orientation means getting yellow stickers onto the top. Side colours can still be out of order. Each look starts with recognizing the current pattern. Skip a look when its goal is already met.
+
+**First look — edges.** Ignore the corners. A line goes horizontally, an L goes at the back and left, and a dot has no yellow edge on top. For the dot, try the line sequence, U2 and the L sequence. Recheck the yellow cross.
+
+**Second look — corners.** Keep the cross. Count the yellow corners on top, then inspect the side stickers.
+
+| Count | What to look for | Lesson |
+| --- | --- | --- |
+| 0 | Yellow headlights on one side or two opposite sides | Pi or H |
+| 1 | A single yellow corner and the direction of the other three yellow stickers | Sune or Anti-Sune |
+| 2 | Adjacent corners with the other yellows together or pointing apart | Headlights or Chameleon |
+| 2 | Diagonally opposite corners | Bow tie |
+| 4 | Solid yellow top | Continue to PLL |
+
+For Sune, put the lone yellow corner at front left and look for yellow on the front of the front-right corner. Try `R U R' U R U2 R'`. If the side sticker points the other way, compare with Anti-Sune in the library.
+
+## 4. Two-look PLL
+
+Permutation moves pieces to their final locations while keeping yellow on top at the end of each sequence.
+
+**First look — corners.** A pair of headlights means the two top corner stickers on one side have the same colour. Ignore the edge between them. With one pair, put it on the left and use the adjacent-corner lesson. With none, use the diagonal case. With headlights on every side, align the corners to their centres with a top turn.
+
+**Second look — edges.** Look for a complete row matching its centre. If there is one, use it as the back reference and follow the front edge. In Ua it belongs on the right. In Ub it belongs on the left. With no complete row, use H for opposite swaps or Z for adjacent swaps. The Z lesson combines two familiar cycles so it works with face turns alone.
+
+Finish by aligning the top and checking all six faces. The library shows each case in its teaching orientation. During a physical solve, translate the algorithm to the corresponding faces if the case is rotated. The app cannot infer a whole-cube rotation from face turns.
+
+## A short practice session
+
+Try one case slowly. Pause before each move and predict where one piece will land. Repeat it from memory in **Practice**, then check **History** and step through your turns. When you can identify and solve the case consistently, look for it during a full solve.
+
+For additional reference, compare the recognition diagrams in J Perm’s [beginner OLL](https://jperm.net/algs/2look/oll) and [beginner PLL](https://jperm.net/algs/2look/pll) guides.

@@ -1,0 +1,26 @@
+{
+  "browser": "160.0.8195.19",
+  "environment": "darwin-arm64",
+  "entries": [
+    {
+      "id": "lesson",
+      "caption": "Open the Sune lesson from the library",
+      "image": {
+        "blobDigest": "sha256:bb0fb33f2bca9396e91e6c4e84a8651d697aebfe3b4371268e73335426ee5d92",
+        "byteLength": 156883,
+        "width": 390,
+        "height": 1384
+      }
+    },
+    {
+      "id": "practice",
+      "caption": "Reveal the solution during a drill",
+      "image": {
+        "blobDigest": "sha256:d65665802946828958c5ea59d8f9c9c9345c8af65dd2e68edfdda7677d4030c8",
+        "byteLength": 152279,
+        "width": 390,
+        "height": 1397
+      }
+    }
+  ]
+}

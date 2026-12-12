@@ -1,0 +1,64 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { apply, faces, ganTurn, inverse, move, reached, solved } from '../src/lib/cube.ts'
+import { courses } from '../src/lib/lessons.ts'
+import { newSession, nextTurn, duration } from '../src/lib/session.ts'
+test('turns rotate the intended pieces, preserve centres and invert', () => {
+  const tagged = solved.map((_, i) => i)
+  for (const f of faces) {
+    const after = move(tagged, f)
+    assert.equal(after.filter((x, i) => x !== i).length, 20)
+    for (let i = 4; i < 54; i += 9) assert.equal(after[i], i)
+    assert.deepEqual(apply([f, f, f, f], tagged), tagged)
+    assert.deepEqual(apply([f, f + "'"], tagged), tagged)
+    assert.deepEqual(move(tagged, f + '2'), apply([f, f], tagged))
+  }
+  assert.equal(move(solved, 'U')[18], 1)
+  assert.equal(move(solved, 'F')[9], 0)
+  assert.equal(move(solved, 'R')[2], 2)
+  assert.throws(() => move(solved, 'Q'))
+})
+test('GAN white-up frame translates both directions of all six faces', () => {
+  assert.equal([...faces].map(ganTurn).join(''), 'DLFURB')
+  for (const f of faces) assert.equal(ganTurn(ganTurn(f + "'")), f + "'")
+})
+for (const c of courses.flat()) {
+  test(c.title + ' starts unsolved and accepts physical quarter turns', () => {
+    const before = c.start.slice()
+    assert.equal(reached(before, c.goal), false)
+    if (c.goal === 'pair') assert.ok(reached(before, 'cross'))
+    if (c.goal === 'edges') assert.ok(reached(before, 'pair'))
+    if (c.goal === 'orient') assert.ok(reached(before, 'edges'))
+    if (c.goal === 'corners') assert.ok(reached(before, 'orient'))
+    if (c.goal === 'solve') assert.ok(reached(before, 'corners'))
+    let session = newSession(c.start, c.goal)
+    for (const token of c.moves.flatMap((t) => (t.endsWith('2') ? [t[0], t[0]] : [t]))) {
+      assert.equal(session.done, false)
+      session = nextTurn(session, token, session.turns.length * 120)
+    }
+    assert.ok(session.done)
+    assert.deepEqual(c.start, before)
+    assert.deepEqual(apply(inverse(c.moves), session.state), before)
+  })
+}
+test('accept a different solution without completing unrelated layers', () => {
+  const c = courses[0][0]
+  let s = newSession(c.start, c.goal)
+  for (const t of ['U', "F'", "F'"]) s = nextTurn(s, t, 0)
+  assert.ok(s.done)
+  assert.ok(!reached(s.state, 'pair'))
+})
+test('setup errors are corrected before the first timed turn, and completion freezes the result', () => {
+  let s = newSession(solved, 'solve', ['F', 'R'])
+  s = nextTurn(s, 'B', 0)
+  assert.deepEqual(s.setup, ["B'", 'F', 'R'])
+  for (const t of s.setup) s = nextTurn(s, t, 100)
+  assert.deepEqual(s.turns, [])
+  assert.deepEqual(s.setup, [])
+  s = nextTurn(s, "R'", 1000)
+  assert.equal(s.done, false)
+  s = nextTurn(s, "F'", 2230)
+  assert.equal(duration(s), '1.23')
+  assert.equal(s.done, true)
+  assert.equal(nextTurn(s, 'L', 2300), s)
+})
