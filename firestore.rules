@@ -34,6 +34,23 @@ service cloud.firestore {
       );
     }
 
+    // Exact, short-lived lookup. Only a verified owner can publish a mapping.
+    match /availability/{address} {
+      function google() {
+        return request.auth != null && request.auth.token.firebase.sign_in_provider == 'google.com'
+          && request.auth.token.email_verified == true;
+      }
+      function mine() {
+        return google() && request.auth.token.email.lower() == address;
+      }
+      allow get: if google() && (mine() || resource.data.updated > request.time - duration.value(60,'s'));
+      allow create, update: if mine()
+        && request.resource.data.keys().hasOnly(['id','host','updated'])
+        && validId(request.resource.data.id) && request.resource.data.host == request.auth.uid
+        && request.resource.data.updated == request.time;
+      allow delete: if mine();
+    }
+
     match /users/{uid} {
       allow get: if owner(uid);
       allow create: if owner(uid) && validHead(uid, request.resource.data, 1);

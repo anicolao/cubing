@@ -1,6 +1,8 @@
 import { move, reached, solved, apply, inverse, type Goal } from './cube.ts'
 export type Turn = { token: string; time: number }
 export type Attempt = {
+  id?: string
+  occurredAtMs?: number | null
   title: string
   turns: Turn[]
   start: number[]

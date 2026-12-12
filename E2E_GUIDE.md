@@ -41,17 +41,28 @@ For this small first suite we keep each environment’s reviewed PNGs alongside 
 
 ## Firebase rules
 
-Run the [backend contract tests](tests/firebase/rules.test.mjs) independently from the desktop suite. This shell pins the Firebase CLI, Java, Node and emulator binaries. It needs no Google login. The tests use the demo project and loopback addresses even if the CLI has an active production account.
+Run the [rules tests](tests/firebase/rules.test.mjs) and the [two-account story](tests/firebase/rooms.spec.ts) from the repository root. The Firebase shell pins the CLI, Java and emulator binaries. The application shell supplies the browser. The demo project needs no Google login.
 
 ```sh
+nix develop -c bash -ec 'VITE_FIREBASE_EMULATORS=true npm run build'
 nix develop .#firebase -c firebase emulators:exec --non-interactive \
-  --only auth,firestore,database --project demo-cubing \
-  "node --test tests/firebase/rules.test.mjs"
+  --project demo-cubing --only auth,firestore,database \
+  'node --test tests/firebase/rules.test.mjs && nix develop -c node_modules/.bin/playwright test -c tests/firebase/playwright.config.ts'
+nix develop -c npm run build
 ```
 
-The Auth emulator supplies mock Google identities and an anonymous identity for denial tests. The tests send ordinary client requests to both database emulators. They check UID isolation, paired head and event writes, immutable history, allowed preferences, removal events, frame order, expiration checks and cleanup. When updating Nix, match the JAR names and SHA-256 values in [nix/firebase.nix](nix/firebase.nix) to the pinned CLI’s `lib/emulator/downloadableEmulatorInfo.json`.
+The build flag enables simulated Google identities on `127.0.0.1` only. The last command restores the ordinary preview build. The rules tests cover private logs, atomic writes, exact email discovery, guest permissions, live updates and cleanup. The browser story imports an offline solve, joins a public room, shares a case and overlapping turns, then finds a watch-only room by email. It signs out and restores the original account on the other device. Run the Rust tests for SQLite migration and local account separation.
 
-When the [sync client](BACKEND.md) lands, add stories with two isolated profiles. Verify zero Firebase requests before sign-in, import an existing SQLite history twice and compare replays on a second device. Drop the reply after a successful write, restart offline and confirm a single committed attempt after reconnect. Switch accounts with unsent changes. Check that neither the next account nor a signed-out session can see or upload the first account’s records. Simulate delayed live updates and check they cannot change a saved time.
+When updating Nix, match the JAR names and SHA-256 values in [nix/firebase.nix](nix/firebase.nix) to the pinned CLI’s `lib/emulator/downloadableEmulatorInfo.json`.
+
+### Manual room checks
+
+Use two test accounts and clean application profiles. Confirming backup binds any existing unclaimed solves to the selected account. Production sign-in uses the default browser and real Firebase storage.
+
+1. Run `nix run .` on both machines. Sign in, check each address and confirm backup. Verify a new timed solve reaches **Backed up**.
+2. Open a public practice room. Join from the second account. Turn both cubes, change lessons and reset. Verify the same sequence and progress on each screen. Confirm that practice leaves both histories unchanged.
+3. Open **By email → Watch only**. Confirm the room is absent from the public list. Find it with the host’s exact address. Check that guest turns have no effect, the host’s timer updates, and opening history hides the solve.
+4. Disconnect the host from the network. Confirm the room disappears, record a solo solve offline, reconnect and verify it appears only once on another device signed into the same account.
 
 ## Check real cubes
 

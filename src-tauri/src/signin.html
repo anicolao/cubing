@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="referrer" content="no-referrer">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cubing · Google sign-in</title>
+<style>
+body{color:#f5f7ff;background:#10141e;font:17px system-ui;max-width:27rem;margin:15vh auto;padding:2rem}
+button{font:inherit;font-weight:600;border:0;border-radius:10px;background:#60ebc4;color:#10141e;padding:1rem;cursor:pointer}
+p{color:#becadc;line-height:1.6}
+</style>
+<h1>Cubing</h1>
+<p id="message">Choose the account for your private practice history. Return to the app to confirm your backup.</p>
+<button disabled>Continue with Google</button>
+<script type="module">
+import {initializeApp} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js'
+import {initializeAuth,GoogleAuthProvider,signInWithPopup,inMemoryPersistence,browserPopupRedirectResolver} from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js'
+const auth=initializeAuth(initializeApp(__CONFIG__),{persistence:inMemoryPersistence,popupRedirectResolver:browserPopupRedirectResolver})
+const button=document.querySelector('button')
+const message=document.querySelector('p')
+button.disabled=false
+button.onclick=async()=>{
+  button.disabled=true
+  try {
+    const provider=new GoogleAuthProvider()
+    provider.setCustomParameters({prompt:'select_account'})
+    const result=await signInWithPopup(auth,provider)
+    const credential=GoogleAuthProvider.credentialFromResult(result)
+    if(!credential?.idToken)throw Error('Missing credential')
+    const res=await fetch(location.pathname,{method:'POST',headers:{'Content-Type':'text/plain'},body:credential.idToken})
+    if(!res.ok)throw Error('Expired callback')
+    button.remove()
+    message.textContent='Return to Cubing to finish signing in. You can close this tab.'
+  }catch(e){
+    button.disabled=false
+    message.textContent='Sign-in did not finish. Allow the Google pop-up and try again, or restart sign-in in Cubing. '+(e.code??'')
+  }
+}
+</script>
+</html>

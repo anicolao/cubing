@@ -18,13 +18,24 @@ export function connect(device: Device, address: string, receive: (update: CubeU
 export function disconnect() {
   return invoke('disconnect')
 }
-export async function history(record?: Attempt): Promise<Attempt[]> {
-  const value = JSON.stringify(record)
-  if (native) return JSON.parse(await invoke<string>('history', { value: value ?? null }))
-  if (record)
-    localStorage.setItem(
-      'attempts',
-      JSON.stringify([record, ...JSON.parse(localStorage.getItem('attempts') ?? '[]')])
+export const uid = () =>
+  Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, '0')).join('')
+export async function history(record?: Attempt, owner = '', claim = false): Promise<Attempt[]> {
+  if (native)
+    return JSON.parse(
+      await invoke<string>('history', { value: record ? JSON.stringify(record) : null, owner, claim })
     )
-  return JSON.parse(localStorage.getItem('attempts') ?? '[]')
+  const key = owner ? 'attempts:' + owner : 'attempts'
+  let rows: Attempt[] = JSON.parse(localStorage.getItem(key) ?? '[]')
+  if (claim && owner) {
+    const local = await history()
+    rows = [...local.filter((a) => !rows.some((b) => b.id === a.id)), ...rows]
+  }
+  if (record && !rows.some((a) => a.id === record.id)) rows.unshift(record)
+  if (record || claim || rows.some((a) => !a.id)) {
+    for (const a of rows) a.id ??= uid()
+    localStorage.setItem(key, JSON.stringify(rows))
+    if (claim && owner) localStorage.removeItem('attempts')
+  }
+  return rows
 }

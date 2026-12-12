@@ -44,13 +44,22 @@ Use `nix run .` for the local release build or `nix build` to keep it under `res
 
 For an untimed walkthrough, choose **Practice → Review lesson** or **Learn → Follow along**. Turn your cube to match the highlighted move. The trainer tracks your progress and shows how to undo a mistake. Turn the bottom face twice in the same direction (D2) or select **Reset to start** to repeat the case. Reviews stay out of solve history.
 
-## Optional cloud backup (planned)
+## Back up and practise together
 
-The current trainer keeps your practice data on this device. The [Firebase backend design](BACKEND.md) keeps signed-out use local. Signing in with Google will back up existing history and new solves to a private Firestore event log. Realtime Database will carry short-lived turn and connection updates. See the [Firebase tests](E2E_GUIDE.md#firebase-rules) to run the proposed access rules locally.
+Choose **Sign in → Sign in with Google**, continue in your browser and return to Cubing. Check the email and local solve count before choosing **Back up and continue**. This attaches your local solves to that account and restores its private history. Sign-in lasts until you sign out or quit. Signed-out practice stays on this device in a separate profile.
+
+Open **Rooms** and choose how others can find you. **By email** lets signed-in users enter your exact Google email under **Find room**. **Public** lists your room for all signed-in users. Use a name you are comfortable sharing. Anyone signed in who knows an unlisted room’s address or room ID can join.
+
+- **Shared practice** gives everyone control of one untimed virtual cube. Take turns on your Bluetooth cubes, select a lesson, switch between **Follow along** and **Free practice**, or reset for everyone. Camera angles are personal.
+- **Watch only** lets guests follow your cube, timer and turn count as you practise or solve. You keep control. Opening history or replay pauses sharing.
+
+Select **Open room** to start and **End room** to close it for everyone. Guests choose a public room or enter the host’s email and select **Find room**. Choose **Leave room** to return to solo practice.
+
+See [Firebase storage and privacy](BACKEND.md) and the [emulator tests](E2E_GUIDE.md#firebase-rules).
 
 ## Longer-term goals
 
-The [vision](VISION.md) and [technology stack](TECH_STACK.md) describe the broader project. Roux training, stage analysis, online collaboration and the discussion board are planned.
+The [vision](VISION.md) and [technology stack](TECH_STACK.md) describe the broader project. Roux training, stage analysis, competitive play and the discussion board are planned.
 
 For example, suppose you hesitate during a Roux second block. Step back through the recorded solve to just before the pause. Open that position in controller mode, try three insertions and share the one you like. A friend can open your post and try a fourth with their own cube.
 
