@@ -4,17 +4,18 @@ Use Playwright stories to establish what a learner can see and do. Use Rust test
 
 ## Run locally
 
-Use Node 24.18.1 or newer, Rust stable and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for your OS. From the repository root run
+From a clean checkout, enter the Nix development shell. It provides the locked npm modules, offline Cargo sources and the Chromium headless shell matching Playwright. Run the following commands from the repository root.
 
 ```sh
-npm ci
-npx playwright install chromium --only-shell
+nix develop
 npm run check
 npm test
-cargo test --manifest-path src-tauri/Cargo.toml
+cargo test --locked --manifest-path src-tauri/Cargo.toml
 npm run build
 npm run e2e
 ```
+
+When updating Playwright, match the Chromium version and revision in `nix/playwright.nix` to `node_modules/playwright-core/browsers.json` and refresh the archive hashes with `nix store prefetch-file`. When updating the shared E2E library, refresh its source archive hash in `nix/node-modules.nix`. Re-enter the shell after changing a lockfile.
 
 The production web build runs in software-rendered Chromium. [Playwright](playwright.config.ts) disables partial rasterization, and the helper parks the pointer outside the controls to avoid hover differences. The browser supplies simulated turns to the same controller used by the desktop app. Exercise the actual controls and verify goals, move counts and saved results. Keep visual checks off a running clock. Use deterministic cases and fixed times, isolated profiles, local fonts, one worker, zero retries and no arbitrary sleeps. Actions and assertions each get 2,000 ms. Readiness, layout and byte verification share a 2,000 ms deadline.
 
