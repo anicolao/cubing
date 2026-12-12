@@ -52,57 +52,68 @@ let
   };
 in
 {
-  app = pkgs.rustPlatform.buildRustPackage {
-    pname = manifest.name;
-    inherit (manifest) version;
-    inherit cargoDeps;
-    src = ../src-tauri;
-    nativeBuildInputs = [
-      pkgs.pkg-config
-    ]
-    ++ lib.optionals isLinux [ pkgs.wrapGAppsHook3 ]
-    ++ lib.optionals isDarwin [ pkgs.python3 ];
-    buildInputs = nativeLibraries;
-    # Embed the static build instead of connecting to the Vite dev server.
-    buildFeatures = [ "tauri/custom-protocol" ];
-    postPatch = ''
-      ln -s ${frontend} ../build
-    '';
+  app = pkgs.rustPlatform.buildRustPackage (
+    {
+      pname = manifest.name;
+      inherit (manifest) version;
+      inherit cargoDeps;
+      src = ../src-tauri;
+      nativeBuildInputs = [
+        pkgs.pkg-config
+      ]
+      ++ lib.optionals isLinux [ pkgs.wrapGAppsHook3 ]
+      ++ lib.optionals isDarwin [
+        pkgs.python3
+        pkgs.rcodesign
+      ];
+      buildInputs = nativeLibraries;
+      # Embed the static build instead of connecting to the Vite dev server.
+      buildFeatures = [ "tauri/custom-protocol" ];
+      postPatch = ''
+        ln -s ${frontend} ../build
+      '';
 
-    postInstall =
-      if isDarwin then
-        ''
-          contents="$out/Applications/Cubing.app/Contents"
-          mkdir -p "$contents/MacOS" "$contents/Resources"
-          mv "$out/bin/cubing-trainer" "$contents/MacOS/"
-          ln -s "$contents/MacOS/cubing-trainer" "$out/bin/cubing-trainer"
-          cp icons/icon.icns "$contents/Resources/"
-          # Retain the Bluetooth usage descriptions required by CoreBluetooth.
-          python3 - "$contents/Info.plist" <<'PY'
-          import json, plistlib, sys
-          with open("Info.plist", "rb") as source:
-              info = plistlib.load(source)
-          with open("tauri.conf.json") as source:
-              config = json.load(source)
-          info.update(CFBundleIdentifier=config["identifier"], CFBundlePackageType="APPL",
-                      CFBundleName=config["productName"], CFBundleExecutable="cubing-trainer",
-                      CFBundleIconFile="icon.icns", NSHighResolutionCapable=True,
-                      CFBundleVersion=config["version"], CFBundleShortVersionString=config["version"])
-          with open(sys.argv[1], "wb") as dest:
-              plistlib.dump(info, dest)
-          PY
-        ''
-      else
-        ''
-          install -Dm644 icons/icon.png "$out/share/icons/hicolor/512x512/apps/cubing-trainer.png"
-        '';
-    meta = {
-      description = "Bluetooth speedcubing trainer";
-      homepage = "https://github.com/anicolao/cubing";
-      license = lib.licenses.gpl3Only;
-      mainProgram = manifest.name;
-    };
-  };
+      postInstall =
+        if isDarwin then
+          ''
+            contents="$out/Applications/Cubing.app/Contents"
+            mkdir -p "$contents/MacOS" "$contents/Resources"
+            mv "$out/bin/cubing-trainer" "$contents/MacOS/"
+            ln -s "$contents/MacOS/cubing-trainer" "$out/bin/cubing-trainer"
+            cp icons/icon.icns "$contents/Resources/"
+            # Retain the Bluetooth usage descriptions required by CoreBluetooth.
+            python3 - "$contents/Info.plist" <<'PY'
+            import json, plistlib, sys
+            with open("Info.plist", "rb") as source:
+                info = plistlib.load(source)
+            with open("tauri.conf.json") as source:
+                config = json.load(source)
+            info.update(CFBundleIdentifier=config["identifier"], CFBundlePackageType="APPL",
+                        CFBundleName=config["productName"], CFBundleExecutable="cubing-trainer",
+                        CFBundleIconFile="icon.icns", NSHighResolutionCapable=True,
+                        CFBundleVersion=config["version"], CFBundleShortVersionString=config["version"])
+            with open(sys.argv[1], "wb") as dest:
+                plistlib.dump(info, dest)
+            PY
+          ''
+        else
+          ''
+            install -Dm644 icons/icon.png "$out/share/icons/hicolor/512x512/apps/cubing-trainer.png"
+          '';
+      meta = {
+        description = "Bluetooth speedcubing trainer";
+        homepage = "https://github.com/anicolao/cubing";
+        license = lib.licenses.gpl3Only;
+        mainProgram = manifest.name;
+      };
+    }
+    // lib.optionalAttrs isDarwin {
+      # Seal the bundle after Nix has stripped the binary and fixed library paths.
+      postFixup = ''
+        rcodesign sign "$out/Applications/Cubing.app"
+      '';
+    }
+  );
 
   shell = pkgs.mkShell {
     packages = with pkgs; [
