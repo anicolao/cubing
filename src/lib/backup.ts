@@ -8,6 +8,7 @@ import {
   serverTimestamp,
   type Firestore
 } from '@firebase/firestore'
+import { readMethod } from './method.ts'
 import { history } from './native.ts'
 import type { Attempt } from './session.ts'
 import { apply, reached } from './cube.ts'
@@ -19,6 +20,7 @@ function encode(a: Attempt) {
     kind: 'AttemptRecorded',
     occurredAtMs: a.occurredAtMs ?? null,
     body: {
+      ...(a.method ? { method: readMethod(a.method) } : {}),
       mode: a.physical ? 'physical' : 'drill',
       caseId: a.physical ? '' : a.stage + '-' + a.lesson,
       title: a.title,
@@ -56,6 +58,7 @@ function decode(id: string, e: ReturnType<typeof encode>): Attempt {
   return {
     id,
     physical,
+    ...(b.method ? { method: readMethod(b.method) } : {}),
     stage,
     lesson,
     title: b.title,

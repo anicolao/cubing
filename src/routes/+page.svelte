@@ -26,6 +26,7 @@
     Maximize2,
     Minimize2,
     Users,
+    Workflow,
     Layers
   } from '@lucide/svelte'
   import Cube from '../lib/Cube.svelte'
@@ -47,6 +48,9 @@
   import { Cloud } from '../lib/cloud.svelte.ts'
   import Rooms from '../lib/Rooms.svelte'
   import SharedBoard from '../lib/SharedBoard.svelte'
+  import Methods from '../lib/Methods.svelte'
+  import Splits from '../lib/Splits.svelte'
+  import { cfop, type Method } from '../lib/method.ts'
   import './style.css'
   type View = 'Learn' | 'Review' | 'Practice' | 'History' | 'Replay'
   const pages = [
@@ -99,6 +103,17 @@
   let lastDevice = $state<Device | null>(null)
   let practice = $derived(view === 'Practice'),
     guided = $derived(view === 'Learn' || view === 'Replay')
+  let replayMethod = $state.raw<Method>(cfop)
+  let recorded = $state.raw<Attempt | null>(null)
+  let activeMethod = $state.raw<Method | null>(null)
+  let chosen = $derived(
+    view === 'Replay' ? replayMethod : (!session.done && activeMethod) || cloud.methods.selected
+  )
+  function useMethod(method: Method) {
+    if (view === 'Replay') replayMethod = method
+    else cloud.methods.choose(method)
+    close()
+  }
   const total = courses.flat().length
   function stop() {
     clearInterval(timer)
@@ -128,6 +143,8 @@
     cursor = 0
     hint = false
     clock = 0
+    activeMethod = null
+    recorded = null
     began = 0
     interrupted = false
     home()
@@ -174,6 +191,7 @@
     const attempt: Attempt = {
       id: uid(),
       occurredAtMs: Date.now(),
+      method: activeMethod ?? cloud.methods.selected,
       title: physical ? 'Physical solve' : lesson.title,
       start: session.target,
       turns: session.turns,
@@ -181,6 +199,7 @@
       stage,
       lesson: index
     }
+    recorded = attempt
     records = [attempt, ...records]
     cloud.save(attempt).catch((e) => (storageError = 'Save failed. ' + String(e)))
   }
@@ -219,7 +238,10 @@
     }
     motion = { from: session.state, token }
     session = nextTurn(session, token, time)
-    if (session.turns.length === 1) began = performance.now()
+    if (session.turns.length === 1) {
+      activeMethod = cloud.methods.selected
+      began = performance.now()
+    }
     if (session.done) {
       record()
       began = 0
@@ -236,6 +258,7 @@
     if (e.key === 'Escape') expanded = false
   }
   function showReplay(a: Attempt) {
+    replayMethod = a.method ?? cfop
     replay = a
     stage = a.stage
     index = a.lesson
@@ -392,6 +415,7 @@
   })
   onMount(async () => {
     try {
+      cloud.methods.open()
       records = await history()
       ready = true
     } catch (e) {
@@ -489,9 +513,16 @@
   {#if cloud.onBoard}
     <SharedBoard {cloud} paired={!!device} />
   {:else}
-    <div class="headline">
+    <div class="headline" class:with-method={practice || view === 'Replay'}>
       <div>
-        <div class="eyebrow">3×3×3 <span>/</span> FRIDRICH METHOD</div>
+        <div class="eyebrow">
+          3×3×3 <span>/</span>
+          {practice || view === 'Replay'
+            ? 'SOLVE ANALYSIS'
+            : view === 'History'
+              ? 'PERSONAL RECORDS'
+              : 'FRIDRICH METHOD'}
+        </div>
         <h1>
           {view === 'Learn'
             ? 'CFOP essentials'
@@ -511,18 +542,31 @@
           <div><strong>{completed.size} / {total}</strong> cases practised</div>
           <progress max={total} value={completed.size}></progress>
         </div>
-      {:else if practice}
-        <div class="toggle">
-          <button class:active={!physical} onclick={() => go('Practice')}>Virtual</button><button
-            class:active={physical}
-            onclick={() => go('Practice', true)}
+      {:else if practice || view === 'Replay'}
+        <div class="method-tools">
+          <button
+            class="outline pick"
+            disabled={practice && !session.done && session.turns.length > 0}
+            onclick={() => open('methods')}
+            title="Choose or edit a method"
           >
-            Physical
+            <Workflow size={16} /><span>
+              {view === 'Replay' ? 'Analyse as' : session.done ? 'Next method' : 'Method'} · {chosen.name}
+            </span>
           </button>
-        </div>
-      {:else if view === 'Replay'}<button class="outline" onclick={() => go('History')}>
-          <ArrowLeft size={16} /> Back to history
-        </button>{/if}
+          {#if practice}
+            <div class="toggle">
+              <button class:active={!physical} onclick={() => go('Practice')}>Virtual</button><button
+                class:active={physical}
+                onclick={() => go('Practice', true)}
+              >
+                Physical
+              </button>
+            </div>
+          {:else}<button class="outline" onclick={() => go('History')}>
+              <ArrowLeft size={16} /> Back to history
+            </button>{/if}
+        </div>{/if}
     </div>
     {#if view === 'History'}
       <section class="records">
@@ -530,7 +574,9 @@
           <button class="record" onclick={() => showReplay(a)}>
             <Badge stage={a.stage} /><span>
               <b>{a.title}</b><small>
-                {a.physical ? 'Physical solve' : stages[a.stage].title + ' · Virtual'}
+                {a.physical ? 'Physical solve' : stages[a.stage].title + ' · Virtual'}{a.method
+                  ? ' · ' + a.method.name
+                  : ''}
               </small>
             </span><span>{a.turns.length} turns</span><strong>{duration(a)} s</strong><ChevronRight />
           </button>
@@ -640,6 +686,17 @@
             <div class="eyebrow">{duration(replay)} s · {replay.turns.length} turns</div>
             <h2>{replay.title}</h2>
             <p>
+              {replay.method ? 'Recorded with ' + replay.method.name + '.' : 'No method was recorded.'} Select
+              a stage to see where it ended.
+            </p>
+            <Splits
+              method={replayMethod}
+              start={replay.start}
+              turns={replay.turns}
+              jump={step}
+              {cursor}
+            />
+            <p>
               Step through the turns recorded during your {replay.physical
                 ? 'physical solve'
                 : 'virtual drill'}.
@@ -696,6 +753,12 @@
                 {session.turns.length === 1 ? 'turn' : 'turns'}
               </small>
             </div>
+            {#if recorded?.method}
+              <Splits method={recorded.method} start={recorded.start} turns={recorded.turns} />
+              <button class="link" onclick={() => recorded && showReplay(recorded)}>
+                Review splits <ChevronRight size={15} />
+              </button>
+            {/if}
             <div class="tokens">
               {#each session.turns.slice(-10) as t}<span>{t.token}</span>{/each}
             </div>
@@ -799,20 +862,24 @@
   {/if}
 </main>
 
-<dialog bind:this={modal} oncancel={close}>
+<dialog class:library={popup === 'methods'} bind:this={modal} oncancel={close}>
   <div class="casebar">
     <h2>
-      {popup === 'rooms'
-        ? 'Account & rooms'
-        : popup === 'cases'
-          ? 'Case library'
-          : popup === 'pair'
-            ? 'Connect cube'
-            : 'Move notation'}
+      {popup === 'methods'
+        ? 'Solve methods'
+        : popup === 'rooms'
+          ? 'Account & rooms'
+          : popup === 'cases'
+            ? 'Case library'
+            : popup === 'pair'
+              ? 'Connect cube'
+              : 'Move notation'}
     </h2>
     <button title="Close" onclick={close}><X /></button>
   </div>
-  {#if popup === 'rooms'}
+  {#if popup === 'methods'}
+    <Methods library={cloud.methods} current={chosen} use={useMethod} replay={view === 'Replay'} />
+  {:else if popup === 'rooms'}
     <Rooms
       {cloud}
       count={records.length}

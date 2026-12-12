@@ -6,18 +6,18 @@
       "id": "oll",
       "caption": "Finish H shape and see which stage comes next",
       "image": {
-        "blobDigest": "sha256:f095776e0aa5a138471757e516ae333320ee898d23d4acd74d66b9872dd065a7",
-        "byteLength": 238455,
+        "blobDigest": "sha256:c95e46fdac983e0f7dbc968f5a1c3217750d7c82a981cdaa2df53c642300a367",
+        "byteLength": 294994,
         "width": 1240,
-        "height": 920
+        "height": 1042
       }
     },
     {
       "id": "pll",
       "caption": "Advance with U to the first PLL case with yellow already on top",
       "image": {
-        "blobDigest": "sha256:66ec4edf3b92b25e7da35b14ff52bf94c8194e18a58606414fc33c69dc62639a",
-        "byteLength": 249234,
+        "blobDigest": "sha256:447da89b22b2b0a5e27ca3b40428439b17ffe686cd6288f27b74134fc165353e",
+        "byteLength": 252107,
         "width": 1240,
         "height": 920
       }
@@ -26,8 +26,8 @@
       "id": "line",
       "caption": "Select OLL again to practise the horizontal line",
       "image": {
-        "blobDigest": "sha256:589fd7be2cf3dd4a68c0e4258c3b51951e4f6b622a3d99fb25b5edf69b9fbe5d",
-        "byteLength": 244438,
+        "blobDigest": "sha256:3b0bfc08ae92bfc6c2af37aeb558f965b26e25067930df5714392f4563412c68",
+        "byteLength": 247067,
         "width": 1240,
         "height": 920
       }

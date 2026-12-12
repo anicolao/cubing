@@ -27,6 +27,19 @@ The [backup client](src/lib/backup.ts) follows the event log pattern in Heaven�
 
 Version 1 records an `AttemptRecorded` event with its original time when known, server commit time, revision, physical or drill mode, case identifier, title, initial 54 stickers in URFDLB order and ordered quarter turns with millisecond offsets. The rules cap attempts at 10,000 turns. Preserve lesson indices and goals when changing the course catalogue. The rules reserve `PreferenceSet` and `AttemptRemoved` for future controls. The current UI writes completed attempts only.
 
+## Methods and stage analysis
+
+The [method editor](src/lib/Methods.svelte) follows the stage target approach of [BlueRoux’s mask editor](https://github.com/anicolao/blueroux/blob/main/src/routes/(app)/mask_editor/%2Bpage.svelte). This implementation uses one ordered sequence of up to ten targets. Each has a name, a 54-bit sticker mask in URFDLB order and an optional U adjustment. Fixed centres have zero bits. The final target covers all 48 movable stickers exactly.
+
+| Location | Purpose |
+| --- | --- |
+| Device storage | Profile-specific drafts, selected method and pending draft changes. Confirmation moves signed-out drafts to the account. |
+| `users/{uid}/methods/{draftId}` | Private editable definitions. The [library](src/lib/library.svelte.ts) reconciles them on sign-in. Concurrent edits to a draft use the last committed write. |
+| `methods/{id}` | Immutable public version with the publisher’s UID and a server timestamp. Google sign-in is required for exact ID lookup and catalogue queries of up to 50 entries per page. |
+| `AttemptRecorded.body.method` | Optional snapshot of the method ID, name and complete stage definitions. Existing records without a snapshot remain valid. |
+
+The [analyser](src/lib/method.ts) checks the initial cube and each successive position, consuming every consecutive target satisfied at a boundary. It records the first match even if a later move temporarily breaks the stage. A physical scramble and any corrections precede the recorded sequence. Jumping to a split uses the same turn indices as replay. Reanalysis uses a temporary selection and leaves the event unchanged.
+
 ## Discovery and control
 
 Signing in does not announce availability. Opening a room creates a random 128-bit ID and publishes one of two ways to find it.
