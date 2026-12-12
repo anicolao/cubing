@@ -52,6 +52,7 @@ async function simulateRadio(page: Page) {
   await page.addInitScript(() => {
     let send: (event: unknown) => void, drop: (e: string) => void
     let index = 0
+    let stopScan: () => void
     Object.assign(window, {
       isTauri: true,
       __TAURI_INTERNALS__: {
@@ -71,7 +72,24 @@ async function simulateRadio(page: Page) {
               )
             return Promise.resolve(localStorage.getItem('db') || '[]')
           }
-          if (command === 'scan') return Promise.resolve([{ name: 'GAN iCarry', id: 'test' }])
+          if (command === 'scan') {
+            const found = send
+            queueMicrotask(() => found({ index: 0, message: { name: 'GAN iCarry', id: 'test' } }))
+            const later = () =>
+              found({ index: 1, message: { name: 'MG3iXXX [MG3iabc]', id: 'monster' } })
+            window.addEventListener('wake-monster', later, { once: true })
+            return new Promise<void>(
+              (resolve) =>
+                (stopScan = () => {
+                  window.removeEventListener('wake-monster', later)
+                  resolve()
+                })
+            )
+          }
+          if (command === 'stop_scan') {
+            stopScan()
+            return Promise.resolve()
+          }
           if (command === 'connect') {
             send({ index: index++, message: { token: '', time: 0 } })
             return new Promise((_, reject) => (drop = reject))
@@ -100,6 +118,14 @@ test('Use a smart cube and replay a saved attempt', async ({ page }, info) => {
       await page.goto('/')
       await click(page, 'Connect cube')
       await click(page, 'Scan for cubes')
+      await expect(page.getByRole('status')).toContainText('15 seconds')
+      await expect(page.getByRole('button', { name: /MG3iXXX/ })).toHaveCount(0)
+      await page.evaluate(() => window.dispatchEvent(new Event('wake-monster')))
+      await expect(page.getByRole('button', { name: /MG3iXXX/ })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Stop scanning' })).toBeVisible()
+      await click(page, 'Stop scanning')
+      await click(page, 'Scan for cubes')
+      await expect(page.getByRole('button', { name: /MG3iXXX/ })).toHaveCount(0)
       await click(page, 'GAN iCarry')
     },
     () => expect(page.locator('.connected')).toHaveText('GAN iCarry')

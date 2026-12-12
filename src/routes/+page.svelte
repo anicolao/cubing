@@ -32,7 +32,7 @@
   import { courses, stages, goals } from '../lib/lessons.ts'
   import { faces, apply, ganTurn, scramble, solved } from '../lib/cube.ts'
   import { newSession, nextTurn, duration, type Attempt } from '../lib/session.ts'
-  import { history, connect, disconnect, scan, native, type Device } from '../lib/native.ts'
+  import { history, connect, disconnect, scan, stopScan, native, type Device } from '../lib/native.ts'
   import './style.css'
   type View = 'Learn' | 'Practice' | 'History' | 'Replay'
   const pages = [
@@ -91,6 +91,7 @@
     modal.showModal()
   }
   function close() {
+    if (popup === 'pair') cancelScan()
     modal.close()
     popup = ''
   }
@@ -195,25 +196,37 @@
     index = a.lesson
     go('Replay')
   }
+  let scanning = $state(false)
+  let scanId = 0
+  function cancelScan() {
+    if (!scanning) return
+    scanning = false
+    scanId++
+    void stopScan().catch((e) => (problem = String(e)))
+  }
   async function discover(auto = false) {
+    const id = ++scanId
+    devices = []
+    scanning = true
     problem = ''
-    busy = 'Looking for nearby cubes…'
     try {
-      devices = await scan()
-      const found = devices.find((d) => d.id === lastDevice?.id)
-      busy = ''
-      if (found && auto) {
-        pair(found)
-        return
-      }
-      if (!devices.length) problem = 'No cubes found. Wake your cube with a turn and scan again.'
+      await scan((d) => {
+        if (id !== scanId) return
+        if (!devices.some((item) => item.id === d.id)) devices.push(d)
+        if (auto && lastDevice?.id === d.id) void pair(d)
+      })
+      if (id === scanId && !devices.length)
+        problem =
+          'No cubes found in 15 seconds. Turn the cube during the scan and disconnect other cube apps.'
     } catch (e) {
-      busy = ''
-      problem = String(e)
+      if (id === scanId) problem = String(e)
+    } finally {
+      if (id === scanId) scanning = false
     }
   }
   let connection = 0
   async function pair(d: Device) {
+    cancelScan()
     const id = ++connection
     busy = 'Connecting to ' + d.name + '…'
     problem = ''
@@ -304,7 +317,8 @@
       {/each}
     </nav>
     <button class="pair" class:connected={device} onclick={() => open('pair')}>
-      <Bluetooth size={17} />{device?.name ?? (busy ? 'Connecting…' : 'Connect cube')}
+      <Bluetooth size={17} />{device?.name ??
+        (busy ? 'Connecting…' : scanning ? 'Scanning…' : 'Connect cube')}
     </button>
   </div>
 </header>
@@ -562,7 +576,7 @@
   {/if}
 </main>
 
-<dialog bind:this={modal} oncancel={() => (popup = '')}>
+<dialog bind:this={modal} oncancel={close}>
   <div class="casebar">
     <h2>{popup === 'cases' ? 'Case library' : popup === 'pair' ? 'Connect cube' : 'Move notation'}</h2>
     <button title="Close" onclick={close}><X /></button>
@@ -581,13 +595,15 @@
       </button>
     {:else}
       <p>
-        Wake the cube with a turn, then scan. Your last selection reconnects when you launch the app.
+        Start a scan and turn your cube to wake it. Select it as soon as it appears. The app remembers
+        your choice.
       </p>
       {#if problem}<p class="warning">{problem}</p>{/if}
       {#if busy}<p>{busy}</p>
         {#if busy.startsWith('Connecting')}<button class="outline" onclick={detach}>
             Cancel connection
           </button>{/if}{:else}
+        {#if scanning}<p role="status">Scanning for 15 seconds… Turn your cube now.</p>{/if}
         {#each devices as d}<button class="row" onclick={() => pair(d)}>
             {d.name}
             <ChevronRight />
@@ -599,9 +615,10 @@
             bind:value={address}
           />
         </details>
-        <button class="primary" onclick={() => discover()}>
-          <RefreshCw size={16} /> Scan for cubes
-        </button>
+        {#if scanning}<button class="outline" onclick={cancelScan}>Stop scanning</button>{:else}
+          <button class="primary" onclick={() => discover()}>
+            <RefreshCw size={16} /> Scan for cubes
+          </button>{/if}
       {/if}{/if}
   {:else if popup === 'cases'}
     {#each courses as list, s}<h3>{stages[s].title}</h3>
