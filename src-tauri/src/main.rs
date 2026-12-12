@@ -75,6 +75,15 @@ enum Update {
 
 const SCAN_WINDOW: Duration = Duration::from_secs(15);
 
+// A second macOS build can have a powered-on adapter yet receive no
+// advertisements at all. Distinguish that from a sleeping or absent cube.
+fn scan_timeout(saw_advertisement: bool) -> Result<()> {
+    if cfg!(target_os = "macos") && !saw_advertisement {
+        return Err("macOS sent no Bluetooth advertisements. Quit all copies of Cubing, reopen one, then turn your cube and scan again.".into());
+    }
+    Ok(())
+}
+
 fn cube_name(name: &str) -> bool {
     // CoreBluetooth may report both a cached name and the live name in brackets.
     name.split('[').any(|part| {
@@ -112,18 +121,21 @@ async fn discover(
     let mut events = a.events().await.map_err(error)?;
     a.start_scan(ScanFilter::default()).await.map_err(error)?;
     radio.devices.lock().unwrap().clear();
+    let mut saw_advertisement = false;
     let listen = async {
         while let Some(event) = events.next().await {
             let id = match event {
                 CentralEvent::DeviceDiscovered(id)
                 | CentralEvent::DeviceUpdated(id)
                 | CentralEvent::ManufacturerDataAdvertisement { id, .. }
+                | CentralEvent::ServiceDataAdvertisement { id, .. }
                 | CentralEvent::ServicesAdvertisement { id, .. } => id,
                 CentralEvent::StateUpdate(CentralState::PoweredOff) => {
                     return Err("Bluetooth was turned off.".to_owned())
                 }
                 _ => continue,
             };
+            saw_advertisement = true;
             let key = id.to_string();
             if radio.devices.lock().unwrap().contains_key(&key) {
                 continue;
@@ -144,7 +156,7 @@ async fn discover(
     };
     let result = tokio::select! {
         _ = stop => Ok(()),
-        _ = sleep(SCAN_WINDOW) => Ok(()),
+        _ = sleep(SCAN_WINDOW) => scan_timeout(saw_advertisement),
         outcome = listen => outcome
     };
     a.stop_scan().await.map_err(error)?;
@@ -171,6 +183,12 @@ fn stop_scan(radio: State<Radio>) {
 }
 
 #[test]
+fn silent_mac_scan_reports_recovery_only_without_radio_traffic() {
+    assert!(scan_timeout(true).is_ok());
+    assert_eq!(scan_timeout(false).is_err(), cfg!(target_os = "macos"));
+}
+
+#[test]
 fn advertised_cube_names() {
     for name in [
         "MG3iXXX",
@@ -178,6 +196,7 @@ fn advertised_cube_names() {
         "Cube [MG3iabc]",
         "mg3i",
         "GANiCarry",
+        "GANicXXX [GANicabc]",
         "GANi3",
     ] {
         assert!(cube_name(name));

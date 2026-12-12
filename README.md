@@ -21,6 +21,8 @@ Watch the light beside the connected cube’s name. It flashes mint for each tur
 
 Cubing looks for your saved cube on startup and retries once if the connection fails. If the cube was asleep, open **Connect cube**, choose **Reconnect** and turn a face during the scan. **Cancel connection** keeps the saved cube and its address. To switch cubes, choose **Scan for cubes**.
 
+On macOS, quit the previous build before launching a different copy of Cubing. If a scan receives no Bluetooth traffic, quit all copies with ⌘Q, reopen one and scan again. The iCarry may appear as `GANicXXX` with its live name in brackets. Select it while it is awake.
+
 Read the [beginner lessons](CFOP.md) or browse the [illustrated walkthrough](tests/baselines/darwin-arm64/learn/README.md). The [E2E guide](E2E_GUIDE.md) explains the shared testing library, screenshot review and hardware checks.
 
 ## Develop with Nix
