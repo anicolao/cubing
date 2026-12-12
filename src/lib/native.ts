@@ -2,8 +2,12 @@ import { isTauri, invoke, Channel } from '@tauri-apps/api/core'
 import type { Attempt, Turn } from './session.ts'
 export const native = isTauri()
 export type Device = { name: string; id: string }
-export function scan() {
-  return invoke<Device[]>('scan')
+export function scan(receive: (device: Device) => void) {
+  const channel = new Channel<Device>(receive)
+  return invoke<void>('scan', { channel })
+}
+export function stopScan() {
+  return invoke<void>('stop_scan')
 }
 export function connect(device: Device, address: string, receive: (turn: Turn) => void) {
   const channel = new Channel<Turn>()

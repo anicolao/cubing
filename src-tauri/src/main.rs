@@ -1,6 +1,9 @@
 mod gan;
 use btleplug::{
-    api::{Central, CharPropFlags, Manager as _, Peripheral as _, ScanFilter, WriteType},
+    api::{
+        Central, CentralEvent, CentralState, CharPropFlags, Manager as _, Peripheral as _,
+        ScanFilter, WriteType,
+    },
     platform::{Adapter, Manager, Peripheral},
 };
 use futures::StreamExt;
@@ -25,6 +28,7 @@ fn error(e: impl ToString) -> String {
 struct Radio {
     adapter: tokio::sync::Mutex<Option<Adapter>>,
     devices: Mutex<HashMap<String, Peripheral>>,
+    scan_stop: Mutex<Option<oneshot::Sender<()>>>,
     stop: Mutex<Option<oneshot::Sender<()>>>,
 }
 #[derive(Serialize)]
@@ -38,8 +42,21 @@ struct Update {
     time: u64,
 }
 
-#[tauri::command]
-async fn scan(radio: State<'_, Radio>) -> Result<Vec<Device>> {
+const SCAN_WINDOW: Duration = Duration::from_secs(15);
+
+fn cube_name(name: &str) -> bool {
+    // CoreBluetooth may report both a cached name and the live name in brackets.
+    name.split('[').any(|part| {
+        let part = part.trim_start().to_ascii_uppercase();
+        part.starts_with("GAN") || part.starts_with("MG")
+    })
+}
+
+async fn discover(
+    radio: &Radio,
+    channel: Channel<Device>,
+    stop: oneshot::Receiver<()>,
+) -> Result<()> {
     let mut slot = radio.adapter.lock().await;
     if slot.is_none() {
         let manager = Manager::new().await.map_err(error)?;
@@ -48,26 +65,102 @@ async fn scan(radio: State<'_, Radio>) -> Result<Vec<Device>> {
     let a = slot
         .as_ref()
         .ok_or("No Bluetooth adapter. Enable Bluetooth and check permissions.")?;
-    a.start_scan(ScanFilter::default()).await.map_err(error)?;
-    sleep(Duration::from_secs(3)).await;
-    a.stop_scan().await.map_err(error)?;
-    let mut list = vec![];
-    for p in a.peripherals().await.map_err(error)? {
-        if let Some(props) = p.properties().await.map_err(error)? {
-            let name = props.local_name.unwrap_or_default();
-            if name.starts_with("GAN") || name.starts_with("MG") {
-                let id = p.id().to_string();
-                radio.devices.lock().unwrap().insert(id.clone(), p);
-                list.push(Device { id, name });
-            }
+    match a.adapter_state().await.map_err(error)? {
+        CentralState::PoweredOn => (),
+        CentralState::PoweredOff => {
+            return Err("Bluetooth is off. Turn it on and scan again.".into())
+        }
+        _ => {
+            return Err(
+                "Bluetooth is unavailable. Check the app’s Bluetooth permission and try again."
+                    .into(),
+            )
         }
     }
-    Ok(list)
+    // Subscribe first. Names and manufacturer data may arrive in separate advertisements.
+    let mut events = a.events().await.map_err(error)?;
+    a.start_scan(ScanFilter::default()).await.map_err(error)?;
+    radio.devices.lock().unwrap().clear();
+    let listen = async {
+        while let Some(event) = events.next().await {
+            let id = match event {
+                CentralEvent::DeviceDiscovered(id)
+                | CentralEvent::DeviceUpdated(id)
+                | CentralEvent::ManufacturerDataAdvertisement { id, .. }
+                | CentralEvent::ServicesAdvertisement { id, .. } => id,
+                CentralEvent::StateUpdate(CentralState::PoweredOff) => {
+                    return Err("Bluetooth was turned off.".to_owned())
+                }
+                _ => continue,
+            };
+            let key = id.to_string();
+            if radio.devices.lock().unwrap().contains_key(&key) {
+                continue;
+            }
+            let Ok(p) = a.peripheral(&id).await else {
+                continue;
+            };
+            let Ok(Some(props)) = p.properties().await else {
+                continue;
+            };
+            let Some(name) = props.local_name.filter(|name| cube_name(name)) else {
+                continue;
+            };
+            radio.devices.lock().unwrap().insert(key.clone(), p);
+            channel.send(Device { id: key, name }).map_err(error)?;
+        }
+        Err("Bluetooth discovery stopped unexpectedly.".to_owned())
+    };
+    let result = tokio::select! {
+        _ = stop => Ok(()),
+        _ = sleep(SCAN_WINDOW) => Ok(()),
+        outcome = listen => outcome
+    };
+    a.stop_scan().await.map_err(error)?;
+    result
+}
+
+#[tauri::command]
+async fn scan(radio: State<'_, Radio>, channel: Channel<Device>) -> Result<()> {
+    let (tx, rx) = oneshot::channel();
+    let active = radio.scan_stop.lock().unwrap().replace(tx);
+    if let Some(previous) = active {
+        let _ = previous.send(());
+    }
+    discover(&radio, channel, rx).await
+}
+
+#[tauri::command]
+fn stop_scan(radio: State<Radio>) {
+    if let Some(tx) = radio.scan_stop.lock().unwrap().take() {
+        let _ = tx.send(());
+    }
+}
+
+#[test]
+fn advertised_cube_names() {
+    for name in [
+        "MG3iXXX",
+        "MG3iXXX [MG3iabc]",
+        "Cube [MG3iabc]",
+        "mg3i",
+        "GANiCarry",
+        "GANi3",
+    ] {
+        assert!(cube_name(name));
+    }
+    assert!(!cube_name("Headphones"));
+    assert!(!cube_name("Some GAN accessory"));
 }
 
 async fn stream(p: &Peripheral, address: String, channel: Channel<Update>) -> Result<()> {
     if !p.is_connected().await.map_err(error)? {
-        p.connect().await.map_err(error)?;
+        timeout(Duration::from_secs(15), p.connect())
+            .await
+            .map_err(|_| {
+                "Connection timed out. Turn the cube to wake it and disconnect other cube apps."
+            })?
+            .map_err(error)?;
     }
     p.discover_services().await.map_err(error)?;
     let props = p
@@ -219,7 +312,9 @@ fn local_history_is_newest_first() {
 fn main() {
     tauri::Builder::default()
         .manage(Radio::default())
-        .invoke_handler(tauri::generate_handler![scan, connect, disconnect, history])
+        .invoke_handler(tauri::generate_handler![
+            scan, stop_scan, connect, disconnect, history
+        ])
         .run(tauri::generate_context!())
         .expect("failed to start Cubing");
 }
