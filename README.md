@@ -4,14 +4,13 @@ Cubing is an open-source speedcubing trainer for a Bluetooth 3×3×3 cube. The f
 
 ## Get started
 
-Use Node 24.18.1 or newer, stable Rust and the [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/) for macOS or Linux. On Debian or Ubuntu also install `libdbus-1-dev` and enable BlueZ.
+With Nix and flakes enabled, launch the desktop trainer directly from GitHub.
 
 ```sh
-npm ci
-npm run tauri dev
+nix run github:anicolao/cubing
 ```
 
-For a packaged desktop build, run `npm run tauri build -- --bundles app` on macOS or `npm run tauri build -- --bundles deb` on Linux. The browser preview (`npm run dev`) supports keyboard and on-screen turns. Bluetooth runs in the desktop app.
+The flake targets Apple Silicon Macs and Linux desktops on x86-64 and ARM64. The first run downloads dependencies and compiles the trainer. On macOS, allow Bluetooth access when prompted. On Linux, run in a graphical session with the host's BlueZ service enabled. Use `nix run --refresh github:anicolao/cubing` to pick up a recent update.
 
 1. Open **Connect cube**, select **Scan for cubes** and turn the cube during the 15-second scan. Select the cube as soon as it appears. The native adapter targets Monster Go, GAN iCarry and GAN i3 with the GAN Gen 2 protocol. The Monster Go connected and sent live turns on macOS. Other models and Linux still need hardware verification. If the advertisement omits the device address, use the optional address field.
 2. Hold yellow up and green facing you. Keep this grip even on an i3. The trainer uses face turns and ignores gyro data. The mirrors show hidden stickers in reverse. In the starting view, the left mirror shows Left, the right mirror shows Back and the bottom mirror shows Down. Drag the cube to change the viewing angle.
@@ -21,6 +20,19 @@ For a packaged desktop build, run `npm run tauri build -- --bundles app` on macO
 Cubing looks for your saved cube on startup and retries once if the connection fails. If the cube was asleep, open **Connect cube**, choose **Reconnect** and turn a face during the scan. **Cancel connection** keeps the saved cube and its address. To switch cubes, choose **Scan for cubes**.
 
 Read the [beginner lessons](CFOP.md) or browse the [illustrated walkthrough](tests/baselines/darwin-arm64/learn/README.md). The [E2E guide](E2E_GUIDE.md) explains the shared testing library, screenshot review and hardware checks.
+
+## Develop with Nix
+
+From a fresh checkout, run the following commands.
+
+```sh
+nix develop
+npm run tauri dev
+```
+
+The shell provides Node, Rust, the Tauri CLI, native libraries, Chromium and the dependencies pinned by both lockfiles. It links packages from the Nix store into `node_modules`. If you have an existing npm installation in this checkout, move `node_modules` aside before entering the shell. Skip `npm ci` and browser installation in the shell.
+
+Use `nix run .` for the local release build or `nix build` to keep it under `result`. Run `nix flake check` to build and test the package. See the [testing guide](E2E_GUIDE.md) for browser and hardware tests. The browser preview (`npm run dev`) supports keyboard and on-screen turns. Bluetooth runs in the desktop app.
 
 ## Two ways to use the same cube
 
