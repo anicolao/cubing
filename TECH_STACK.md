@@ -15,6 +15,7 @@ The initial [GAN adapter](src-tauri/src/gan.rs) implements the Gen 2 move stream
 | Rust session engine | Own move ordering, cube state, timing, gestures, replay and stage detection. Run scramble generation and solution search away from the input path. |
 | [Tauri commands and channels](https://v2.tauri.app/develop/calling-frontend/) | Use commands for requests such as connecting a cube or loading a case. Stream ordered updates to Svelte over a channel so animation speed cannot affect recorded times. |
 | SQLite | Store attempts locally with their initial state, orientation, mode, moves, timestamps, timing source and completion status. Keep private device preferences separate from shareable records. |
+| Firebase (planned) | Use Google sign-in for optional cloud storage. Commit durable solver events to Cloud Firestore. Publish transient turn and connection summaries to Realtime Database. |
 
 ## Connecting a cube
 
@@ -45,7 +46,9 @@ Keep the physical state, the virtual position and the current input mode separat
 
 Represent Roux and CFOP stages as goals over cube state and allowed orientations. Replay the recorded turns to derive splits, including skips. Save the starting position of any stage as a drill. Keep full-solve records separate from virtual practice results.
 
-For later online features, the proposed service is Rust with Axum, PostgreSQL and WebSockets. Use authenticated requests for optional sync, discussion threads and moderation, and WebSockets for live practice rooms. Share a versioned copy of the initial position, orientation, selected move range and goal. A partner can open it in controller mode and attach their own recorded continuation as a reply. Exclude Bluetooth identifiers and unrelated history. Enforce the chosen audience on posts and embedded attempts.
+The [backend design](BACKEND.md) keeps signed-out practice entirely local. After Google sign-in, SQLite queues existing and new practice records for the solver’s private Firestore log. Replay and statistics use committed events and pending local changes. A separate Realtime Database stream carries short-lived activity. Local Bluetooth timing stays independent of network availability.
+
+For later discussion and shared practice, share a versioned copy of the initial position, orientation, selected move range and goal. A partner can open it in controller mode and attach their own recorded continuation as a reply. Exclude Bluetooth identifiers and unrelated history. Enforce the chosen audience on posts and embedded attempts.
 
 ## First hardware tests
 

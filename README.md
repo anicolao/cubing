@@ -44,6 +44,10 @@ Use `nix run .` for the local release build or `nix build` to keep it under `res
 
 For an untimed walkthrough, choose **Practice → Review lesson** or **Learn → Follow along**. Turn your cube to match the highlighted move. The trainer tracks your progress and shows how to undo a mistake. Turn the bottom face twice in the same direction (D2) or select **Reset to start** to repeat the case. Reviews stay out of solve history.
 
+## Optional cloud backup (planned)
+
+The current trainer keeps your practice data on this device. The [Firebase backend design](BACKEND.md) keeps signed-out use local. Signing in with Google will back up existing history and new solves to a private Firestore event log. Realtime Database will carry short-lived turn and connection updates. See the [Firebase tests](E2E_GUIDE.md#firebase-rules) to run the proposed access rules locally.
+
 ## Longer-term goals
 
 The [vision](VISION.md) and [technology stack](TECH_STACK.md) describe the broader project. Roux training, stage analysis, online collaboration and the discussion board are planned.

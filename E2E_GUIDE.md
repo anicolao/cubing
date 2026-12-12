@@ -39,6 +39,20 @@ The [review story](tests/baselines/darwin-arm64/review/README.md) follows Sune w
 
 For this small first suite we keep each environment’s reviewed PNGs alongside its manifest and generated walkthrough, following the Food layout. This keeps review usable without access to a separate release store. Use distinct baselines for macOS and Linux. An unrecorded environment needs a reviewed candidate before it can pass.
 
+## Firebase rules
+
+Run the [backend contract tests](tests/firebase/rules.test.mjs) independently from the desktop suite. This shell pins the Firebase CLI, Java, Node and emulator binaries. It needs no Google login. The tests use the demo project and loopback addresses even if the CLI has an active production account.
+
+```sh
+nix develop .#firebase -c firebase emulators:exec --non-interactive \
+  --only auth,firestore,database --project demo-cubing \
+  "node --test tests/firebase/rules.test.mjs"
+```
+
+The Auth emulator supplies mock Google identities and an anonymous identity for denial tests. The tests send ordinary client requests to both database emulators. They check UID isolation, paired head and event writes, immutable history, allowed preferences, removal events, frame order, expiration checks and cleanup. When updating Nix, match the JAR names and SHA-256 values in [nix/firebase.nix](nix/firebase.nix) to the pinned CLI’s `lib/emulator/downloadableEmulatorInfo.json`.
+
+When the [sync client](BACKEND.md) lands, add stories with two isolated profiles. Verify zero Firebase requests before sign-in, import an existing SQLite history twice and compare replays on a second device. Drop the reply after a successful write, restart offline and confirm a single committed attempt after reconnect. Switch accounts with unsent changes. Check that neither the next account nor a signed-out session can see or upload the first account’s records. Simulate delayed live updates and check they cannot change a saved time.
+
 ## Check real cubes
 
 Run `npm run tauri dev` on macOS and Linux. Repeat with a Monster Go, GAN iCarry and GAN i3. Record OS, cube, firmware and results. Keep a fixed grip on all three. This version ignores i3 gyro events.

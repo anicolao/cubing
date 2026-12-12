@@ -1,0 +1,201 @@
+// Requests are deliberately pinned to the demo emulators, even on a logged-in machine.
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import { test } from 'node:test'
+import { apply, reached } from '../../src/lib/cube.ts'
+import { courses } from '../../src/lib/lessons.ts'
+
+const project = 'demo-cubing'
+const db = 'projects/' + project + '/databases/(default)/documents'
+const firestore = 'http://127.0.0.1:18312/v1/' + db
+const id = () => randomUUID().replaceAll('-', '')
+
+async function identity(google = true) {
+  const method = google ? 'signInWithIdp' : 'signUp'
+  const body = { returnSecureToken: true }
+  if (google) {
+    body.requestUri = 'http://localhost'
+    body.postBody = new URLSearchParams({
+      providerId: 'google.com',
+      id_token: JSON.stringify({ sub: id(), email: id() + '@example.test', email_verified: true })
+    }).toString()
+  }
+  const res = await fetch(
+    'http://127.0.0.1:19312/identitytoolkit.googleapis.com/v1/accounts:' + method + '?key=demo',
+    {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify(body)
+    }
+  )
+  const user = await res.json()
+  if (!res.ok) throw Error(user.error?.message)
+  return { uid: user.localId, token: user.idToken }
+}
+
+function value(v) {
+  if (v === null) return { nullValue: null }
+  if (typeof v === 'string') return { stringValue: v }
+  if (typeof v === 'boolean') return { booleanValue: v }
+  if (typeof v === 'number') return { integerValue: String(v) }
+  if (Array.isArray(v)) return { arrayValue: { values: v.map(value) } }
+  return { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, value(x)])) } }
+}
+
+function append(uid, revision, eventId = id(), change = {}) {
+  const name = db + '/users/' + uid
+  const head = { version: 1, revision, lastEventId: eventId }
+  const event = {
+    version: 1,
+    revision,
+    occurredAtMs: null,
+    kind: 'AttemptRecorded',
+    body: {
+      mode: 'drill',
+      caseId: 'cross-1',
+      title: courses[0][0].title,
+      start: courses[0][0].start.join(''),
+      turns: [
+        { token: 'U', time: 100 },
+        { token: "F'", time: 180 },
+        { token: "F'", time: 360 }
+      ]
+    },
+    ...change
+  }
+  return [
+    { update: { name, ...value(head).mapValue } },
+    {
+      update: { name: name + '/events/' + eventId, ...value(event).mapValue },
+      updateTransforms: [{ fieldPath: 'committedAt', setToServerValue: 'REQUEST_TIME' }]
+    }
+  ]
+}
+
+const headers = (user) => (user ? { authorization: 'Bearer ' + user.token } : {})
+const commit = (user, writes) =>
+  fetch(firestore + ':commit', {
+    method: 'POST',
+    headers: { ...headers(user), 'content-type': 'application/json' },
+    body: JSON.stringify({ writes })
+  })
+const read = (user, path) => fetch(firestore + '/' + path, { headers: headers(user) })
+async function check(request, ...statuses) {
+  const res = await request
+  const body = await res.text()
+  assert.ok(statuses.includes(res.status), 'unexpected HTTP ' + res.status + ' ' + body.slice(0, 500))
+  return body
+}
+
+test('Firestore requires Google identity and a matching UID', async () => {
+  const owner = await identity(),
+    other = await identity(),
+    guest = await identity(false)
+  await check(commit(null, append(owner.uid, 1)), 403)
+  await check(commit(guest, append(guest.uid, 1)), 403)
+  await check(commit(other, append(owner.uid, 1)), 403)
+  await check(commit(owner, append(owner.uid, 1)), 200)
+  for (const user of [other, null, guest]) {
+    await check(read(user, 'users/' + owner.uid), 403)
+    await check(read(user, 'users/' + owner.uid + '/events'), 403)
+  }
+})
+
+test('Firestore appends exactly one immutable event per revision', async () => {
+  const a = await identity(),
+    eventId = id()
+  const [head, event] = append(a.uid, 1, eventId)
+  await check(commit(a, [head]), 403)
+  await check(commit(a, [event]), 403)
+  await check(commit(a, [head, event, append(a.uid, 1)[1]]), 403)
+  await check(commit(a, [head, event]), 200)
+  await check(commit(a, [head, event]), 403)
+  await check(commit(a, [{ delete: event.update.name }]), 403)
+  await check(commit(a, append(a.uid, 2, eventId)), 403)
+  await check(commit(a, append(a.uid, 3)), 403)
+  const malformed = append(a.uid, 2)
+  malformed[1].update.fields.version = value(9)
+  await check(commit(a, malformed), 403)
+  await check(commit(a, append(a.uid, 2)), 200)
+  const result = await check(read(a, 'users/' + a.uid + '/events'), 200)
+  assert.equal(JSON.parse(result).documents.length, 2)
+})
+
+test('A second writer can retry a stale revision and restore both solves by ID', async () => {
+  const a = await identity()
+  const ids = [id(), id()]
+  const first = append(a.uid, 1, ids[0])
+  const stale = append(a.uid, 1, ids[1])
+  await check(commit(a, first), 200)
+  await check(commit(a, stale), 403)
+  await check(commit(a, append(a.uid, 2, ids[1])), 200)
+
+  for (const [i, eventId] of ids.entries()) {
+    const event = JSON.parse(await check(read(a, 'users/' + a.uid + '/events/' + eventId), 200)).fields
+    assert.equal(Number(event.revision.integerValue), i + 1)
+    const body = event.body.mapValue.fields
+    const start = Array.from(body.start.stringValue, Number)
+    const turns = body.turns.arrayValue.values.map((turn) => turn.mapValue.fields)
+    const moves = turns.map((t) => t.token.stringValue)
+    assert.ok(reached(apply(moves, start), 'cross'))
+    assert.equal(Number(turns.at(-1).time.integerValue) - Number(turns[0].time.integerValue), 260)
+  }
+})
+
+test('Firestore rejects unknown settings and permits a logical removal without editing history', async () => {
+  const a = await identity(),
+    eventId = id()
+  await check(commit(a, append(a.uid, 1, eventId)), 200)
+  const preference = (key) =>
+    append(a.uid, 2, id(), { kind: 'PreferenceSet', body: { key, value: true } })
+  await check(commit(a, preference('bluetoothAddress')), 403)
+  await check(commit(a, preference('mirrors')), 200)
+  await check(
+    commit(a, append(a.uid, 3, id(), { kind: 'AttemptRemoved', body: { attemptId: eventId } })),
+    200
+  )
+  await check(read(a, 'users/' + a.uid + '/events/' + eventId), 200)
+})
+
+function live(user, uid, session, method = 'GET', frame) {
+  const url = new URL('http://127.0.0.1:19012/live/' + uid + '/' + session + '.json')
+  url.searchParams.set('ns', project + '-default-rtdb')
+  if (user) url.searchParams.set('auth', user.token)
+  return fetch(url, { method, body: JSON.stringify(frame) })
+}
+
+test('RTDB isolates live frames, rejects stale traffic and allows owner cleanup', async () => {
+  const a = await identity(),
+    other = await identity(),
+    guest = await identity(false),
+    session = id()
+  const frame = {
+    version: 1,
+    seq: 1,
+    baseRevision: 1,
+    sentAt: { '.sv': 'timestamp' },
+    kind: 'turn',
+    move: "R'"
+  }
+  const put = (changes) => live(a, a.uid, session, 'PUT', { ...frame, ...changes })
+  await check(live(guest, guest.uid, session, 'PUT', frame), 401, 403)
+  await check(put({}), 200)
+  for (const user of [other, guest, null]) {
+    await check(live(user, a.uid, session), 401, 403)
+    await check(live(user, a.uid, id(), 'PUT', frame), 401, 403)
+    await check(live(user, a.uid, session, 'DELETE'), 401, 403)
+  }
+  await check(put({}), 401, 403)
+  for (const changes of [
+    { move: 'Z' },
+    { address: 'private' },
+    { baseRevision: 0 },
+    { sentAt: 1 },
+    { kind: 'activity' }
+  ]) {
+    await check(put({ seq: 2, ...changes }), 401, 403)
+  }
+  await check(put({ seq: 2, kind: 'activity', move: undefined }), 200)
+  await check(live(a, a.uid, session, 'DELETE'), 200)
+  assert.equal(await check(live(a, a.uid, session), 200), 'null')
+})
