@@ -1,0 +1,56 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function owner(uid) {
+      return request.auth != null && request.auth.uid == uid
+        && request.auth.token.firebase.sign_in_provider == 'google.com';
+    }
+
+    function validId(id) {
+      return id is string && id.matches('^[0-9a-f]{32}$');
+    }
+
+    // An append changes the head and creates exactly the event it points at.
+    function validHead(uid, next, revision) {
+      let event = /databases/$(database)/documents/users/$(uid)/events/$(next.lastEventId);
+      return next.keys().hasOnly(['version', 'revision', 'lastEventId'])
+        && next.version == 1 && next.revision is int && next.revision == revision
+        && validId(next.lastEventId)
+        && !exists(event) && getAfter(event).data.revision == revision;
+    }
+
+    function validBody(kind, b) {
+      return b is map && (
+        (kind == 'AttemptRecorded'
+          && b.keys().hasOnly(['mode', 'caseId', 'title', 'start', 'turns'])
+          && b.mode in ['physical', 'drill']
+          && b.caseId is string && b.caseId.size() <= 80
+          && b.title is string && b.title.size() <= 160
+          && b.start is string && b.start.matches('^[0-5]{54}$')
+          && b.turns is list && b.turns.size() > 0 && b.turns.size() <= 10000)
+        || (kind == 'AttemptRemoved' && b.keys().hasOnly(['attemptId']) && validId(b.attemptId))
+        || (kind == 'PreferenceSet' && b.keys().hasOnly(['key', 'value'])
+          && b.key in ['mirrors', 'showHints'] && b.value is bool)
+      );
+    }
+
+    match /users/{uid} {
+      allow get: if owner(uid);
+      allow create: if owner(uid) && validHead(uid, request.resource.data, 1);
+      allow update: if owner(uid) && validHead(uid, request.resource.data, resource.data.revision + 1);
+
+      match /events/{id} {
+        function validEvent(e) {
+          let head = getAfter(/databases/$(database)/documents/users/$(uid)).data;
+          return head.lastEventId == id && head.revision == e.revision
+            && e.keys().hasOnly(['version', 'revision', 'kind', 'occurredAtMs', 'committedAt', 'body'])
+            && e.version == 1 && e.revision is int && e.committedAt == request.time
+            && (e.occurredAtMs == null || (e.occurredAtMs is int && e.occurredAtMs >= 0))
+            && validBody(e.kind, e.body);
+        }
+        allow read: if owner(uid);
+        allow create: if owner(uid) && validEvent(request.resource.data);
+      }
+    }
+  }
+}

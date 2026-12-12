@@ -1,0 +1,28 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "live": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider === 'google.com'",
+        "$session": {
+          ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider === 'google.com' && $session.matches(/^[0-9a-f]{32}$/)",
+          ".validate": "newData.hasChildren(['version','seq','baseRevision','sentAt','kind']) && (newData.child('kind').val() === 'turn') === newData.hasChild('move') && (!data.exists() || (newData.child('seq').val() > data.child('seq').val() && newData.child('baseRevision').val() >= data.child('baseRevision').val()))",
+          "version": { ".validate": "newData.val() === 1" },
+          "seq": { ".validate": "newData.isNumber() && newData.val() > 0 && newData.val() % 1 === 0" },
+          "baseRevision": {
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0"
+          },
+          "sentAt": {
+            ".validate": "newData.isNumber() && newData.val() >= now - 45000 && newData.val() <= now + 5000"
+          },
+          "kind": {
+            ".validate": "newData.isString() && newData.val().matches(/^(turn|activity|ready|disconnected|heartbeat)$/)"
+          },
+          "move": { ".validate": "newData.isString() && newData.val().matches(/^[URFDLB]'?$/)" },
+          "$other": { ".validate": false }
+        }
+      }
+    }
+  }
+}

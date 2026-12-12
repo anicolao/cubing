@@ -37,6 +37,9 @@
         };
       }) perSystem;
       checks = builtins.mapAttrs (_: project: { inherit (project) app; }) perSystem;
-      devShells = builtins.mapAttrs (_: project: { default = project.shell; }) perSystem;
+      devShells = builtins.mapAttrs (system: project: {
+        default = project.shell;
+        firebase = import ./nix/firebase.nix { pkgs = nixpkgs.legacyPackages.${system}; };
+      }) perSystem;
     };
 }

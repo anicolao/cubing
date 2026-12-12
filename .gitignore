@@ -10,3 +10,5 @@ playwright-report/
 .DS_Store
 /result
 /result-*
+.firebase/
+*-debug.log*
