@@ -12,7 +12,7 @@ async function cube(page: Page, state: number[], panels = 'LBD') {
   const actual = await views.evaluateAll((items) =>
     items.map((item) => ({
       face: item.getAttribute('data-face'),
-      colors: [...item.querySelectorAll('span')].map((tile) => getComputedStyle(tile).backgroundColor)
+      colors: [...item.querySelectorAll('.sticker')].map((tile) => getComputedStyle(tile).fill)
     }))
   )
   const rgb = (hex: string) =>

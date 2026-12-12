@@ -56,8 +56,8 @@
   let start = $derived(view === 'Replay' && replay ? replay.start : lesson.start)
   let position = $derived(view === 'Practice' ? session.state : apply(moves.slice(0, cursor), start))
   let motion = $state<{ from: number[]; token: string } | null>(null)
-  let yaw = $state(34),
-    pitch = $state(27)
+  let yaw = $state(45),
+    pitch = $state(30)
   let drag: { x: number; y: number } | null = null
   let popup = $state(''),
     modal: HTMLDialogElement
@@ -82,8 +82,8 @@
     running = false
   }
   function home() {
-    yaw = 34
-    pitch = 27
+    yaw = 45
+    pitch = 30
   }
   function open(name: string) {
     stop()

@@ -14,7 +14,7 @@ npm run tauri dev
 For a packaged desktop build, run `npm run tauri build -- --bundles app` on macOS or `npm run tauri build -- --bundles deb` on Linux. The browser preview (`npm run dev`) supports keyboard and on-screen turns. Bluetooth runs in the desktop app.
 
 1. Open **Connect cube**, select **Scan for cubes** and turn the cube during the 15-second scan. Select the cube as soon as it appears. The native adapter targets Monster Go, GAN iCarry and GAN i3 with the GAN Gen 2 protocol. The Monster Go connected and sent live turns on macOS. Other models and Linux still need hardware verification. If the advertisement omits the device address, use the optional address field.
-2. Hold yellow up and green facing you. Keep this grip even on an i3. The trainer uses face turns and ignores gyro data. The small grids show the hidden faces straight on. Left and Back have yellow above them. Down has green above it. Drag the cube to change which faces appear.
+2. Hold yellow up and green facing you. Keep this grip even on an i3. The trainer uses face turns and ignores gyro data. The mirrors show hidden stickers in reverse. In the starting view, the left mirror shows Left, the right mirror shows Back and the bottom mirror shows Down. Drag the cube to change the viewing angle.
 3. In **Learn**, use U and U′ to step forward and back, L to advance to the next case or R to begin virtual practice. Once the case starts, every turn changes the virtual puzzle. After completion, R retries and U advances.
 4. Without a connected cube, use the on-screen buttons or the U, R, F, D, L and B keys. Hold Shift to reverse a turn.
 

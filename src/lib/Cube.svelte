@@ -4,7 +4,6 @@
     colors,
     dot,
     camera,
-    hiddenFaces,
     faceNames,
     rotate,
     add,
@@ -12,11 +11,12 @@
     faces,
     type Vec
   } from './cube.ts'
+  import { mirrorLayout } from './mirrors.ts'
   import { onDestroy } from 'svelte'
   let {
     state: tiles,
-    yaw = 34,
-    pitch = 26,
+    yaw = 45,
+    pitch = 30,
     motion = null
   }: {
     state: number[]
@@ -42,11 +42,9 @@
   })
   onDestroy(() => cancelAnimationFrame(frame))
   const view = $derived(camera(yaw, pitch))
-  const hidden = $derived(hiddenFaces(view.eye))
+  const layout = $derived(mirrorLayout(view))
   const colorNames = ['yellow', 'orange', 'green', 'white', 'red', 'blue']
-  function project() {
-    const { right, eye, down } = view
-    const project2 = (v: Vec) => [dot(v, right), dot(v, down)]
+  const geometry = $derived.by(() => {
     const active = motion && progress < 1 ? motion : null
     const axis = active ? normals[faces.indexOf(active.token[0])] : normals[0]
     const angle =
@@ -55,20 +53,33 @@
       progress *
       progress *
       (3 - 2 * progress)
-    return stickers
-      .flatMap(({ pos, normal, right: r, down: d }, i) => {
-        const turn = (v: Vec) => (active && dot(pos, axis) === 1 ? rotate(v, axis, angle) : v)
-        const n = turn(normal)
-        if (dot(n, eye) < 0.0001) return []
-        const c = turn(add(pos, normal, 0.5))
+    return stickers.map(({ pos, normal, right, down }, i) => {
+      const turn = (v: Vec) => (active && dot(pos, axis) === 1 ? rotate(v, axis, angle) : v)
+      return {
+        center: turn(add(pos, normal, 0.5)),
+        normal: turn(normal),
+        right: turn(right),
+        down: turn(down),
+        color: colors[(active?.from ?? tiles)[i]]
+      }
+    })
+  })
+
+  // The main view and all mirrors use the same animated sticker geometry.
+  // Clip the reflected face to its frame as stickers enter or leave a layer.
+  function project({ right, down, eye }: ReturnType<typeof camera>, mirror = false) {
+    const project2 = (v: Vec) => [dot(v, right), dot(v, down)]
+    return geometry
+      .flatMap(({ center, normal, right: r, down: d, color }) => {
+        if (dot(normal, eye) < 0.0001) return []
         const transform =
-          'matrix(' + [...project2(turn(r)), ...project2(turn(d)), ...project2(c)].join(' ') + ')'
+          'matrix(' + [...project2(r), ...project2(d), ...project2(center)].join(' ') + ')'
         return [
           {
             transform,
-            z: dot(c, eye),
-            color: colors[(active?.from ?? tiles)[i]],
-            shade: (1 - n[1]) * 0.045 + Math.max(n[0], 0) * 0.06
+            z: dot(center, eye),
+            color,
+            shade: mirror ? 0 : (1 - normal[1]) * 0.045 + Math.max(normal[0], 0) * 0.06
           }
         ]
       })
@@ -76,21 +87,21 @@
   }
 </script>
 
-<div class="model">
-  <svg viewBox="-2.65 -2.65 5.3 5.3" aria-label="Virtual cube" role="img" data-state={tiles.join('')}>
-    {#each project() as tile}
-      <g transform={tile.transform}>
-        <rect
-          x="-.51"
-          y="-.51"
-          width="1.02"
-          height="1.02"
-          rx=".075"
-          stroke="#0a0e18"
-          stroke-width=".044"
-          fill="#0a0e18"
-        />
-        <rect x="-.455" y="-.455" width=".91" height=".91" rx=".12" fill={tile.color} />
+{#snippet surface(tileset: ReturnType<typeof project>, mirror: boolean)}
+  {#each tileset as tile}
+    <g transform={tile.transform}>
+      <rect
+        x="-.51"
+        y="-.51"
+        width="1.02"
+        height="1.02"
+        rx=".075"
+        stroke="#0a0e18"
+        stroke-width=".044"
+        fill="#0a0e18"
+      />
+      <rect class="sticker" x="-.455" y="-.455" width=".91" height=".91" rx=".12" fill={tile.color} />
+      {#if !mirror}
         <rect
           x="-.455"
           y="-.455"
@@ -100,112 +111,64 @@
           fill="#080e1d"
           opacity={tile.shade}
         />
-        <path
-          d="M-.42 .3 V-.3 Q-.42 -.42 -.3 -.42 H.31"
-          fill="none"
-          stroke="white"
-          stroke-opacity=".27"
-          stroke-width=".025"
-        />
-      </g>
-    {/each}
-  </svg>
-</div>
-<div class="faces" role="group" aria-label="Hidden faces" style:--count={hidden.length}>
-  {#each hidden as face (face)}
-    {@const squares = tiles.slice(face * 9, face * 9 + 9)}
-    <div class="face" data-face={faces[face]}>
-      <div
-        class="grid"
-        role="img"
-        aria-label={faceNames[face] +
-          ' face, top to bottom: ' +
-          squares.map((c) => colorNames[c]).join(', ')}
-      >
-        {#each squares as color}
-          <span style:background={colors[color]}></span>
-        {/each}
-      </div>
-      <div class="caption">{faceNames[face]}</div>
-    </div>
+      {/if}
+      <path
+        d="M-.42 .3 V-.3 Q-.42 -.42 -.3 -.42 H.31"
+        fill="none"
+        stroke="white"
+        stroke-opacity=".27"
+        stroke-width=".025"
+      />
+    </g>
   {/each}
-</div>
+{/snippet}
+
+<svg
+  viewBox={layout.viewBox}
+  aria-label="Virtual cube with mirrored faces"
+  role="group"
+  data-state={tiles.join('')}
+>
+  <defs>
+    <clipPath id="mirror-frame"><rect x="-1.5" y="-1.5" width="3" height="3" rx=".13" /></clipPath>
+  </defs>
+  {#each layout.mirrors as mirror (mirror.face)}
+    {@const face = mirror.face}
+    {@const { right, down, normal } = stickers[face * 9]}
+    <g
+      transform={'matrix(' + mirror.matrix.join(' ') + ')'}
+      data-face={faces[face]}
+      role="img"
+      aria-label={faceNames[face] +
+        ' mirror. Face colours, viewed directly: ' +
+        tiles
+          .slice(face * 9, face * 9 + 9)
+          .map((c) => colorNames[c])
+          .join(', ')}
+    >
+      <rect
+        x="-1.55"
+        y="-1.55"
+        width="3.1"
+        height="3.1"
+        rx=".18"
+        fill="#0a0e18"
+        stroke="#829bb4"
+        stroke-width=".032"
+      />
+      <g clip-path="url(#mirror-frame)" opacity=".9">
+        {@render surface(project({ right, down, eye: normal }, true), true)}
+      </g>
+    </g>
+  {/each}
+  {@render surface(project(view), false)}
+</svg>
 
 <style>
-  .model {
-    min-width: 0;
-    height: 100%;
-    flex: 1;
-  }
-  .faces {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    height: 100%;
-    gap: 10px;
-    width: clamp(160px, 30%, 310px);
-  }
-  .face {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    height: min(27%, calc((100% - 40px) / var(--count)));
-  }
-  .grid {
-    height: 100%;
-    display: grid;
-    aspect-ratio: 1;
-    grid-template-columns: repeat(3, 1fr);
-    grid-template-rows: repeat(3, 1fr);
-    background: #0a0e18;
-    border-radius: 10%;
-    padding: 3px;
-    gap: 2px;
-  }
-  .grid span {
-    border-radius: 15%;
-    box-shadow: inset 0 1px 0 #ffffff40;
-  }
-  .caption {
-    width: 40px;
-    font-weight: 550;
-    font-size: 12px;
-    color: #c1cadb;
-  }
-  @container (max-width: 460px) {
-    .model {
-      width: 100%;
-      min-height: 0;
-      height: auto;
-    }
-    .faces {
-      height: auto;
-      flex-direction: row;
-      width: 100%;
-      padding: 0;
-      gap: 9px;
-    }
-    .face {
-      width: min(70px, calc((100% - 36px) / var(--count)));
-      height: auto;
-      flex-direction: column;
-      gap: 4px;
-    }
-    .grid {
-      height: auto;
-      width: 100%;
-    }
-    .caption {
-      width: auto;
-      font-size: 11px;
-    }
-  }
-
   svg {
     width: 100%;
     height: 100%;
     display: block;
-    filter: drop-shadow(0 16px 16px #04071170);
+    filter: drop-shadow(0 8px 10px #04071155);
   }
 </style>
