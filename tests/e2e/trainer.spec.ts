@@ -246,6 +246,57 @@ test('Use a smart cube and replay a saved attempt', async ({ page }, info) => {
   s.finish()
 })
 
+test('Advance from OLL to PLL with the cube', async ({ page }, info) => {
+  const s = story(page, info, 'last-layer', 'Recognise the transition from OLL to PLL')
+  await simulateRadio(page)
+  const active = page.locator('.stages [aria-pressed="true"]')
+  const label = page.locator('article .eyebrow')
+  await s.step(
+    'oll',
+    'Finish H shape and see which stage comes next',
+    async () => {
+      await page.goto('/')
+      await click(page, 'Connect cube')
+      await click(page, 'Scan for cubes')
+      await click(page, 'GAN iCarry')
+      await click(page, 'Case library')
+      await click(page, 'H shape')
+      await emit(page, 'L') // physical R in the yellow-up grip starts practice
+      await cube(page, courses[2][9].start)
+      for (const [i, token] of "L D L' D L D' L' D L D D L'".split(' ').entries())
+        await emit(page, token, i * 100)
+    },
+    async () => {
+      await expect(active).toContainText('2-look OLL')
+      await expect(label).toHaveText('2-look OLL · Case 10 / 10')
+      await expect(page.locator('.actions .primary')).toHaveText('Start 2-look PLL')
+    }
+  )
+  await s.step(
+    'pll',
+    'Advance with U to the first PLL case with yellow already on top',
+    () => emit(page, 'D'),
+    async () => {
+      await title(page, 'Adjacent corners')
+      await expect(active).toContainText('2-look PLL')
+      await expect(label).toHaveText('2-look PLL · Case 01 / 06')
+      await cube(page, courses[3][0].start)
+    }
+  )
+  await s.step(
+    'line',
+    'Select OLL again to practise the horizontal line',
+    () => page.getByRole('button', { name: /2-look OLL/ }).click(),
+    async () => {
+      await title(page, 'Line')
+      await expect(active).toContainText('2-look OLL')
+      await expect(label).toHaveText('2-look OLL · Case 01 / 10')
+      await cube(page, courses[2][0].start)
+    }
+  )
+  s.finish()
+})
+
 test('Recover a saved cube after a timeout', async ({ page }, info) => {
   const s = story(page, info, 'reconnect', 'Reconnect a remembered Monster Go')
   await simulateRadio(page, true)

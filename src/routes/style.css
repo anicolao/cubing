@@ -213,7 +213,7 @@ progress::-webkit-progress-value {
   padding: 19px 20px;
 }
 .stages button:hover,
-.stages button.selected {
+.stages button[aria-pressed='true'] {
   border-color: var(--accent);
   background: color-mix(in srgb, var(--accent) 8%, #121a22);
 }

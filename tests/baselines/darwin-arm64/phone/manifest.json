@@ -6,8 +6,8 @@
       "id": "lesson",
       "caption": "Open the Sune lesson from the library",
       "image": {
-        "blobDigest": "sha256:4497033e329b539e5bdb24233ef31eb45cfe49487fe0adb445658002eb24d3f8",
-        "byteLength": 178265,
+        "blobDigest": "sha256:7b638c1014d73237a1912f614b4c6a1346487524d32c1e9efaf02daed0027e7a",
+        "byteLength": 178939,
         "width": 390,
         "height": 1465
       }
@@ -16,8 +16,8 @@
       "id": "practice",
       "caption": "Reveal the solution during a drill",
       "image": {
-        "blobDigest": "sha256:8b928ea30e81ae1b5239f0ff46ff3378259afae73520a7790327104cbb867e58",
-        "byteLength": 173225,
+        "blobDigest": "sha256:bc3cff5702623cb7eb68ec550f94d793c57b4ab169d3a8b09e1f4ffa5018c642",
+        "byteLength": 173891,
         "width": 390,
         "height": 1477
       }

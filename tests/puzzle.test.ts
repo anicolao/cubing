@@ -52,6 +52,53 @@ for (const c of courses.flat()) {
     assert.deepEqual(apply(inverse(c.moves), session.state), before)
   })
 }
+test('OLL starts with the advertised yellow edge and corner patterns', () => {
+  // Read U from the back row to the front. Ignore corners during the first look.
+  const yellow = (state: number[], positions: number[]) =>
+    positions.map((i) => (state[i] === 0 ? 'Y' : '.')).join('')
+  const edges = [1, 3, 5, 7] // back, left, right, front
+  const corners = [0, 2, 6, 8] // back left, back right, front left, front right
+  const oll = courses[2]
+  assert.ok(oll.every((c) => !reached(c.start, 'orient')))
+  assert.deepEqual(
+    oll.slice(0, 3).map((c) => [c.title, yellow(c.start, edges)]),
+    [
+      ['Line', '.YY.'],
+      ['L shape', 'YY..'],
+      ['Dot', '....']
+    ]
+  )
+  assert.deepEqual(
+    oll.slice(3).map((c) => [c.title, yellow(c.start, edges), yellow(c.start, corners)]),
+    [
+      ['Sune', 'YYYY', '..Y.'],
+      ['Anti-Sune', 'YYYY', '.Y..'],
+      ['Headlights', 'YYYY', 'YY..'],
+      ['Chameleon', 'YYYY', '.Y.Y'],
+      ['Bow tie', 'YYYY', 'Y..Y'],
+      ['Pi shape', 'YYYY', '....'],
+      ['H shape', 'YYYY', '....']
+    ]
+  )
+  // Pi and H differ only on the sides. Check the left and right headlights.
+  assert.equal(yellow(oll[8].start, [36, 38, 9, 11]), 'YY..')
+  assert.equal(yellow(oll[9].start, [36, 38, 9, 11]), 'YYYY')
+})
+
+test('PLL begins with an oriented top and the T and Y permutations', () => {
+  assert.ok(courses[3].every((c) => reached(c.start, 'orient')))
+  // Side rows in F, R, B, L order. T swaps opposite edges, Y swaps adjacent edges.
+  const sideRows = (s: number[]) =>
+    [2, 1, 5, 4].map((f) =>
+      s
+        .slice(f * 9, f * 9 + 3)
+        .map((x) => faces[x])
+        .join('')
+    )
+  assert.deepEqual(sideRows(courses[3][0].start), ['FFR', 'BLF', 'RBB', 'LRL'])
+  assert.deepEqual(sideRows(courses[3][1].start), ['FFB', 'LRR', 'BLF', 'RBL'])
+})
+
 test('accept a different solution without completing unrelated layers', () => {
   const c = courses[0][0]
   let s = newSession(c.start, c.goal)
