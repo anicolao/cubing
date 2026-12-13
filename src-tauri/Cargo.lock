@@ -600,6 +600,7 @@ dependencies = [
  "aes",
  "btleplug",
  "futures",
+ "libc",
  "rusqlite",
  "serde",
  "tauri",

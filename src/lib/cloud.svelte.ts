@@ -15,6 +15,7 @@ import {
   connectFirestoreEmulator,
   doc,
   getDocFromServer,
+  onSnapshot,
   serverTimestamp as stamp,
   setDoc,
   runTransaction as transact,
@@ -38,6 +39,7 @@ import {
 import { invoke } from '@tauri-apps/api/core'
 import config from '../../src-tauri/firebase-config.json'
 import { history, native, uid } from './native.ts'
+import { claws, robotKey, motorSelection } from './robotHealth.ts'
 import { Library } from './library.svelte.ts'
 import { backup } from './backup.ts'
 import type { Attempt } from './session.ts'
@@ -183,6 +185,39 @@ export class Cloud {
   }
   private report = (e: unknown) => {
     if (this.owner) this.error = description(e)
+  }
+  watchRobot(name: string, id: string, ready: (value: string) => void, fail: (reason: string) => void) {
+    if (!this.owner) {
+      try {
+        ready(motorSelection(localStorage.getItem('robot-health:' + id) ?? claws))
+      } catch (e) {
+        fail(description(e))
+      }
+      return
+    }
+    const owner = this.owner
+    return onSnapshot(
+      doc(this.db, 'users', owner, 'robots', robotKey(name)),
+      { includeMetadataChanges: true },
+      (snap) => {
+        // Never interpret an empty cache as permission to use every motor.
+        if (this.owner !== owner || snap.metadata.fromCache || snap.metadata.hasPendingWrites) return
+        try {
+          ready(snap.exists() ? motorSelection(snap.data().enabled) : claws)
+        } catch (e) {
+          fail(description(e))
+        }
+      },
+      (e) => fail(description(e))
+    )
+  }
+  async saveRobot(name: string, id: string, enabled: string) {
+    motorSelection(enabled)
+    if (!this.owner) {
+      localStorage.setItem('robot-health:' + id, enabled)
+      return
+    }
+    await setDoc(doc(this.db, 'users', this.owner, 'robots', robotKey(name)), { enabled, version: 1 })
   }
   async save(a: Attempt) {
     const sync = this.sync

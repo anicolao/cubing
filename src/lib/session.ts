@@ -41,3 +41,15 @@ export function nextTurn(session: ReturnType<typeof newSession>, token: string, 
     done: reached(state, session.goal)
   }
 }
+
+// Robot sessions contain completed solves only. Trim the fastest and
+// slowest from the last N and round just once, after averaging.
+export function rollingAverage(attempts: Attempt[], n: 5 | 12) {
+  if (attempts.length < n) return null
+  const times = attempts
+    .slice(-n)
+    .map((a) => a.turns.at(-1)!.time - a.turns[0].time)
+    .sort((a, b) => a - b)
+  const sum = times.slice(1, -1).reduce((a, b) => a + b, 0)
+  return (Math.round(sum / ((n - 2) * 10)) / 100).toFixed(2)
+}

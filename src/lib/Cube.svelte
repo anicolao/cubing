@@ -14,6 +14,7 @@
   import { mirrorLayout } from './mirrors.ts'
   import { visibleTiles } from './phase.ts'
   import { onDestroy } from 'svelte'
+  const clip = $props.id()
   let {
     state: tiles,
     focus,
@@ -145,7 +146,7 @@
   data-state={tiles.join('')}
 >
   <defs>
-    <clipPath id="mirror-frame"><rect x="-1.5" y="-1.5" width="3" height="3" rx=".13" /></clipPath>
+    <clipPath id={clip}><rect x="-1.5" y="-1.5" width="3" height="3" rx=".13" /></clipPath>
   </defs>
   {#each layout.mirrors as mirror (mirror.face)}
     {@const face = mirror.face}
@@ -171,7 +172,7 @@
         stroke="#829bb4"
         stroke-width=".032"
       />
-      <g clip-path="url(#mirror-frame)" opacity=".9">
+      <g clip-path={'url(#' + clip + ')'} opacity=".9">
         {@render surface(project({ right, down, eye: normal }, true), true)}
       </g>
     </g>

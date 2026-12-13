@@ -85,3 +85,144 @@ Run `npm run tauri dev` on macOS and Linux. Repeat with a Monster Go, GAN iCarry
 - For a physical solve start from solved, follow the scramble, solve and compare the saved sequence with the real turns. Check first and last turn times, including rapid final turns.
 
 Record untested combinations as pending. A generated walkthrough covers the browser view. Inspect the native webview separately.
+
+## Test alternating robot practice
+
+`tests/e2e/robot.spec.ts` simulates the Tauri command channel. The [visual story](tests/baselines/darwin-arm64/robot/README.md) checks device order, explicit first scramble, concurrent timer and robot progress, handoff and history. The narrow layout test covers wake, retry and stale events after disconnect. `tests/relay.test.ts` also finishes a solve before the next scramble is ready. Rust tests in `relay.rs` and `robot.rs` cover mount rotations, bad feedback, solved-state checks and motor packets. These tests send no Bluetooth commands.
+
+The 12-solve test navigates to History during preparation, opens analysis during a solve and verifies that live events still advance both cubes. Check the trimmed averages, recent times, direct replay links and absence of a disconnect until explicit exit. The Firebase suite checks the default profile, live sync between different adapter IDs, account isolation and rejection of invalid motors.
+
+The [health walkthrough](tests/baselines/darwin-arm64/robot-health/README.md) saves the working motor set, checks wake after rescan, finishes the seeded scramble by hand and corrects a wrong turn. It verifies that the next cube waits for the first timed turn and that only solve turns reach History. The phone test disables all motors. The planner tests compare labelled sticker permutations for all 32 motor profiles. Rust tests check every mount rotation for each profile with two perpendicular claws.
+
+For a hardware check, close other clients and start the desktop app with a GAN robot and two solved, aligned cubes. **Keep hands clear before wake, scramble, retry and the first turn of each solve.** The robot identifies the mounted cube through turn feedback. It cannot detect an empty gripper before the initial movement.
+
+1. Open **Practice → Physical → Robot session**, choose the robot, save the working claws in **Robot health**, select both cubes and seat A. Verify that connecting leaves the motors idle. If only one axis works, mount white up and green front.
+2. Request the first scramble. Check that all probes and motor turns use enabled claws. Compare A with the display in the yellow-up, green-front frame once motion stops. If any hand turns remain, follow them and verify the timer stays idle.
+3. At **Swap the cubes**, mount solved B. Check that the first solve turn of A starts one timer and one preparation of B. Finish A, complete any hand turns on B and swap again. Open **History** during the session, replay both solves and select **Return to session**. Confirm the connections and time list survive, then end the session. Check the full starting positions, timed turns and selected method.
+4. In a fresh session, try an unsolved A. Check that it blocks before motion. Restore it to solved, reseat it and retry explicitly. Check a disconnect while idle ends the session. On exit during preparation, allow the current packet to finish and verify no further packet starts.
+5. If a physically solved cube reports a different position, verify all six faces and the selected device. With the cube seated and hands clear, choose **calibrate and scramble**. The next swap back to that cube should accept the same solved position. Calibration is local to that cube and session. The automated tests simulate this mismatch, a turn that invalidates a pending confirmation and a later swap.
+
+Test stalls in simulation only. The native test withholds feedback on scramble turn three and checks that no fourth command is sent. The recovery tests in `src-tauri/src/relay/recovery.rs` distinguish an incomplete turn from a lost acknowledgement, exercise a stalled mount check and interrupt the undo itself. An unknown position must produce zero commands. Both **Undo to solved** and **Already solved** should offer calibration in this case. Changing the turn counter must invalidate that offer. A known partial scramble must still use undo. Browser tests check that the other solve completes, undo waits for confirmation, and either route restarts the same scramble.
+
+For **Fast** with L disabled, check that the mount is paced, each packet has one to four turns and no packet requests motor L. The face in the cube frame can still be L. Verify that a missing readback, stale position or skipped turn blocks the next packet. Test a skip at each offset and confirm that explicit undo follows the verified moves one at a time. The browser test also checks that both slots use the selected mode.
+
+The simulated bottom motor fault happens at mount check 3 of 4. Verify that `R R' D` is the complete command history. Two same-direction reports, a reversal and a different face must all stop before `D'`. The Rust tests cover batched and separate notifications. The phone test checks that the warning fits and no retry starts automatically.
+
+The recovery test also simulates a first scramble request of `B` with robot readback `B` and cube reports `B B` 163 ms apart. With the position confirmed, only an explicit undo can issue the two separate `B'` commands. A conflicting readback or position must leave the half turn outside the recorded route.
+
+If a stall occurs on hardware, capture the whole warning before taking any recovery action. [GAN V1](https://github.com/cubing/cubing.js/blob/main/src/cubing/bluetooth/docs/gan-robot.md) uses `0x6F` for one `D` and `0x7F` for `D2`. The optional FFF3 readback describes the last queued command. Compare it with the requested motor turn, the cube’s reports, their timing and the position check. Record the physical result separately. Only try in-place recovery with the mount unchanged, layers aligned, mechanism free and hands clear. Check that **Undo to solved** stops for confirmation before restarting. If the cube is already solved, check the direct restart. Disconnect power before manually clearing a jam.
+
+## Test a GAN robot separately
+
+The [robot example](src-tauri/examples/gan_robot.rs) runs in its own process. It has no app session, database or Firebase connection. The example accepts Monster Go, GAN i3 and iCarry names. It uses the exact selected names and does not read the trainer’s saved health settings. The robot packet format follows [cubing.js](https://github.com/cubing/cubing.js/blob/main/src/cubing/bluetooth/smart-robot/GanRobot.ts).
+
+In `nix develop`, run the offline checks and list nearby devices.
+
+```sh
+cargo test --locked --manifest-path src-tauri/Cargo.toml --example gan_robot
+cargo run --locked --manifest-path src-tauri/Cargo.toml --example gan_robot -- scan
+```
+
+Use the exact advertised names, including any bracketed suffix. The following commands check the robot queue, then request the cube’s current state while connected to both devices. Neither sends motor commands.
+
+```sh
+robot='GAN-0123'
+cube='GANi3XXX [GANi3abc]'
+cargo run --locked --manifest-path src-tauri/Cargo.toml --example gan_robot -- status "$robot"
+cargo run --locked --manifest-path src-tauri/Cargo.toml --example gan_robot -- check "$robot" "$cube"
+```
+
+**Both commands below move the robot.** Seat the cube in the robot, check that the faces are aligned and keep hands clear. If the cube is asleep, use `wake` to send one R and its inverse to the robot alone, then scan for the cube. Wake mode can check the robot queue only.
+
+```sh
+cargo run --locked --manifest-path src-tauri/Cargo.toml --example gan_robot -- wake "$robot"
+```
+
+With both devices awake, choose one motor in the robot’s frame (`R`, `F`, `D`, `L` or `B`).
+
+```sh
+cargo run --locked --manifest-path src-tauri/Cargo.toml --example gan_robot -- round-trip "$robot" "$cube" R
+```
+
+The test requests a quarter turn and its inverse in one command. It checks for two inverse turns in the cube’s own frame, an empty robot queue and a fresh matching cube position and counter. The reported face depends on how the cube was mounted. On failure, check the physical position before retrying. Disconnecting the test cannot cancel moves already sent to the robot.
+
+### Compare single-axis commands
+
+Use the standalone [bench program](src-tauri/examples/gan_robot/bench.rs) with the trainer disconnected from both test devices. **These trials move the robot.** Check alignment and keep everyone clear. Start with one cycle. Every command in a packet uses the same claw. The bench cannot stop the second part of a packet once sent. A mismatch ends the trial without sending another packet, including any planned inverse. Check the physical cube before further motion.
+
+```sh
+cargo run --locked --manifest-path src-tauri/Cargo.toml --example gan_robot -- trial "$robot" "$cube" B quiet 1
+```
+
+Choose one motor and one mode. The optional final argument bounds the run to one through four cycles. The examples below use B.
+
+| Mode | Commands in each cycle | First robot status read after writing |
+| --- | --- | --- |
+| `single` | `B`, then a separate `B'` | After the first cube report |
+| `quiet` | Same as single | After one second of quiet |
+| `paired` | `B B'` in one packet | After the first cube report |
+| `quiet-pair` | Same as paired | After one second of quiet |
+| `compound` | `B' B2`, then a separate `B B2` | After one second of quiet |
+| `cw` or `ccw` | One `B` or `B'` only, leaves the position changed | After one second of quiet |
+
+The last two one-way modes accept one cycle only. The compound mode tests the [cubing.js single-move workaround](https://github.com/cubing/cubing.js/blob/main/src/cubing/bluetooth/smart-robot/GanRobot.ts#L243-L261). Each packet must produce three same-face quarter turns with the first in the requested compensating direction and the last two in the same direction. This experimental encoding is confined to the bench.
+
+Each packet trace shows elapsed host times from before the pre-write busy check. Cube intervals come from the sensor, so the first interval can include time before the test. After feedback settles, compare the robot readback, the number of reported turns, the counter change and the freshly read cube position. `state_match` compares with the observed sequence. `home` compares with the position at trial start, which can be unsolved. The test separately checks the requested sequence. A matching position alone cannot pass a trial with a missing turn.
+
+### Test a scramble and its inverse
+
+Use the same standalone setup. **These commands move multiple claws.** The bench expects the robot motor names to match the cube's native GAN frame. Verify the mount using separate `quiet` trials on B and D. Stop if either reports a different face, there is visible strain, or any layer remains misaligned.
+
+```sh
+cargo run --locked --manifest-path src-tauri/Cargo.toml --example gan_robot -- route "$robot" "$cube" switch
+```
+
+Select one fixed route at a time. Each route in the table sends a single quarter turn, waits for a second of quiet, then checks the queue, face, direction, counter and position before the next write. The return trip uses the same checks and starts only after the forward sequence passes. A failed check stops the trial and leaves the cube in place.
+
+| Route | Forward sequence | Total quarter turns including return |
+| --- | --- | --- |
+| `switch` | Four turns alternating B and D | 8 |
+| `sides` | Eight turns using all four sides and the base | 16 |
+| `scramble` | Twenty turns alternating sides with the base | 40 |
+| `no-left` | Twenty turns using R, F, B and D | 40 |
+| `session` | Four mount checks followed by a different twenty-turn scramble | 44 |
+| `session-readback` | Same packets as `session`, plus a command readback after every turn | 44 |
+| `session-delay` | Same packets as `session`, plus 150 ms after each queue check | 44 |
+
+The first four routes also read the robot's last command after each turn. The `session` and `session-delay` routes skip that read during normal motion. Check that the mount sequence restores the initial position, the forward scramble changes it and the final inverse restores it. Keep hands clear until the program finishes and the motors have stopped.
+
+### Test a native left half turn
+
+The standalone `route "$robot" "$cube" l2` probe is for a freely moving, aligned mechanism with the cube’s L face on the left claw. **Do not run on a binding mechanism. Keep everyone clear throughout.** This sends exactly one native L2, with no automatic return or subsequent D turn.
+
+Require two same-direction L reports (`L L` or `L' L'`), an empty queue, readback `L2`, a counter increase of two and a matching fresh position. After the initial quiet interval and queue check, the probe monitors matching reports for another ten seconds for late motion before requesting the position. Any late turn fails the trial. A successful electronic result cannot establish physical alignment. Disconnecting Bluetooth cannot cancel a queued command. Switch off power before inspecting the mechanism.
+
+The separate `route "$robot" "$cube" l2-l` probe sends native L2 followed by L in one packet (`0xA9` followed by padding). **The bench cannot interrupt the packet between moves.** Use the same setup and checks, requiring readback `L2 L`, a counter increase of three and either `L L L` or `L' L' L`. The resulting position should be one L′ from the start. There is no automatic return. Record physical alignment and any strain separately.
+
+For a comparison with the green center (sensor F) at the left claw, use `route "$robot" "$cube" l2-l-green` under the same conditions. The motor packet and required readback stay `L2 L`. Require `F F F` or `F' F' F` from the cube and a net F′. Compare physical alignment with the original orientation.
+
+With orange at L, `route "$robot" "$cube" left-ccw` sends a single L′ (`0xBF`). Require one L′ report and a matching fresh position. The separate `left-ccw-3` route sends three counterclockwise quarter turns in one uninterrupted packet (`0xBB 0xBF` followed by padding). Apply the same precautions and checks. Require exactly `L' L' L'` in both the readback and the cube reports, a counter increase of three and a net L. A single L report fails the trial even though the resulting position is equivalent.
+
+To compare clockwise turns with orange at L, use the same setup and precautions. Run `route "$robot" "$cube" left-cw` for a single L (`0x9F`). Each invocation ends after one write and observation. Check physical alignment between individual trials. Stop on strain or offset and record any realignment between trials. For the separate one-packet comparison, start aligned and use `route "$robot" "$cube" left-cw-3` (`0x99 0x9F` followed by padding). This queues all three turns without an opportunity to intervene. Require three L reports, readback `L L L`, a counter increase of three and a net L′. Neither probe sends a return move.
+
+The isolated `base-cw` route sends one D (`0x6F`) with the same queue, readback, counter, position and ten-second observation checks. Use only with an aligned cube and a free base. It never queues a follow-up L′ or a corrective move. Check the physical result before a separate trial.
+
+The bench-only `left-seven-base` route sends seven L turns followed by D and D′ in a single packet. **There is no opportunity to stop before D.** Use only on a free, aligned mechanism with L and D matching the cube frame and the base known to turn freely after seven L turns. Require exact readback and all nine reports in order, a counter increase of nine, an empty queue and a fresh position one L′ from the start. A lost notification history or a turn count mismatch fails the test. There is no automatic return or retry.
+
+The supervised `repeat-seven` experiment tests a different hypothesis with the same nine-command packet. Each trial requires six L reports followed by D and D′, a counter increase of eight, ten seconds without late turns and an electronic position alternating between L2 and the start. The robot must still read back all nine commands and clear its queue. A matching position alone cannot prove the D pair ran. The bench stops at the first failure. It accepts 1–50 trials, pausing after three and each ten before proceeding. At each pause confirm physical alignment and free movement, then recheck the position and counter. Do not run on a mechanism that binds or use an offset layer as a starting position.
+
+Run `npm test` for the offline [reachability checks](tests/robot-reachability.test.ts). These exercise the trainer’s sticker permutations without connecting to hardware.
+
+### Test full-speed packets
+
+The standalone `burst` route uses the same mount and sequence as `switch`. **The robot executes four turns per packet without pauses. The bench cannot interrupt a packet.** Keep everyone clear through both packets and the verification pause. Only run on a free, aligned mechanism with B and D confirmed in the native cube frame.
+
+```sh
+cargo run --locked --manifest-path src-tauri/Cargo.toml --example gan_robot -- route "$robot" "$cube" burst
+```
+
+Expect `B D B' D'`, then a second of quiet and verification of the complete sequence, four counter increments, robot queue, readback and fresh position. Only then should the bench send `D B D' B'`. Check that the second packet restores the initial position. For each packet, sum the last three cube intervals to compare the first-to-fourth turn time with `switch`. The first interval includes time outside the packet.
+
+The same command accepts `burst-sides`, `burst-scramble` and `burst-no-left` for the corresponding paced sequences. Verify each group before sending the next one. Expect four packets total for `burst-sides` and ten for either complete scramble and return. Use only `burst-no-left` for full scrambles on a robot with an unreliable left claw. Stop on any mismatch and check the physical position before further motion.
+
+Record hardware observations and recommendations in [ROBOT_EXPERIMENTS.md](ROBOT_EXPERIMENTS.md).

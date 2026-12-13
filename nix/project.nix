@@ -37,6 +37,7 @@ let
         ../tests/puzzle.test.ts
         ../tests/optimizer.test.ts
         ../tests/roux.ts
+        ../tests/relay.test.ts
       ];
     };
     nativeBuildInputs = [
