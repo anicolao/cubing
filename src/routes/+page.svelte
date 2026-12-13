@@ -49,8 +49,9 @@
   import Rooms from '../lib/Rooms.svelte'
   import SharedBoard from '../lib/SharedBoard.svelte'
   import Methods from '../lib/Methods.svelte'
+  import Comparison from '../lib/Comparison.svelte'
   import Splits from '../lib/Splits.svelte'
-  import { cfop, type Method } from '../lib/method.ts'
+  import { cfop, type Method, type Search } from '../lib/method.ts'
   import './style.css'
   type View = 'Learn' | 'Review' | 'Practice' | 'History' | 'Replay'
   const pages = [
@@ -123,6 +124,19 @@
     yaw = 45
     pitch = 30
   }
+  let crossChoice = $state('auto')
+  let search = $state.raw<Search | null>(null)
+  function compareSplit(request: Search) {
+    let remaining = 10000
+    for (const record of records) {
+      if (!remaining) break
+      const sample = record.turns.slice(-remaining)
+      request.history.push(sample)
+      remaining -= sample.length
+    }
+    search = $state.snapshot(request)
+    open('compare')
+  }
   function open(name: string) {
     stop()
     popup = name
@@ -130,6 +144,7 @@
   }
   function close() {
     if (popup === 'pair') cancelScan()
+    search = null
     modal.close()
     popup = ''
   }
@@ -145,6 +160,7 @@
     clock = 0
     activeMethod = null
     recorded = null
+    crossChoice = 'auto'
     began = 0
     interrupted = false
     home()
@@ -248,6 +264,7 @@
     }
   }
   function key(e: KeyboardEvent) {
+    if (e.target instanceof HTMLSelectElement) return
     if (popup || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
     const face = e.key.toUpperCase()
     if ((practice || reviewing || cloud.onBoard) && faces.includes(face))
@@ -257,12 +274,13 @@
     if (guided && e.key === 'ArrowLeft') step(cursor - 1)
     if (e.key === 'Escape') expanded = false
   }
-  function showReplay(a: Attempt) {
+  function showReplay(a: Attempt, choice = 'auto') {
     replayMethod = a.method ?? cfop
     replay = a
     stage = a.stage
     index = a.lesson
     go('Replay')
+    crossChoice = choice
   }
   let scanning = $state(false)
   let scanId = 0
@@ -690,6 +708,9 @@
               a stage to see where it ended.
             </p>
             <Splits
+              bind:choice={crossChoice}
+              compare={compareSplit}
+              physical={replay.physical}
               method={replayMethod}
               start={replay.start}
               turns={replay.turns}
@@ -754,8 +775,15 @@
               </small>
             </div>
             {#if recorded?.method}
-              <Splits method={recorded.method} start={recorded.start} turns={recorded.turns} />
-              <button class="link" onclick={() => recorded && showReplay(recorded)}>
+              <Splits
+                bind:choice={crossChoice}
+                compare={compareSplit}
+                physical={recorded.physical}
+                method={recorded.method}
+                start={recorded.start}
+                turns={recorded.turns}
+              />
+              <button class="link" onclick={() => recorded && showReplay(recorded, crossChoice)}>
                 Review splits <ChevronRight size={15} />
               </button>
             {/if}
@@ -862,22 +890,31 @@
   {/if}
 </main>
 
-<dialog class:library={popup === 'methods'} bind:this={modal} oncancel={close}>
+<dialog
+  class:comparison={popup === 'compare'}
+  class:library={popup === 'methods'}
+  bind:this={modal}
+  oncancel={close}
+>
   <div class="casebar">
     <h2>
-      {popup === 'methods'
-        ? 'Solve methods'
-        : popup === 'rooms'
-          ? 'Account & rooms'
-          : popup === 'cases'
-            ? 'Case library'
-            : popup === 'pair'
-              ? 'Connect cube'
-              : 'Move notation'}
+      {popup === 'compare'
+        ? search?.goal.name + ' · Move comparison'
+        : popup === 'methods'
+          ? 'Solve methods'
+          : popup === 'rooms'
+            ? 'Account & rooms'
+            : popup === 'cases'
+              ? 'Case library'
+              : popup === 'pair'
+                ? 'Connect cube'
+                : 'Move notation'}
     </h2>
     <button title="Close" onclick={close}><X /></button>
   </div>
-  {#if popup === 'methods'}
+  {#if popup === 'compare' && search}
+    <Comparison request={search} />
+  {:else if popup === 'methods'}
     <Methods library={cloud.methods} current={chosen} use={useMethod} replay={view === 'Replay'} />
   {:else if popup === 'rooms'}
     <Rooms

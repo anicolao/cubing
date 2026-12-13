@@ -40,6 +40,18 @@ The [method editor](src/lib/Methods.svelte) follows the stage target approach of
 
 The [analyser](src/lib/method.ts) checks the initial cube and each successive position, consuming every consecutive target satisfied at a boundary. It records the first match even if a later move temporarily breaks the stage. A physical scramble and any corrections precede the recorded sequence. Jumping to a split uses the same turn indices as replay. Reanalysis uses a temporary selection and leaves the event unchanged.
 
+### Split comparisons
+
+Like [BlueRoux’s optimizer](https://github.com/anicolao/blueroux/blob/main/src/lib/optimizer/optimizer.ts), the trainer associates legal moves with the transition into each target. The optional `allowed` field contains 18 bits in URFDLB order, with clockwise, counterclockwise and half turns for each face. At least one bit must be set. A missing field means all moves are allowed. Existing snapshots retain their original shape. The same validation applies to drafts, published definitions and recorded snapshots.
+
+For physical methods opening with the standard cross, analysis checks all six orientations and takes the earliest match, preferring white on ties. The solver can override this choice for review. Target masks and the face for an allowed top adjustment rotate together. Move names stay in the recorded grip.
+
+The [local worker](src/lib/optimizer.worker.ts) runs [bidirectional BFS](src/lib/optimizer.ts) from the actual split boundary and from the target, including all accepted top adjustments. Only target pieces matter. One labelled sticker tracks each fully identified edge or corner. A cross therefore needs four locations. Single-colour requirements use unordered groups of interchangeable stickers. For a partial group, every required location must occur in the corresponding forward group.
+
+Each step expands the smaller frontier by one full layer, using inverse permutations on the target side even for one-way move sets. With all shorter lengths excluded, the first intersection proves the minimum face-turn count. Each side stores up to 750,000 projected states. For matching group sizes an extra layer can use a compact move index. Hash collisions only add candidates for exact verification. A separate budget limits comparisons for broad partial masks. Exhausting a frontier proves impossibility. Hitting a resource limit reports only the fully checked depth. Closing the comparison terminates the worker.
+
+The [pace model](src/lib/pace.ts) uses up to 10,000 recent turns from the active profile. It takes positive intervals within attempts and smooths turn and turn-pair medians toward the personal median. It scales the actual split time by the predicted duration ratio. A double counts as two clockwise gestures for prediction. Timing starts at the first recorded turn, and later stages include the incoming interval. The model ranks tied shortest candidates encountered during search. Merged states keep one parent, so the guarantee applies to length only. Search results and timing profiles stay on device.
+
 ## Discovery and control
 
 Signing in does not announce availability. Opening a room creates a random 128-bit ID and publishes one of two ways to find it.

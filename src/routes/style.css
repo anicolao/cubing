@@ -828,3 +828,7 @@ article p {
     padding: 15px;
   }
 }
+dialog.comparison {
+  width: min(610px, 94vw);
+  max-height: 92dvh;
+}

@@ -16,6 +16,10 @@
 
 ![boundary](004-boundary.png)
 
-## 5. Compare the same moves with Roux without changing history
+## 5. Compare the shortest legal cross with the recorded moves
 
-![compare](005-compare.png)
+![shortest](005-shortest.png)
+
+## 6. Compare the same moves with Roux without changing history
+
+![compare](006-compare.png)

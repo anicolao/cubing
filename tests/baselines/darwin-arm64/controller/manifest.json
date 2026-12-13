@@ -26,8 +26,8 @@
       "id": "completed",
       "caption": "Complete the cross in three turns and 1.25 seconds",
       "image": {
-        "blobDigest": "sha256:ccd32004928d363493f61535ebffe7369819a02317bc35fcd438f3307ecc1164",
-        "byteLength": 264066,
+        "blobDigest": "sha256:baec554ab2486462265507c42ccd53b3d3f7658ad2d716d52b559bc974b0df46",
+        "byteLength": 264918,
         "width": 1240,
         "height": 929
       }
@@ -66,8 +66,8 @@
       "id": "replay",
       "caption": "Replay the recorded turns through the final position",
       "image": {
-        "blobDigest": "sha256:35e0fdee34669d9cba30ce5ce5096a420abb3aca3753a93bcc903870398dde32",
-        "byteLength": 240419,
+        "blobDigest": "sha256:4dc571258d8b9a4ebdb92b5b38f52f19aa2e32f5374dc94eb6035ac17d8cee5c",
+        "byteLength": 241404,
         "width": 1240,
         "height": 920
       }

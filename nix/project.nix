@@ -35,6 +35,7 @@ let
         ../vite.config.ts
         ../tsconfig.json
         ../tests/puzzle.test.ts
+        ../tests/optimizer.test.ts
       ];
     };
     nativeBuildInputs = [

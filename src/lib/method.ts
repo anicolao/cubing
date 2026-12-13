@@ -1,7 +1,22 @@
-import { move, solved, stickers, type Vec } from './cube.ts'
+import {
+  apply,
+  move,
+  solved,
+  stickers,
+  faces,
+  normals,
+  cross as vectorCross,
+  dot,
+  type Vec
+} from './cube.ts'
 import type { Turn } from './session.ts'
 
-export type Stage = { name: string; mask: string; auf: boolean }
+export const moveNames = [...faces].flatMap((f) => [f, f + "'", f + '2'])
+export const allMoves = '1'.repeat(moveNames.length)
+export type Stage = { name: string; mask: string; auf: boolean; allowed?: string }
+export const allowedMoves = (s: Stage) => moveNames.filter((_, i) => (s.allowed ?? allMoves)[i] === '1')
+export const validAllowed = (bits: unknown) =>
+  typeof bits === 'string' && /^[01]{18}$/.test(bits) && bits.includes('1')
 export type Method = { id: string; name: string; stages: Stage[] }
 export const maxStages = 10
 
@@ -70,6 +85,8 @@ export function methodError(m: Method): string {
   for (const [i, s] of m.stages.entries()) {
     if (!s || typeof s.name !== 'string' || !s.name.trim() || s.name.length > 32)
       return 'Name stage ' + (i + 1) + '.'
+    if (s.allowed !== undefined && !validAllowed(s.allowed))
+      return 'Choose at least one allowed move for stage ' + (i + 1) + '.'
     const key = s.name.trim().toLowerCase()
     if (names.has(key)) return 'Give each stage a different name.'
     names.add(key)
@@ -90,13 +107,20 @@ export function methodError(m: Method): string {
 export function readMethod(m: Method): Method {
   if (methodError(m) || typeof m.id !== 'string' || !/^(cfop|roux|(?:draft-)?[0-9a-f]{32})$/.test(m.id))
     throw Error('Invalid method')
-  return { id: m.id, name: m.name, stages: m.stages.map((s) => stage(s.name, s.mask, s.auf)) }
+  return {
+    id: m.id,
+    name: m.name,
+    stages: m.stages.map((s) => ({
+      ...stage(s.name, s.mask, s.auf),
+      ...(s.allowed !== undefined ? { allowed: s.allowed } : {})
+    }))
+  }
 }
 
-export function matches(state: number[], goal: Stage) {
+export function matches(state: number[], goal: Stage, up = 'U') {
   for (let i = 0; i < (goal.auf ? 4 : 1); i++) {
     if (state.every((c, j) => goal.mask[j] === '0' || c === solved[j])) return true
-    if (i < 3 && goal.auf) state = move(state, 'U')
+    if (i < 3 && goal.auf) state = move(state, up)
   }
   return false
 }
@@ -108,16 +132,16 @@ export type Split = {
   ms: number
   status: 'complete' | 'skip' | 'start' | 'partial' | 'pending'
 }
-export function analyse(method: Method, start: number[], turns: Turn[]): Split[] {
+export function analyse(method: Method, start: number[], turns: Turn[], up = 'U'): Split[] {
   const result: Split[] = []
   let state = start
   let end = 0
   for (const goal of method.stages) {
     const begin = end
-    while (end < turns.length && !matches(state, goal)) state = move(state, turns[end++].token)
+    while (end < turns.length && !matches(state, goal, up)) state = move(state, turns[end++].token)
     const count = end - begin
     const ms = count ? turns[end - 1].time - turns[Math.max(0, begin - 1)].time : 0
-    const status = matches(state, goal)
+    const status = matches(state, goal, up)
       ? count
         ? 'complete'
         : end
@@ -130,4 +154,70 @@ export function analyse(method: Method, start: number[], turns: Turn[]): Split[]
     if (status === 'pending' || status === 'partial') break
   }
   return result
+}
+
+// Rotate the targets as one rigid frame. Keep move notation and allowed
+// twists in the recorded grip, including when the first cross is on B.
+export const faceColours = ['Yellow', 'Orange', 'Green', 'White', 'Red', 'Blue']
+export const startsWithCross = (m: Method) => m.stages[0]?.mask === cross
+export function frame(method: Method, down: string) {
+  if (down === 'D') return { method, up: 'U' }
+  const up = faces[(faces.indexOf(down) + 3) % 6]
+  const y = normals[faces.indexOf(up)]
+  const z = normals[up === 'F' ? 3 : up === 'B' ? 0 : 2]
+  const x = vectorCross(y, z)
+  const original = (v: Vec) => [dot(v, x), dot(v, y), dot(v, z)].join()
+  const from = stickers.map((t) =>
+    stickers.findIndex((s) => s.pos.join() === original(t.pos) && s.normal.join() === original(t.normal))
+  )
+  const stages = method.stages.map((s) => ({ ...s, mask: from.map((i) => s.mask[i]).join('') }))
+  return { method: { ...method, stages }, up }
+}
+export function analyseInFrame(method: Method, start: number[], turns: Turn[], choice: string) {
+  const options = startsWithCross(method) ? (choice === 'auto' ? 'DURFLB' : choice) : 'D'
+  let best: ReturnType<typeof evaluate> | undefined
+  function evaluate(down: string) {
+    const oriented = frame(method, down)
+    const rows = analyse(oriented.method, start, turns, oriented.up)
+    const first = rows[0]
+    const at = first.status === 'partial' || first.status === 'pending' ? Infinity : first.end
+    return { ...oriented, down, rows, at }
+  }
+  for (const down of options) {
+    const result = evaluate(down)
+    if (!best || result.at < best.at) best = result
+  }
+  return best!
+}
+
+export type Search = {
+  start: number[]
+  actual: Turn[]
+  previous?: Turn
+  goal: Stage
+  up: string
+  history: Turn[][]
+  ms: number
+}
+export function splitSearch(
+  start: number[],
+  turns: Turn[],
+  row: Split,
+  goal: Stage,
+  up: string,
+  history: Turn[][] = []
+): Search {
+  const begin = row.end - row.count
+  return {
+    start: apply(
+      turns.slice(0, begin).map((t) => t.token),
+      start
+    ),
+    actual: turns.slice(begin, row.end),
+    previous: turns[begin - 1],
+    goal,
+    up,
+    history,
+    ms: row.ms
+  }
 }

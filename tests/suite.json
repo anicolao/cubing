@@ -1,5 +1,5 @@
 {
-  "method": ["library", "edit", "result", "boundary", "compare"],
+  "method": ["library", "edit", "result", "boundary", "shortest", "compare"],
   "learn": ["cross", "insert", "rotate", "pair", "oll", "pll"],
   "review": ["start", "correct", "half", "complete", "restart"],
   "last-layer": ["oll", "pll", "line"],
