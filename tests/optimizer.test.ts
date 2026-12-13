@@ -7,6 +7,7 @@ import {
   moveNames,
   analyseInFrame,
   frame,
+  frameChoices,
   readMethod,
   matches,
   allowedMoves,
@@ -15,6 +16,7 @@ import {
 } from '../src/lib/method.ts'
 import { compare } from '../src/lib/optimizer.ts'
 import { pace } from '../src/lib/pace.ts'
+import { blueBlock } from './roux.ts'
 import { courses } from '../src/lib/lessons.ts'
 
 const timed = (s: string) => s.split(' ').map((token, i) => ({ token, time: i * 100 }))
@@ -152,4 +154,50 @@ test('Streamed BFS checks the full meeting even with a tiny move index', () => {
     assert.equal(streamed.depth, exact.depth)
     assert.ok(matches(apply(streamed.alternative!, start), req.goal))
   }
+})
+
+test('The first Roux block sets the frame for both blocks, CMLL with AUF and LSE in all 24 grips', () => {
+  // Generate whole-cube rotations independently of the analyser.
+  const grips = new Set([faces])
+  for (const grip of grips) {
+    for (const rotation of ['BRUFLD', 'UBRDFL']) {
+      grips.add([...grip].map((f) => rotation[faces.indexOf(f)]).join(''))
+    }
+  }
+  assert.equal(grips.size, 24)
+  assert.equal(new Set(frameChoices(roux)).size, 24)
+  for (const grip of grips) {
+    const map = (f: string) => grip[faces.indexOf(f)]
+    const { start, turns } = blueBlock(map)
+    const a = analyseInFrame(roux, start, turns, 'auto')
+    assert.equal(a.code, map('B') + map('D'))
+    assert.equal(a.up, map('U'))
+    assert.deepEqual(
+      a.rows.map((r) => r.end),
+      [4, 7, 16, 29]
+    )
+    assert.deepEqual(
+      a.rows.map((r) => r.ms),
+      [600, 600, 1800, 2600]
+    )
+    assert.equal(a.method.stages[3].mask, roux.stages[3].mask)
+  }
+})
+
+test('Roux comparison uses the detected block and preserves custom allowed moves and manual overrides', () => {
+  const { start, turns } = blueBlock()
+  const custom = readMethod(roux)
+  custom.stages[0] = restrict('B L F D', { ...custom.stages[0], name: 'My block' })
+  const a = analyseInFrame(custom, start, turns, 'auto')
+  const goal = a.method.stages[0]
+  assert.equal(a.code, 'BD')
+  assert.equal(a.rows[0].name, 'My block')
+  assert.equal(goal.allowed, custom.stages[0].allowed)
+  assert.equal(analyseInFrame(custom, start, turns, 'LD').rows[0].end, 27)
+  assert.equal(analyseInFrame(custom, start, turns, 'BD').rows[0].end, 4)
+  const r = compare(splitSearch(start, turns, a.rows[0], goal, a.up, [turns]))
+  assert.equal(r.status, 'shortest')
+  assert.ok(r.alternative!.every((t) => allowedMoves(goal).includes(t)))
+  assert.ok(matches(apply(r.alternative!, start), goal))
+  assert.ok(!matches(apply(r.original, start), roux.stages[0]))
 })

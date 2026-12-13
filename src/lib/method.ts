@@ -27,6 +27,7 @@ function mask(matches: (pos: Vec, face: number) => boolean) {
 }
 const cross = mask(([x, y, z]) => y === -1 && x * z === 0)
 const f2l = mask(([, y]) => y < 1)
+const firstBlock = mask(([x, y]) => x === -1 && y < 1)
 const blocks = mask(([x, y]) => x !== 0 && y < 1)
 export const full = mask(() => true)
 export const blank = mask(() => false)
@@ -48,10 +49,7 @@ export const roux: Method = {
   id: 'roux',
   name: 'Roux',
   stages: [
-    stage(
-      'First block',
-      mask(([x, y]) => x === -1 && y < 1)
-    ),
+    stage('First block', firstBlock),
     stage('Second block', blocks),
     stage(
       'CMLL',
@@ -160,34 +158,68 @@ export function analyse(method: Method, start: number[], turns: Turn[], up = 'U'
 // twists in the recorded grip, including when the first cross is on B.
 export const faceColours = ['Yellow', 'Orange', 'Green', 'White', 'Red', 'Blue']
 export const startsWithCross = (m: Method) => m.stages[0]?.mask === cross
-export function frame(method: Method, down: string) {
-  if (down === 'D') return { method, up: 'U' }
-  const up = faces[(faces.indexOf(down) + 3) % 6]
-  const y = normals[faces.indexOf(up)]
-  const z = normals[up === 'F' ? 3 : up === 'B' ? 0 : 2]
-  const x = vectorCross(y, z)
-  const original = (v: Vec) => [dot(v, x), dot(v, y), dot(v, z)].join()
-  const from = stickers.map((t) =>
-    stickers.findIndex((s) => s.pos.join() === original(t.pos) && s.normal.join() === original(t.normal))
-  )
+export const startsWithBlock = (m: Method) => m.stages[0]?.mask === firstBlock
+const opposite = (face: string) => faces[(faces.indexOf(face) + 3) % 6]
+const downs = [...'DURFLB']
+// The colour of the solid 2×3 face and its adjacent bottom centre
+// determine a Roux frame. Prefer the original red/white grip on ties.
+const blocksByFrame = [...'LRFBUD'].flatMap((left) =>
+  downs.filter((down) => down !== left && down !== opposite(left)).map((down) => left + down)
+)
+export function frameChoices(method: Method) {
+  if (startsWithBlock(method)) return blocksByFrame
+  return startsWithCross(method) ? downs : []
+}
+
+const permutations = new Map<string, number[]>()
+export function frame(method: Method, down: string, left?: string) {
+  const up = opposite(down)
+  if (down === 'D' && (!left || left === 'L')) return { method, up }
+  const code = (left ?? '') + down
+  let from = permutations.get(code)
+  if (!from) {
+    const y = normals[faces.indexOf(up)]
+    const z = left
+      ? vectorCross(normals[faces.indexOf(opposite(left))], y)
+      : normals[up === 'F' ? 3 : up === 'B' ? 0 : 2]
+    const x = vectorCross(y, z)
+    const original = (v: Vec) => [dot(v, x), dot(v, y), dot(v, z)].join()
+    from = stickers.map((t) =>
+      stickers.findIndex(
+        (s) => s.pos.join() === original(t.pos) && s.normal.join() === original(t.normal)
+      )
+    )
+    permutations.set(code, from)
+  }
   const stages = method.stages.map((s) => ({ ...s, mask: from.map((i) => s.mask[i]).join('') }))
   return { method: { ...method, stages }, up }
 }
+
 export function analyseInFrame(method: Method, start: number[], turns: Turn[], choice: string) {
-  const options = startsWithCross(method) ? (choice === 'auto' ? 'DURFLB' : choice) : 'D'
-  let best: ReturnType<typeof evaluate> | undefined
-  function evaluate(down: string) {
-    const oriented = frame(method, down)
-    const rows = analyse(oriented.method, start, turns, oriented.up)
-    const first = rows[0]
-    const at = first.status === 'partial' || first.status === 'pending' ? Infinity : first.end
-    return { ...oriented, down, rows, at }
+  const options = frameChoices(method)
+  const codes = choice === 'auto' && options.length ? options : [options.includes(choice) ? choice : 'D']
+  const candidates = codes.map((code) => {
+    const down = code.at(-1)!
+    return { ...frame(method, down, code.length === 2 ? code[0] : undefined), down, code }
+  })
+  // Walk the recording once to select the first completed opening.
+  // Keep that same frame for subsequent stages, AUF and comparisons.
+  let state = start
+  let selected = candidates[0]
+  if (candidates.length > 1) {
+    for (let i = 0; i <= turns.length; i++) {
+      const hit = candidates.find((c) => matches(state, c.method.stages[0], c.up))
+      if (hit) {
+        selected = hit
+        break
+      }
+      if (i < turns.length) state = move(state, turns[i].token)
+    }
   }
-  for (const down of options) {
-    const result = evaluate(down)
-    if (!best || result.at < best.at) best = result
-  }
-  return best!
+  const rows = analyse(selected.method, start, turns, selected.up)
+  const first = rows[0]
+  const at = first.status === 'partial' || first.status === 'pending' ? Infinity : first.end
+  return { ...selected, rows, at }
 }
 
 export type Search = {
