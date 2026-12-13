@@ -26,10 +26,10 @@
       "id": "recorded",
       "caption": "Solve and check that setup turns were excluded",
       "image": {
-        "blobDigest": "sha256:2b36fc543af674bc1efc7443137f73351120a45385ab7d4662fb95bc37b3b4f1",
-        "byteLength": 304052,
+        "blobDigest": "sha256:9fb78fe523cd1c2d71e36182ab1f75f1a35d88481f515a732050a02cce2171d1",
+        "byteLength": 320975,
         "width": 1240,
-        "height": 975
+        "height": 1018
       }
     }
   ]

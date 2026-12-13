@@ -512,9 +512,16 @@ test('Guide a physical scramble', async ({ page }, info) => {
       await expect(page.locator('.success')).toContainText('Solve recorded')
       await expect(page.locator('.stats')).toContainText('20 turns')
       await expect(page.locator('.stats')).toContainText('3.80 s')
+      const colour = page.getByLabel('Cross colour')
+      await colour.selectOption({ label: 'Blue' })
+      await expect(colour).toHaveValue('B')
+      await colour.selectOption('auto')
       await cube(page, solved)
     }
   )
+  await page.getByLabel('Cross colour').selectOption('B')
+  await click(page, 'Review splits')
+  await expect(page.getByLabel('Cross colour')).toHaveValue('B')
   s.finish()
 })
 
@@ -594,6 +601,14 @@ test('Create a method and inspect a recorded stage', async ({ page }, info) => {
       await page.getByLabel('Stage name').fill('Pair')
       await page.getByTitle('Move stage up').click()
       await page.getByTitle('Remove stage').click()
+      await click(page, 'None')
+      await expect(page.getByText(/Choose at least one allowed/)).toBeVisible()
+      await click(page, 'R U F')
+      await click(page, 'Allow R')
+      await expect(page.getByRole('button', { name: 'Allow R', exact: true })).toHaveAttribute(
+        'aria-pressed',
+        'false'
+      )
     },
     async () => {
       await expect(page.getByLabel('Stage name')).toHaveValue('White edges')
@@ -610,6 +625,9 @@ test('Create a method and inspect a recorded stage', async ({ page }, info) => {
       await page.reload()
       await click(page, 'Practice')
       await expect(picker).toContainText('Cross training')
+      await page.keyboard.press('r')
+      await page.clock.fastForward(250)
+      await page.keyboard.press('Shift+r')
       for (const token of ['U', 'F', 'F']) {
         await page.clock.fastForward(250)
         await click(page, token)
@@ -617,7 +635,7 @@ test('Create a method and inspect a recorded stage', async ({ page }, info) => {
       }
     },
     async () => {
-      await expect(splits).toContainText('0.50 s')
+      await expect(splits).toContainText('1.00 s')
       await expect(splits).toContainText('White edges')
       await expect(splits).toContainText('Not reached')
     }
@@ -630,14 +648,34 @@ test('Create a method and inspect a recorded stage', async ({ page }, info) => {
       await splits.getByRole('button', { name: /White edges/ }).click()
     },
     async () => {
-      await expect(page.locator('.transport')).toContainText('3 / 3')
+      await expect(page.locator('.transport')).toContainText('5 / 5')
       await cube(page, apply(['U', 'F', 'F'], courses[0][0].start))
+    }
+  )
+  await s.step(
+    'shortest',
+    'Compare the shortest legal cross with the recorded moves',
+    async () => {
+      await click(page, 'Compare')
+      await expect(page.getByText('Shortest', { exact: true })).toBeVisible()
+      await page.getByTitle('Next move', { exact: true }).last().click()
+    },
+    async () => {
+      const dialog = page.getByRole('dialog')
+      await expect(dialog).toContainText('2 fewer moves')
+      await expect(dialog).toContainText('0.50 s saved')
+      await expect(dialog).toContainText('Outside this stage’s move set · R')
+      await expect(dialog.locator('[data-state]')).toHaveAttribute(
+        'data-state',
+        apply(['U'], courses[0][0].start).join('')
+      )
     }
   )
   await s.step(
     'compare',
     'Compare the same moves with Roux without changing history',
     async () => {
+      await click(page, 'Close')
       await picker.click()
       await page.getByRole('button', { name: /Roux/ }).click()
       await click(page, 'Analyse replay')
@@ -678,6 +716,10 @@ test('Editing and deleting a private draft leaves a saved solve intact on a phon
   await page.locator('.record').click()
   await expect(page.locator('.splits')).toContainText('Initial cross')
   await expect(picker).toContainText('Personal CFOP')
+  await click(page, 'Compare')
+  await expect(page.getByText('Shortest', { exact: true })).toBeVisible()
+  expect(await page.locator('dialog').evaluate((e) => e.scrollWidth <= e.clientWidth)).toBeTruthy()
+  await click(page, 'Close')
   await picker.click()
   await expect(page.getByLabel('Method ID', { exact: true })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Duplicate' })).toBeVisible()

@@ -1,41 +1,81 @@
 <script lang="ts">
-  import { analyse, type Method } from './method.ts'
+  import { faces } from './cube.ts'
+  import {
+    analyseInFrame,
+    startsWithCross,
+    faceColours,
+    splitSearch,
+    type Search,
+    type Method
+  } from './method.ts'
   import type { Turn } from './session.ts'
   let {
     method,
+    physical,
+    compare,
+    choice = $bindable(),
     start,
     turns,
     jump,
     cursor
   }: {
     method: Method
+    physical: boolean
+    compare: (r: Search) => void
+    choice: string
     start: number[]
     turns: Turn[]
     jump?: (n: number) => void
     cursor?: number
   } = $props()
-  let rows = $derived(analyse(method, start, turns))
+  const analysis = $derived(analyseInFrame(method, start, turns, physical ? choice : 'D'))
 </script>
 
 <section class="splits" aria-label="Stage analysis">
+  {#if physical && startsWithCross(method)}
+    <label>
+      Cross colour
+      <select bind:value={choice}>
+        <option value="auto">
+          Auto{choice === 'auto' && Number.isFinite(analysis.at)
+            ? ' · ' + faceColours[faces.indexOf(analysis.down)]
+            : ''}
+        </option>
+        {#each faceColours as colour, i}
+          <option value={faces[i]}>{colour}</option>
+        {/each}
+      </select>
+    </label>
+  {/if}
   <div class="head"><b>{method.name}</b><span>Turns</span><span>Time</span><span>TPS</span></div>
-  {#each rows as row}
-    <button
-      disabled={!jump || row.status === 'pending'}
-      class:here={cursor === row.end && row.count > 0}
-      onclick={() => jump?.(row.end)}
-      title={jump ? 'Go to turn ' + row.end : undefined}
-    >
-      <b>{row.name}{row.status === 'partial' ? ' · partial' : ''}</b>
-      {#if row.count}
-        <span>{row.count}</span><span>{(row.ms / 1000).toFixed(2)} s</span>
-        <span>{row.ms ? ((row.count * 1000) / row.ms).toFixed(1) : '—'}</span>
-      {:else}
-        <span class="status">
-          {row.status === 'start' ? 'At start' : row.status === 'skip' ? 'Skipped' : 'Not reached'}
-        </span>
+  {#each analysis.rows as row, i}
+    <div class="split" class:noComparison={row.status !== 'complete'}>
+      <button
+        class="jump"
+        disabled={!jump || row.status === 'pending'}
+        class:here={cursor === row.end && row.count > 0}
+        onclick={() => jump?.(row.end)}
+        title={jump ? 'Go to turn ' + row.end : undefined}
+      >
+        <b>{row.name}{row.status === 'partial' ? ' · partial' : ''}</b>
+        {#if row.count}
+          <span>{row.count}</span><span>{(row.ms / 1000).toFixed(2)} s</span>
+          <span>{row.ms ? ((row.count * 1000) / row.ms).toFixed(1) : '—'}</span>
+        {:else}
+          <span class="status">
+            {row.status === 'start' ? 'At start' : row.status === 'skip' ? 'Skipped' : 'Not reached'}
+          </span>
+        {/if}
+      </button>
+      {#if row.status === 'complete'}
+        <button
+          class="compare"
+          onclick={() => compare(splitSearch(start, turns, row, analysis.method.stages[i], analysis.up))}
+        >
+          Compare
+        </button>
       {/if}
-    </button>
+    </div>
   {/each}
 </section>
 
@@ -46,15 +86,48 @@
     border-radius: 12px;
     overflow: hidden;
   }
+  .split,
+  label {
+    display: flex;
+    align-items: center;
+    border-top: 1px solid var(--line);
+  }
+  label {
+    justify-content: space-between;
+    font-size: 13px;
+    padding: 6px 12px;
+  }
+  select {
+    background: #141e2b;
+    color: var(--text);
+    font: inherit;
+    padding: 5px;
+    border-radius: 6px;
+    border: 1px solid var(--line);
+  }
+  .noComparison {
+    padding-right: 76px;
+  }
+  .jump {
+    min-width: 0;
+  }
+
+  .compare {
+    font-size: 12px;
+    flex: none;
+    color: var(--mint);
+    padding: 8px 6px;
+    width: 76px;
+  }
   .head,
-  .splits button {
+  .jump {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) 41px 70px 40px;
+    grid-template-columns: minmax(0, 1fr) 34px 59px 33px;
     gap: 5px;
     align-items: center;
     text-align: right;
     width: 100%;
-    padding: 9px 12px;
+    padding: 9px 8px 9px 10px;
     font-size: 12px;
     font-variant-numeric: tabular-nums;
   }
@@ -63,6 +136,7 @@
     overflow-wrap: anywhere;
   }
   .head {
+    padding-right: 84px;
     background: #111925;
     color: var(--muted);
   }
@@ -70,11 +144,10 @@
   .here {
     color: var(--mint);
   }
-  .splits button {
-    border-top: 1px solid var(--line);
+  .jump {
     border-radius: 0;
   }
-  .splits button:disabled {
+  .jump:disabled {
     opacity: 1;
     background: none;
   }

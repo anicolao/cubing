@@ -12,6 +12,7 @@
     Trash2
   } from '@lucide/svelte'
   import { faces, colors, faceNames } from './cube.ts'
+  import MoveSet from './MoveSet.svelte'
   import { uid } from './native.ts'
   import { blank, full, maxStages, methodError, presets, readMethod, type Method } from './method.ts'
   import type { Library } from './library.svelte.ts'
@@ -257,7 +258,7 @@
           {/each}
         </div>
       {/if}
-      <div class="net" aria-label="Target stickers">
+      <div class="net" class:editing aria-label="Target stickers">
         {#each [...faces] as f, face}
           <div class="face" style:grid-column={positions[face][0]} style:grid-row={positions[face][1]}>
             {#each Array(9) as _, j}
@@ -287,6 +288,7 @@
       {#if !last && editing}
         <label><input type="checkbox" bind:checked={active.auf} /> Allow a U adjustment</label>
       {:else if active.auf}<p>A U adjustment is allowed.</p>{/if}
+      <MoveSet goal={active} {editing} change={(bits) => (active.allowed = bits)} />
       {#if editing}
         {#if invalid}<p class="issue" role="status">{invalid}</p>{/if}
       {:else}
@@ -463,6 +465,9 @@
     display: grid;
     grid-template-columns: repeat(4, 1fr);
     gap: 5px;
+  }
+  .net.editing {
+    width: min(100%, 258px);
   }
   .face {
     display: grid;

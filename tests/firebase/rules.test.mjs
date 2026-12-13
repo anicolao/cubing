@@ -326,6 +326,12 @@ test('Method drafts stay private and publication creates a permanent shared refe
     403
   )
   await check(commit(writer, [publish({ ...method, privateEmail: 'extra' })]), 403)
+  for (const allowed of ['0'.repeat(18), '1'.repeat(17), '1'.repeat(17) + 'x', true]) {
+    await check(
+      commit(writer, [publish({ ...method, stages: [{ ...method.stages[0], allowed }] })]),
+      403
+    )
+  }
   await check(commit(writer, [publish(method)]), 200)
   await check(read(reader, 'methods/' + method.id), 200)
   await check(read(null, 'methods/' + method.id), 403)
@@ -342,6 +348,7 @@ test('Attempt snapshots support up to ten stages while rejecting malformed metho
   const fields = writes[1].update.fields.body.mapValue.fields
   const stages = Array.from({ length: 10 }, (_, i) => ({
     name: 'Stage ' + i,
+    allowed: '000111000111000000',
     mask: '111101111'.repeat(6),
     auf: false
   }))

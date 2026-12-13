@@ -20,9 +20,10 @@ service cloud.firestore {
     }
 
     function validStage(s) {
-      return s is map && s.keys().hasOnly(['name', 'mask', 'auf'])
-        && s.name is string && s.name.size() > 0 && s.name.size() <= 32
-        && s.auf is bool && s.mask is string
+      let allowed = s.get('allowed', '111111111111111111');
+      return s.keys().hasOnly(['name', 'mask', 'auf', 'allowed'])
+        && allowed.matches('^[01]{18}$') && allowed != '000000000000000000'
+        && s.name.matches('(?s)^.{1,32}$') && s.auf is bool
         && s.mask.matches('^([01]{4}0[01]{4}){6}$') && s.mask.matches('.*1.*');
     }
     function definition(m) {

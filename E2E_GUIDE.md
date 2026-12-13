@@ -31,7 +31,7 @@ The [reconnection story](tests/baselines/darwin-arm64/reconnect/README.md) simul
 
 The [review story](tests/baselines/darwin-arm64/review/README.md) follows Sune with simulated GAN turns. It checks the next move, correction after a mistake, a partial U2, untimed completion and both ways to restart.
 
-The [method story](tests/baselines/darwin-arm64/method/README.md) edits the target net and stage order, checks persistence and selection locking, verifies the split time and jumps to the corresponding cube in replay. A phone test edits and deletes the draft before reopening a saved attempt. The puzzle tests check CFOP masks, Roux blocks and corner alignment, zero-turn stages and partial drills.
+The [method story](tests/baselines/darwin-arm64/method/README.md) edits the target net and stage order, checks persistence and selection locking, verifies the split time and jumps to the corresponding cube in replay. The comparison step restricts allowed moves, records a detour and checks the shorter route, estimated saving and preview position. A phone test edits and deletes the draft before reopening a saved attempt and comparing moves. The physical story overrides the detected cross and carries that choice into replay. The puzzle tests check CFOP masks, Roux blocks and corner alignment, zero-turn stages and partial drills. [Optimizer tests](tests/optimizer.test.ts) check a ten-to-six blue cross, directed moves, timing, search limits and a streamed meeting. They compare short searches with an independent breadth-first traversal of full sticker states.
 
 ## Review visual changes
 
@@ -53,7 +53,7 @@ nix develop .#firebase -c firebase emulators:exec --non-interactive \
 nix develop -c npm run build
 ```
 
-The build flag enables simulated Google identities on `127.0.0.1` only. The last command restores the ordinary preview build. The rules tests cover private logs, atomic writes, exact email discovery, guest permissions, live updates and cleanup. The browser story imports an offline solve, joins a public room, shares a case and overlapping turns, then finds a watch-only room by email. It signs out and restores the original account on the other device. The method story publishes an imported draft, selects it by ID under a different account and verifies the saved analysis on a fresh profile. The rules tests cover publication immutability, private draft isolation and snapshot validation. Run the Rust tests for SQLite migration and local account separation.
+The build flag enables simulated Google identities on `127.0.0.1` only. The last command restores the ordinary preview build. The rules tests cover private logs, atomic writes, exact email discovery, guest permissions, live updates and cleanup. The browser story imports an offline solve, joins a public room, shares a case and overlapping turns, then finds a watch-only room by email. It signs out and restores the original account on the other device. The method story publishes an imported draft, selects it by ID under a different account and verifies the saved analysis on a fresh profile. The rules tests cover publication immutability, private draft isolation, invalid move sets and ten-stage snapshots with move restrictions. Run the Rust tests for SQLite migration and local account separation.
 
 When updating Nix, match the JAR names and SHA-256 values in [nix/firebase.nix](nix/firebase.nix) to the pinned CLI’s `lib/emulator/downloadableEmulatorInfo.json`.
 

@@ -54,13 +54,19 @@ In **Practice**, open **Method · CFOP** before starting a timed solve. Choose *
 
 For example, duplicate CFOP and add a **Yellow cross** stage. Apply the **Yellow cross** preset, then move the stage above OLL. Save it and solve a last-layer drill. You can now see how much time you spent orienting the edges before the corners. [See the editor walkthrough](tests/baselines/darwin-arm64/method/README.md).
 
-**Read a split.** The trainer checks the initial position and each recorded quarter turn in order. Each stage ends at its first match after the preceding stage. **Allow a U adjustment** also accepts a position that would match after turning the top face. This option leaves the recording unchanged. The analyser uses the trainer’s fixed yellow-up, green-front grip.
+**Read a split.** The trainer checks the initial position and each recorded quarter turn in order. Each stage ends at its first match after the preceding stage. **Allow a U adjustment** also accepts a position that would match after turning the top face. This option leaves the recording unchanged. For a physical solve that starts with the standard cross target, **Cross colour** detects the first completed cross. If a different cross formed incidentally, select the colour you intended. The remaining targets rotate with that choice. Virtual lessons keep their original orientation. Move notation always uses yellow up and green front.
 
 - **At start** means the starting position already met the target. **Skipped** means the preceding stage finished it on the same turn.
 - **Partial** means a drill ended while working on a stage. **Not reached** means there were no turns left to begin the next stage.
 - Time runs from the first timed turn or the last split. TPS counts quarter turns per second. Zero-duration splits show a dash for TPS.
 
 Choose **Review splits** or open a solve in **History**. Select a stage to jump to its final turn. Use **Analyse as** to try another method without rewriting the recording. Older solves open with CFOP as a starting point.
+
+**Compare moves.** Select **Compare** beside any completed, nonempty split. Step through **Yours** or **Suggested** from the same starting cube, or tap a move to jump ahead. A blue cross needs only the four correctly placed and oriented blue edges. Everything else can change. Each comparison starts from your actual recording, so savings across stages don’t necessarily add up.
+
+In the method editor, set **Allowed moves into this stage** separately for each target. For example, choose **R U** to allow both directions and half turns on those two faces. Toggle individual moves to refine the set. Built-in and older methods allow all 18 outer face turns. Your recording keeps every turn, and the comparison flags moves outside your set.
+
+The shortest sequence counts a half turn as one move. The split table still counts both Bluetooth quarter turns. The estimate uses your recent recorded turn intervals, including the transition from the preceding split. Fewer moves can take longer. If the search reaches its limit, you’ll see how many moves it ruled out. For long stages like F2L, try adding a target after each pair to compare smaller decisions.
 
 **Publish a method.** After Google sign-in, open a saved draft and choose **Publish → Confirm publication**. All signed-in solvers can browse the community list, search loaded methods by name or use **Find by ID** with a shared ID. **Copy ID** identifies that exact version. Publications are permanent. Edit the private draft and publish again for a new ID. Publishing shares the definition and Firebase author ID. Solve history stays private.
 

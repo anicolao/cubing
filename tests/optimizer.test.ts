@@ -1,0 +1,155 @@
+import { test } from 'node:test'
+import assert from 'node:assert/strict'
+import { apply, move, solved, faces } from '../src/lib/cube.ts'
+import {
+  cfop,
+  roux,
+  moveNames,
+  analyseInFrame,
+  frame,
+  readMethod,
+  matches,
+  allowedMoves,
+  splitSearch,
+  type Stage
+} from '../src/lib/method.ts'
+import { compare } from '../src/lib/optimizer.ts'
+import { pace } from '../src/lib/pace.ts'
+import { courses } from '../src/lib/lessons.ts'
+
+const timed = (s: string) => s.split(' ').map((token, i) => ({ token, time: i * 100 }))
+const restrict = (tokens: string, goal = cfop.stages[3]) => ({
+  ...goal,
+  allowed: moveNames.map((m) => (tokens.split(' ').includes(m) ? '1' : '0')).join('')
+})
+function request(start: number[], goal: Stage, input = "R'") {
+  const actual = timed(input)
+  return { start, goal, up: 'U', actual, ms: actual.at(-1)!.time, history: [actual] }
+}
+
+test('Blue cross takes ten recorded face moves and has a six-move optimum', () => {
+  const start = apply("F' B' U' R' D U' B' D' R' B U' R' B F R B F' L U' R".split(' '))
+  const actual = timed("R R' F F' U R' B B U U B U U")
+  const a = analyseInFrame(cfop, start, actual, 'auto')
+  assert.equal(a.down, 'B')
+  assert.equal(a.up, 'F')
+  assert.equal(a.rows[0].count, 13)
+  const goal = a.method.stages[0]
+  const result = compare(splitSearch(start, actual, a.rows[0], goal, a.up, [actual]))
+  assert.equal(result.original.length, 10)
+  assert.equal(result.status, 'shortest')
+  assert.equal(result.alternative?.length, 6)
+  assert.equal(result.estimate, 500)
+  const end = apply(result.alternative!, start)
+  assert.ok(matches(end, goal))
+  assert.notDeepEqual(end, apply(result.original, start))
+  assert.equal(analyseInFrame(cfop, start, actual, 'D').down, 'D')
+  for (const face of faces) {
+    const oriented = frame(cfop, face)
+    const cross = oriented.method.stages[0]
+    assert.ok(matches(move(solved, oriented.up), cross))
+    assert.ok(!matches(move(solved, face), cross))
+  }
+})
+
+test('A later split starts at the actual preceding boundary and includes its incoming interval', () => {
+  const start = apply(['U', 'R2'])
+  const turns = timed('R R U U U')
+  const a = analyseInFrame(cfop, start, turns, 'D')
+  const req = splitSearch(start, turns, a.rows[3], a.method.stages[3], a.up, [turns])
+  assert.deepEqual(req.start, move(solved, 'U'))
+  assert.equal(req.previous, turns[1])
+  assert.deepEqual(req.actual, turns.slice(2))
+  const result = compare(req)
+  assert.deepEqual(result.alternative, ["U'"])
+  assert.equal(result.estimate, 100)
+})
+
+test('One-way moves reverse only during backward expansion, and unreachable is distinct from a limit', () => {
+  const start = move(solved, 'R')
+  const req = request(start, restrict('R'))
+  const result = compare(req)
+  assert.deepEqual(result.alternative, ['R', 'R', 'R'])
+  assert.deepEqual(result.outside, ["R'"])
+  assert.equal(result.estimate, null)
+  assert.equal(compare(request(start, restrict('U'))).status, 'unreachable')
+  const capped = compare(request(start, cfop.stages[3], "R'"), 1)
+  assert.equal(capped.status, 'shortest')
+  const limit = compare(request(apply(['R', 'F', 'B']), cfop.stages[3], "B' F' R'"), 1)
+  assert.equal(limit.status, 'limit')
+  assert.equal(limit.alternative, null)
+})
+
+test('Legacy methods and stage restrictions round-trip independently, including the final stage', () => {
+  assert.deepEqual(readMethod(cfop), cfop)
+  assert.equal(allowedMoves(cfop.stages[3]).length, 18)
+  const method = readMethod(cfop)
+  method.stages[3] = restrict("U R' F2")
+  assert.deepEqual(allowedMoves(readMethod(method).stages[3]), ['U', "R'", 'F2'])
+  for (const bad of ['0'.repeat(18), '1'.repeat(17), 'x'.repeat(18)]) {
+    method.stages[3].allowed = bad
+    assert.throws(() => readMethod(method))
+  }
+})
+
+test('Personal intervals pick the quicker of opposite-face orderings and can predict a slower shorter route', () => {
+  const actual = timed("L' R'")
+  const history = Array.from({ length: 12 }, () => [
+    { token: "L'", time: 0 },
+    { token: "R'", time: 400 },
+    { token: "L'", time: 440 }
+  ])
+  const result = compare({ ...request(apply(['L', 'R']), cfop.stages[3], "L' R'"), history })
+  assert.deepEqual(result.alternative, ["R'", "L'"])
+  assert.ok(result.estimate! < 100)
+  const model = pace(history, timed("R' L' L'"), undefined, 200)
+  assert.ok(model.estimate(["L'", "R'"])! > 200)
+  assert.equal(pace([], actual, undefined, 0).estimate(['U']), null)
+  const prime = compare(request(move(solved, 'F2'), cfop.stages[3], "F' F'"))
+  assert.equal(prime.estimate, 100)
+})
+
+test('Bidirectional search agrees with exhaustive facelet BFS for partial masks, AUF and directed moves', () => {
+  const single = {
+    ...cfop.stages[0],
+    mask: solved.map((_, i) => (i === 0 || i === 3 ? '1' : '0')).join('')
+  }
+  const goals = [single, roux.stages[2], cfop.stages[0], cfop.stages[2], cfop.stages[3]]
+  const starts = ['U R F', 'R U R', 'F R U', 'F F R', 'U R R', 'R F F']
+  for (const raw of goals) {
+    const goal = restrict("R' F' U'", raw)
+    for (const scramble of starts) {
+      const start = apply(scramble.split(' '))
+      let layer = [start],
+        depth = 0
+      while (!layer.some((s) => matches(s, goal)) && depth < 4) {
+        layer = layer.flatMap((state) => allowedMoves(goal).map((token) => move(state, token)))
+        depth++
+      }
+      assert.ok(depth <= 3)
+      const result = compare(request(start, goal), 1000)
+      assert.equal(result.status, 'shortest')
+      assert.equal(result.alternative?.length, depth)
+      assert.ok(result.alternative?.every((m) => allowedMoves(goal).includes(m)))
+      assert.ok(matches(apply(result.alternative!, start), goal))
+    }
+  }
+})
+
+test('The OLL target preserves F2L while ignoring last-layer permutation', () => {
+  const lesson = courses[2].find((l) => l.title === 'Chameleon')!
+  const req = request(lesson.start, cfop.stages[2], lesson.moves.join(' '))
+  const result = compare(req)
+  assert.equal(result.alternative?.length, 8)
+  assert.ok(matches(apply(result.alternative!, lesson.start), req.goal))
+})
+
+test('Streamed BFS checks the full meeting even with a tiny move index', () => {
+  for (const start of [apply(['R', 'U']), apply(['L', 'F']), apply(['U', 'R', 'D', 'L'])]) {
+    const req = request(start, cfop.stages[3])
+    const exact = compare(req)
+    const streamed = compare(req, exact.depth === 2 ? 1 : 19)
+    assert.equal(streamed.depth, exact.depth)
+    assert.ok(matches(apply(streamed.alternative!, start), req.goal))
+  }
+})
