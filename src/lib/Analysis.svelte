@@ -3,7 +3,7 @@
   import { tick, untrack } from 'svelte'
   import { comparePhases, type Result } from './comparisons.ts'
   import { allMoves, allowedMoves } from './method.ts'
-  import { phaseRoute, type Breakdown, type Requests, type Phase } from './phase.ts'
+  import { phaseRoute, viewTurn, viewLabel, type Breakdown, type Requests, type Phase } from './phase.ts'
   import type { Turn } from './session.ts'
 
   let {
@@ -112,7 +112,8 @@
       </span>
     </div>
     <div class="sequence-moves">
-      {#each moves as m, j}
+      {#each moves as token, j}
+        {@const m = viewTurn(token, rows[i].view)}
         <button
           aria-label={label + ' move ' + (j + 1) + ' ' + m}
           aria-pressed={selected && cursor === j + 1}
@@ -189,6 +190,9 @@
             </button>
           {/if}
         </div>
+        {#if row.view && row.count}
+          <div class="grip">Rotated view · {viewLabel(row.view)}</div>
+        {/if}
         {#if open && phase}
           {@render sequence(i, false, phase.suggested ? (result?.original ?? []) : phase.moves, row.ms)}
           {#if result?.alternative}
@@ -228,14 +232,18 @@
             </div>
           {/if}
           {#if result?.outside.length}<div class="outside">
-              Outside this stage’s move set · {result.outside.join(' ')}
+              Outside this stage’s move set · {result.outside
+                .map((t) => viewTurn(t, row.view))
+                .join(' ')}
             </div>{/if}
           <details>
             <summary>How this phase is compared</summary>
             Allowed · {(request.goal.allowed ?? allMoves) === allMoves
               ? 'All face turns'
-              : allowedMoves(request.goal).join(' ')}. Half turns count once. The shortest route starts
-            from your recorded position and only needs to meet this target.
+              : allowedMoves(request.goal)
+                  .map((t) => viewTurn(t, row.view))
+                  .join(' ')}. Half turns count once. The shortest route starts from your recorded
+            position and only needs to meet this target.
             {#if result?.estimate != null}
               Potential time uses {result.samples} recorded turn intervals, scaled to this phase. Savings from
               separate phases may not add up.
@@ -251,7 +259,7 @@
                 title={'Go to move ' + (begin + j + 1)}
                 onclick={() => select(null, begin + j + 1)}
               >
-                {t.token}
+                {viewTurn(t.token, row.view)}
               </button>
             {/each}
           </div>
@@ -441,6 +449,11 @@
     display: flex;
     gap: 3px;
     flex-wrap: wrap;
+  }
+  .grip {
+    margin: 0 4px 8px;
+    font-size: 12px;
+    color: var(--muted);
   }
   .recording {
     margin: 0 0 8px 24px;

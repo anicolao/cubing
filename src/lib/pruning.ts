@@ -1,5 +1,5 @@
 import { inverse, move, solved, stickers } from './cube.ts'
-import { moveNames, type Stage } from './method.ts'
+import { moveNames, type Target } from './method.ts'
 
 const indices = solved.map((_, i) => i)
 const pieces = indices.map((i) =>
@@ -219,8 +219,14 @@ function prepare(p: Pattern, targets: number[][], moves: number[], stats: Stats)
   return { trans, start, ...entry }
 }
 
-export function* pruningTables(start: number[], goal: Stage, up: string, moves: number[], stats: Stats) {
-  const targets = [indices]
+export function* pruningTables(
+  start: number[],
+  goal: Target,
+  up: string,
+  moves: number[],
+  stats: Stats
+) {
+  const targets = [goal.alignment ?? indices]
   if (goal.auf) for (let i = 1; i < 4; i++) targets.push(move(targets[i - 1], up))
   const { basic, extra } = patterns(project(start, goal.mask))
   const build = (p: Pattern) => prepare(p, targets, moves, stats)
