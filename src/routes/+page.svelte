@@ -111,8 +111,10 @@
     view === 'Replay' ? replayMethod : (!session.done && activeMethod) || cloud.methods.selected
   )
   function useMethod(method: Method) {
-    if (view === 'Replay') replayMethod = method
-    else cloud.methods.choose(method)
+    if (view === 'Replay') {
+      if (method.stages[0].mask !== replayMethod.stages[0].mask) frameChoice = 'auto'
+      replayMethod = method
+    } else cloud.methods.choose(method)
     close()
   }
   const total = courses.flat().length
@@ -124,7 +126,7 @@
     yaw = 45
     pitch = 30
   }
-  let crossChoice = $state('auto')
+  let frameChoice = $state('auto')
   let search = $state.raw<Search | null>(null)
   function compareSplit(request: Search) {
     let remaining = 10000
@@ -160,7 +162,7 @@
     clock = 0
     activeMethod = null
     recorded = null
-    crossChoice = 'auto'
+    frameChoice = 'auto'
     began = 0
     interrupted = false
     home()
@@ -280,7 +282,7 @@
     stage = a.stage
     index = a.lesson
     go('Replay')
-    crossChoice = choice
+    frameChoice = choice
   }
   let scanning = $state(false)
   let scanId = 0
@@ -708,7 +710,7 @@
               a stage to see where it ended.
             </p>
             <Splits
-              bind:choice={crossChoice}
+              bind:choice={frameChoice}
               compare={compareSplit}
               physical={replay.physical}
               method={replayMethod}
@@ -776,14 +778,14 @@
             </div>
             {#if recorded?.method}
               <Splits
-                bind:choice={crossChoice}
+                bind:choice={frameChoice}
                 compare={compareSplit}
                 physical={recorded.physical}
                 method={recorded.method}
                 start={recorded.start}
                 turns={recorded.turns}
               />
-              <button class="link" onclick={() => recorded && showReplay(recorded, crossChoice)}>
+              <button class="link" onclick={() => recorded && showReplay(recorded, frameChoice)}>
                 Review splits <ChevronRight size={15} />
               </button>
             {/if}

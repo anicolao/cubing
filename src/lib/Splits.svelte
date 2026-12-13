@@ -2,7 +2,8 @@
   import { faces } from './cube.ts'
   import {
     analyseInFrame,
-    startsWithCross,
+    startsWithBlock,
+    frameChoices,
     faceColours,
     splitSearch,
     type Search,
@@ -28,21 +29,21 @@
     jump?: (n: number) => void
     cursor?: number
   } = $props()
+  const choices = $derived(frameChoices(method))
+  const colours = (code: string) => [...code].map((face) => faceColours[faces.indexOf(face)]).join(' / ')
   const analysis = $derived(analyseInFrame(method, start, turns, physical ? choice : 'D'))
 </script>
 
 <section class="splits" aria-label="Stage analysis">
-  {#if physical && startsWithCross(method)}
+  {#if physical && choices.length}
     <label>
-      Cross colour
+      {startsWithBlock(method) ? 'First block · side / bottom' : 'Cross colour'}
       <select bind:value={choice}>
         <option value="auto">
-          Auto{choice === 'auto' && Number.isFinite(analysis.at)
-            ? ' · ' + faceColours[faces.indexOf(analysis.down)]
-            : ''}
+          Auto{choice === 'auto' && Number.isFinite(analysis.at) ? ' · ' + colours(analysis.code) : ''}
         </option>
-        {#each faceColours as colour, i}
-          <option value={faces[i]}>{colour}</option>
+        {#each choices as code}
+          <option value={code}>{colours(code)}</option>
         {/each}
       </select>
     </label>
@@ -94,10 +95,13 @@
   }
   label {
     justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px;
     font-size: 13px;
     padding: 6px 12px;
   }
   select {
+    max-width: 100%;
     background: #141e2b;
     color: var(--text);
     font: inherit;

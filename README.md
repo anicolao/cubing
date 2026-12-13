@@ -54,7 +54,12 @@ In **Practice**, open **Method · CFOP** before starting a timed solve. Choose *
 
 For example, duplicate CFOP and add a **Yellow cross** stage. Apply the **Yellow cross** preset, then move the stage above OLL. Save it and solve a last-layer drill. You can now see how much time you spent orienting the edges before the corners. [See the editor walkthrough](tests/baselines/darwin-arm64/method/README.md).
 
-**Read a split.** The trainer checks the initial position and each recorded quarter turn in order. Each stage ends at its first match after the preceding stage. **Allow a U adjustment** also accepts a position that would match after turning the top face. This option leaves the recording unchanged. For a physical solve that starts with the standard cross target, **Cross colour** detects the first completed cross. If a different cross formed incidentally, select the colour you intended. The remaining targets rotate with that choice. Virtual lessons keep their original orientation. Move notation always uses yellow up and green front.
+**Read a split.** The trainer checks the initial position and each recorded quarter turn in order. Each stage ends at its first match after the preceding stage. **Allow a U adjustment** also accepts a position that would match after turning the top face. This option leaves the recording unchanged. Physical solves detect the orientation from the first completed target.
+
+- For a standard CFOP opening, **Cross colour** shows the first completed cross.
+- For a standard Roux opening, **First block · side / bottom** shows the face with the solid 2×3 block and the bottom centre. For example, **Blue / White** means blue on the side and white underneath. The second block, CMLL and comparisons use the same orientation.
+
+If another target formed incidentally, choose the intended colours in the split table. This also works on existing solves in **History**. Virtual lessons keep their original orientation. Move notation always uses yellow up and green front.
 
 - **At start** means the starting position already met the target. **Skipped** means the preceding stage finished it on the same turn.
 - **Partial** means a drill ended while working on a stage. **Not reached** means there were no turns left to begin the next stage.

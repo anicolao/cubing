@@ -1,4 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
+import { blueBlock } from '../roux.ts'
 import { story } from './story.ts'
 import { solved, apply, inverse, colors, faces } from '../../src/lib/cube.ts'
 import { courses } from '../../src/lib/lessons.ts'
@@ -723,4 +724,32 @@ test('Editing and deleting a private draft leaves a saved solve intact on a phon
   await picker.click()
   await expect(page.getByLabel('Method ID', { exact: true })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Duplicate' })).toBeVisible()
+})
+
+test('History detects a blue Roux block and jumps to the actual split on a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const attempt = blueBlock()
+  await page.addInitScript(
+    (record) => localStorage.setItem('attempts', JSON.stringify([record])),
+    attempt
+  )
+  await page.goto('/')
+  await click(page, 'History')
+  await page.locator('.record').click()
+  const selector = page.getByLabel('First block · side / bottom')
+  await expect(selector.locator('option:checked')).toHaveText('Auto · Blue / White')
+  const splits = page.locator('.splits')
+  expect(await splits.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBeTruthy()
+  const jump = splits.getByRole('button', { name: /First block/ })
+  await jump.click()
+  await expect(page.locator('.transport')).toContainText('4 / 29')
+  await cube(page, apply(['B', 'L', 'F', 'D'], attempt.start))
+  await splits.getByRole('button', { name: /CMLL/ }).click()
+  await expect(page.locator('.transport')).toContainText('16 / 29')
+  await selector.selectOption({ label: 'Red / White' })
+  await jump.click()
+  await expect(page.locator('.transport')).toContainText('27 / 29')
+  await selector.selectOption('auto')
+  await jump.click()
+  await expect(page.locator('.transport')).toContainText('4 / 29')
 })

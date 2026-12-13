@@ -36,6 +36,7 @@ let
         ../tsconfig.json
         ../tests/puzzle.test.ts
         ../tests/optimizer.test.ts
+        ../tests/roux.ts
       ];
     };
     nativeBuildInputs = [
