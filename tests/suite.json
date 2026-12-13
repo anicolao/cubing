@@ -2,7 +2,7 @@
   "analysis": ["times", "corners"],
   "method": ["library", "edit", "result", "boundary", "shortest", "compare"],
   "learn": ["cross", "insert", "rotate", "pair", "oll", "pll"],
-  "triggers": ["isolate", "complete", "line", "repeat"],
+  "triggers": ["isolate", "complete", "line", "repeat", "sledgehammer"],
   "review": ["start", "correct", "half", "complete", "restart"],
   "last-layer": ["oll", "pll", "line"],
   "controller": ["connected", "armed", "completed", "retry", "interrupted", "saved", "replay"],

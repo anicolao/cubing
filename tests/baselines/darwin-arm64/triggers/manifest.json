@@ -6,8 +6,8 @@
       "id": "isolate",
       "caption": "Practise the four turns of the sexy move on their own",
       "image": {
-        "blobDigest": "sha256:41f3896724f5f154a4e3389d954f707beedbb9896b861d407a33537092e1b93d",
-        "byteLength": 263624,
+        "blobDigest": "sha256:e2c80de0be8bba6b81afd48cc1128be02ca736c57f42262adeb19fcbc9f167fd",
+        "byteLength": 264529,
         "width": 1240,
         "height": 920
       }
@@ -16,8 +16,8 @@
       "id": "complete",
       "caption": "Follow along on a GAN cube and repeat from the start",
       "image": {
-        "blobDigest": "sha256:721c70be115d1d93cb19e0feb9377946d9b66b4bf1cc6300c4e632c7488899fc",
-        "byteLength": 276849,
+        "blobDigest": "sha256:00f74f51345305c5c7a29a42809118ee6cbd39875e3ad4fd1a7f2f49e2e4d198",
+        "byteLength": 278059,
         "width": 1240,
         "height": 920
       }
@@ -26,8 +26,8 @@
       "id": "line",
       "caption": "Find the same four moves between the two front turns in Line",
       "image": {
-        "blobDigest": "sha256:8c0f3bad4ed1d975d57c43af84e1b86519c53a7864ab1e46f26e5ea071c032d1",
-        "byteLength": 266434,
+        "blobDigest": "sha256:74de45acb21ad39d72b2771727b73b2286b247565adea2488076410aa7d5ff10",
+        "byteLength": 267569,
         "width": 1240,
         "height": 920
       }
@@ -36,10 +36,20 @@
       "id": "repeat",
       "caption": "Compare both U2 inserts in Chameleon on a phone",
       "image": {
-        "blobDigest": "sha256:b2142eea49774bda9e0491851f5f8761a5eef22f311bcf0578230becabbc2de4",
-        "byteLength": 182220,
+        "blobDigest": "sha256:a01393597d66cc786a5e5706aa99bd1b57619c466b76cc750ed387cb4db7bbb5",
+        "byteLength": 182426,
         "width": 390,
         "height": 1593
+      }
+    },
+    {
+      "id": "sledgehammer",
+      "caption": "Join the sexy move to Sledgehammer in OLL 33",
+      "image": {
+        "blobDigest": "sha256:4874b8d44b1e9ec08defc668e9b2b8e92d9617b7e433ea646a4f822c8dba10a0",
+        "byteLength": 273286,
+        "width": 1240,
+        "height": 914
       }
     }
   ]

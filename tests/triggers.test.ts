@@ -13,7 +13,8 @@ test('count exact triggers once per case, including repeated sequences', () => {
       ["R U' R'", 10],
       ["U R U' R'", 6],
       ["R U R' U'", 5],
-      ["R U2 R'", 4]
+      ["R U2 R'", 4],
+      ["R' F R F'", 1]
     ]
   )
   assert.deepEqual(occurrences(courses[2][6].moves, triggers[4].moves), [4, 8])
@@ -29,8 +30,8 @@ for (const trigger of triggers) {
     assert.equal(examples.length, 2)
     assert.notEqual(examples[0].lesson, examples[1].lesson)
     for (const { source, lesson, offsets } of examples) {
-      assert.ok(source)
-      assert.equal(lesson, courses[source.stage][source.index])
+      if (source) assert.equal(lesson, courses[source.stage][source.index])
+      else assert.equal(lesson.title, 'OLL 33 · T shape')
       assert.ok(lesson.moves.length > trigger.moves.length)
       assert.ok(offsets.length > 0)
       for (const i of offsets)
@@ -49,3 +50,24 @@ for (const trigger of triggers) {
     }
   })
 }
+
+test('OLL 33 and the Y permutation share the same Sledgehammer finish', () => {
+  const [isolation, oll, pll] = triggers.find((t) => t.title === 'Sledgehammer')!.steps
+  assert.equal(oll.source, null)
+  assert.equal(oll.lesson.goal, 'orient')
+  assert.ok(reached(oll.lesson.start, 'pair'))
+  assert.deepEqual(
+    oll.lesson.start
+      .slice(0, 9)
+      .map((c) => (c === 0 ? 'Y' : '.'))
+      .join(''),
+    '..YYYY..Y'
+  )
+  assert.equal(pll.lesson, courses[3][1])
+  assert.deepEqual(pll.lesson.moves.slice(-8), oll.lesson.moves)
+  for (const example of [oll, pll]) {
+    const { moves, start } = example.lesson
+    assert.deepEqual(example.offsets, [moves.length - 4])
+    assert.deepEqual(apply(moves.slice(0, -4), start), isolation.lesson.start)
+  }
+})
