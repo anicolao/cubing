@@ -66,3 +66,6 @@ export const prepareRobot = (
   recover: boolean,
   burst: boolean
 ) => invoke<void>('robot_prepare', { session, cube, moves, confirm, recover, burst })
+
+export const robotRoute = (session: string, request: number, moves: string[] | null) =>
+  invoke<void>('robot_route', { session, request, moves })

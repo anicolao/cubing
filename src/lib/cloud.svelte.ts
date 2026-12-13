@@ -15,6 +15,11 @@ import {
   connectFirestoreEmulator,
   doc,
   getDocFromServer,
+  collection,
+  query,
+  orderBy,
+  limit,
+  deleteDoc,
   onSnapshot,
   serverTimestamp as stamp,
   setDoc,
@@ -58,6 +63,14 @@ export const demo =
 const description = (e: unknown) => (e instanceof Error ? e.message : String(e))
 const fresh = (at: number) => Date.now() - at < 45000
 const validId = (id: string) => /^[0-9a-f]{32}$/.test(id)
+export type ResultRow = {
+  alias: string
+  ms: number
+  turns: number
+  attempt: string
+  start: string
+  user: string
+}
 export class Cloud {
   methods = new Library()
   owner = $state('')
@@ -218,6 +231,56 @@ export class Cloud {
       return
     }
     await setDoc(doc(this.db, 'users', this.owner, 'robots', robotKey(name)), { enabled, version: 1 })
+  }
+  watchResults(position: string, render: (rows: ResultRow[]) => void, fail: (message: string) => void) {
+    const rows = collection(this.db, 'scrambles', position, 'results')
+    const owner = this.owner
+    let top: ResultRow[] = [],
+      mine: ResultRow | undefined
+    const display = () => render(mine ? [...top, mine].sort((a, b) => a.ms - b.ms) : top)
+    const off = onSnapshot(
+      query(rows, orderBy('ms'), limit(100)),
+      { includeMetadataChanges: true },
+      (snap) => {
+        if (snap.metadata.hasPendingWrites) return
+        top = snap.docs
+          .filter((d) => d.id !== owner)
+          .map((d) => ({ ...d.data(), user: d.id }) as ResultRow)
+        display()
+      },
+      (e) => fail(description(e))
+    )
+    // Keep the solver's own entry removable even outside the first 100.
+    const offMine = onSnapshot(
+      doc(rows, owner),
+      { includeMetadataChanges: true },
+      (snap) => {
+        if (snap.metadata.hasPendingWrites) return
+        mine = snap.exists() ? ({ ...snap.data(), user: owner } as ResultRow) : undefined
+        display()
+      },
+      (e) => fail(description(e))
+    )
+    return () => {
+      off()
+      offMine()
+    }
+  }
+  async shareResult(a: Attempt, alias: string | null) {
+    if (!this.owner || !a.sequence || !a.id) throw Error('Sign in to share a recorded solve.')
+    const ref = doc(this.db, 'scrambles', a.sequence, 'results', this.owner)
+    if (alias === null) return deleteDoc(ref)
+    if (!/^[A-Za-z0-9_-]{1,24}$/.test(alias))
+      throw Error('Use letters, digits, underscores or hyphens for your alias.')
+    if (!(await getDocFromServer(doc(this.db, 'users', this.owner, 'events', a.id))).exists())
+      throw Error('Wait for this solve to finish backing up, then try again.')
+    await setDoc(ref, {
+      alias,
+      attempt: a.id,
+      start: a.start.join(''),
+      ms: a.turns.at(-1)!.time - a.turns[0].time,
+      turns: a.turns.length
+    })
   }
   async save(a: Attempt) {
     const sync = this.sync

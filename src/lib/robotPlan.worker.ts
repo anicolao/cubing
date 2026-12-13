@@ -1,8 +1,8 @@
-import { plan } from './robotPlan.ts'
+import { mountedPlan } from './robotPlan.ts'
 
-self.onmessage = ({ data }: MessageEvent<{ target: string[]; enabled: string }>) => {
+self.onmessage = ({ data }: MessageEvent<{ target: string[]; enabled: string; mount: string }>) => {
   try {
-    self.postMessage(plan(data.target, data.enabled))
+    self.postMessage(mountedPlan(data.target, data.enabled, data.mount))
   } catch (error) {
     self.postMessage(String(error))
   }

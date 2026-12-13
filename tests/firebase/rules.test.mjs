@@ -376,3 +376,48 @@ test('Robot health is private, keyed by advertised name and limited to installed
   for (const enabled of ['U', 'LL', 'x', 'RFDBL', true]) await check(commit(user, writes(enabled)), 403)
   await check(commit(user, writes('R', 'users/' + user.uid + '/robots/invalid')), 403)
 })
+
+test('Comparison summaries must match a private physical solve and only the solver can share or remove', async () => {
+  const user = await identity(),
+    other = await identity(),
+    guest = await identity(false)
+  const attempt = id(),
+    position = 'v1.club.1',
+    path = 'scrambles/' + position + '/results/' + user.uid
+  const start = apply(['R', 'U']).join('')
+  const body = {
+    mode: 'physical',
+    caseId: position,
+    title: 'Physical solve',
+    start,
+    turns: [
+      { token: "U'", time: 100 },
+      { token: "R'", time: 500 }
+    ]
+  }
+  const row = { alias: 'speedy', attempt, ms: 400, turns: 2, start }
+  const write = (patch = {}, target = path) => [
+    { update: { name: db + '/' + target, ...value({ ...row, ...patch }).mapValue } }
+  ]
+  await check(commit(user, write()), 403)
+  await check(commit(user, append(user.uid, 1, attempt, { body })), 200)
+  for (const patch of [
+    { ms: 200 },
+    { turns: 3 },
+    { alias: 'bad@name' },
+    { email: 'private' },
+    { start: '0'.repeat(54) }
+  ])
+    await check(commit(user, write(patch)), 403)
+  await check(commit(user, write({}, path.replace('club.1', 'club.2'))), 403)
+  await check(commit(user, write()), 200)
+  await check(read(other, path), 200)
+  await check(read(other, 'users/' + user.uid + '/events/' + attempt), 403)
+  for (const client of [guest, null]) await check(read(client, path), 403)
+  await check(commit(other, write()), 403)
+  const remove = [{ delete: db + '/' + path }]
+  await check(commit(other, remove), 403)
+  await check(commit(user, remove), 200)
+  await check(read(other, path), 404)
+  await check(read(user, 'users/' + user.uid + '/events/' + attempt), 200)
+})

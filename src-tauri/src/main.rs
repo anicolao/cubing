@@ -520,6 +520,7 @@ fn main() {
             relay::robot_connect,
             relay::robot_wake,
             relay::robot_prepare,
+            relay::robot_route,
             disconnect,
             history,
             signin::google_login

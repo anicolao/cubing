@@ -46,6 +46,17 @@ Use `nix run .` for the local release build or `nix build` to keep it under `res
 
 For an untimed walkthrough, choose **Practice → Review lesson** or **Learn → Follow along**. Turn your cube to match the highlighted move. The trainer tracks your progress and shows how to undo a mistake. Turn the bottom face twice in the same direction (D2) or select **Reset to start** to repeat the case. Reviews stay out of solve history.
 
+## Solve the same scrambles
+
+Open **Practice → Physical → Sequence**. Share the seed and starting number with a friend. For example, enter `club` and start at **12** on both devices. You can use a robot on either device. No account or network is needed to generate the same positions.
+
+- Follow the displayed turns with yellow up and green in front. For a half turn such as R2, turn the face twice in either direction.
+- **New scramble** advances one position. The app remembers where you left off on this device. Reconnecting or retrying a robot job keeps the pending target.
+- In **History**, select a solve and open **Compare results** to see your other attempts, repeat the scramble or continue from the following number. [Phone walkthrough](tests/baselines/darwin-arm64/sequence/README.md).
+- Sign in with Google and choose **Share result** to post one time per scramble under a chosen alias. Signed-in solvers with the seed can compare times, turn counts and time differences. Use **Unshare result** to remove your entry. Sharing leaves your move history and email private. A memorable seed may be easy to guess.
+
+The [generator](src/lib/scramble.ts) samples legal random 3×3 positions, excluding solved and single-move positions. It solves the target in two phases, reverses the solution and verifies all 54 labelled stickers. The scramble length varies. The app keeps lucky crosses and skips in the sequence. Official competitions require an approved scramble program.
+
 ## Learn CFOP triggers
 
 Open **Learn → Triggers**. Each lesson starts with a short sequence to practise as one gesture. Choose **Follow along** and turn your Bluetooth cube in any starting state. Once you can repeat the sequence smoothly, open the two examples to see it inside full algorithms.
@@ -84,7 +95,7 @@ In the desktop app, leave any shared room, choose your method and open **Practic
 4. Wait for the motors to stop. If **Finish Cube A by hand** appears, remove A and hold yellow up and green front. Follow the highlighted turns. Bluetooth advances the list and adds a correction for a wrong turn. These moves are untimed.
 5. At **Swap the cubes**, mount solved B and clear your hands. **The first solve turn on A starts the timer and preparation of B.** Finish A before completing any remaining setup turns on B. Repeat until **End session**.
 
-The app draws the same 20-turn, six-face scramble as ordinary physical practice. The [planner](src/lib/robotPlan.ts) works backward from that target to find a short manual finish. It uses enabled motors alone to reach the handoff. For example, when L is off, the robot cannot move the UL edge, so the hand turns put that edge in its target position. The app checks the complete combined result before sending a motor command. A new route can use more than 20 robot turns. A fully reachable scramble may need no hand turns at all.
+The robot uses the position selected in **Physical → Sequence**. The two cubes take consecutive numbers. A different mount changes the motor route while preserving the same coloured target. The [planner](src/lib/robotPlan.ts) works backward from that target to find a short manual finish. It uses enabled motors alone to reach the handoff. For example, when L is off, the robot cannot move the UL edge, so the hand turns put that edge in its target position. The app checks the complete combined result before sending a motor command. The motor route can take more turns than the displayed scramble. A fully reachable scramble may need no hand turns at all.
 
 **Paced** checks every quarter turn. Mount checks and undo always use this speed. **Fast** sends up to four quarter turns per write, without forcing a bottom turn between side turns. After a second of quiet the app checks the queue, command readback, reported turns, counter and position. [See the mixed-turn bench results](ROBOT_EXPERIMENTS.md#monster-go-without-forced-bottom-turns).
 

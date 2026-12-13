@@ -16,8 +16,8 @@
       "id": "armed",
       "caption": "Connect all three devices without moving the robot",
       "image": {
-        "blobDigest": "sha256:95bfca2d7ca940c8e7c3ceadf28171a6c5e15f42106b2dcebfa49c7c8e3a7244",
-        "byteLength": 232842,
+        "blobDigest": "sha256:b489249d57eb554377f3c293ff2b1430f3493f2d4f899e1379dcf9c2ecf1fa2b",
+        "byteLength": 233766,
         "width": 1240,
         "height": 920
       }
@@ -26,8 +26,8 @@
       "id": "swap",
       "caption": "Remove scrambled A and mount solved B",
       "image": {
-        "blobDigest": "sha256:be3815e53cfdc377e9215fff74dfa5d9454d2fd25802bcd1a497bae115c5d435",
-        "byteLength": 227365,
+        "blobDigest": "sha256:3e77e513969d1f060a123877ae89b261a98f8b03202c4f286a9efc19a5dfc2cf",
+        "byteLength": 227894,
         "width": 1240,
         "height": 920
       }
@@ -36,8 +36,8 @@
       "id": "parallel",
       "caption": "Solve A while the robot scrambles B",
       "image": {
-        "blobDigest": "sha256:5e28330aea4c812fe99b8fd13844a124f561b7fc58106303fa0516743d613147",
-        "byteLength": 225587,
+        "blobDigest": "sha256:e3538e5ad636cca40b9fee274a76fe1de18670512b77a29b960f7445f0f0d8d4",
+        "byteLength": 226303,
         "width": 1240,
         "height": 920
       }
@@ -46,8 +46,8 @@
       "id": "second",
       "caption": "Save the timed turns and switch to B",
       "image": {
-        "blobDigest": "sha256:c5e81ab145dd9d082dffc4ea7199fe179b40db02a7392f6932ffefbb11469b4f",
-        "byteLength": 232983,
+        "blobDigest": "sha256:9aa1f96a3097f41a02a0dfe81cad80169c9f157e5676e4e45a3954b5ed833ad3",
+        "byteLength": 234356,
         "width": 1240,
         "height": 920
       }

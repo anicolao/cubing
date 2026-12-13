@@ -8,6 +8,7 @@
     disconnect,
     wakeRobot,
     prepareRobot,
+    robotRoute,
     uid,
     type Device
   } from './native.ts'
@@ -17,11 +18,15 @@
   import { claws, oneAxis } from './robotHealth.ts'
   import type { Plan } from './robotPlan.ts'
   import type { Cloud } from './cloud.svelte.ts'
-  import { scramble, solved } from './cube.ts'
+  import { sequenceId, quarters, type Sequence } from './sequence.ts'
+  import type { scrambleQueue } from './scrambleQueue.ts'
+  import { apply, solved } from './cube.ts'
   import type { Method } from './method.ts'
   import Cube from './Cube.svelte'
   let {
     method,
+    sequence,
+    queue,
     save,
     exit,
     cloud,
@@ -29,6 +34,8 @@
     resume,
     review
   }: {
+    sequence: Sequence
+    queue: ReturnType<typeof scrambleQueue>
     cloud: Cloud
     background: boolean
     resume: () => void
@@ -90,6 +97,9 @@
     selection = value
     health = false
   }
+  let basePlan: Plan | null = null
+  let canonical: string[] = []
+  let routeRequest: number | undefined
   let plan = $state.raw<Plan | null>(null)
   let planning = $state(false)
   let worker: Worker | undefined
@@ -187,7 +197,7 @@
     busy = 'Connecting…'
     error = ''
     round = initial()
-    plan = null
+    basePlan = plan = null
     pace = 'paced'
     times = []
     try {
@@ -243,23 +253,42 @@
       planning = false
       void prepareRobot(key, cube, undo ? [] : plan.motors, confirm, undo, fast && !undo).catch(fail)
     }
-    if (retry && plan) return send()
-    plan = null
+    if (retry && basePlan) {
+      plan = basePlan
+      return send()
+    }
+    basePlan = plan = null
     planning = true
+    const seq = { ...sequence, number: sequence.number + Number(!!next.current) }
+    void queue
+      .get(seq)
+      .then((moves) => {
+        if (id !== generation) return
+        canonical = quarters(moves)
+        route(
+          'URFDLB',
+          (data) => {
+            basePlan = plan = data
+            send()
+          },
+          fail
+        )
+      })
+      .catch(fail)
+  }
+  function route(mount: string, done: (data: Plan) => void, fail: (e: unknown) => void) {
     try {
       worker ??= new Worker(new URL('./robotPlan.worker.ts', import.meta.url), { type: 'module' })
       worker.onmessage = ({ data }: MessageEvent<Plan | string>) => {
-        if (id !== generation) return
         if (typeof data === 'string') return fail(data)
-        plan = data
-        send()
+        done(data)
       }
       worker.onerror = () => {
         worker?.terminate()
         worker = undefined
         fail('Could not plan the scramble. No moves sent.')
       }
-      worker.postMessage({ target: scramble(), enabled })
+      worker.postMessage({ target: canonical, enabled, mount })
     } catch (e) {
       fail(e)
     }
@@ -279,7 +308,43 @@
       return
     }
     if (!connected) return
+    if (event.kind === 'mounted') {
+      if (event.cube !== round.preparing || !plan || undoing) return
+      planning = true
+      const { request, frame } = event
+      routeRequest = request
+      const id = generation
+      const respond = (data: Plan | null) => {
+        if (id !== generation || routeRequest !== request) return
+        routeRequest = undefined
+        planning = false
+        if (selection !== pinned) data = null
+        if (data) plan = data
+        void robotRoute(key, request, data?.motors ?? null).catch(() => {})
+      }
+      route(frame, respond, () => respond(null))
+      return
+    }
+    if (event.kind === 'blocked') {
+      planning = false
+      if (routeRequest !== undefined) {
+        worker?.terminate()
+        worker = undefined
+        routeRequest = undefined
+      }
+    }
     const result = receive(round, event, plan)
+    if (event.kind === 'prepared' && event.cube === round.preparing) {
+      const prepared = round.current ? result.round.next : result.round.current
+      if (prepared && apply(canonical).some((v, i) => v !== prepared.target[i])) {
+        update({
+          kind: 'blocked',
+          cube: event.cube,
+          reason: 'Scramble does not match the sequence. Solve the cube and retry.'
+        })
+        return
+      }
+    }
     if (!playing && result.round.current?.turns.length) began = performance.now()
     if (result.finished) {
       const solve = result.finished
@@ -288,6 +353,7 @@
       const attempt: Attempt = {
         id: uid(),
         occurredAtMs: Date.now(),
+        sequence: sequenceId(sequence),
         title: 'Robot session · ' + label(active),
         method,
         start: solve.target,
@@ -479,7 +545,9 @@
             {@const state = front ? current?.state : round.next?.state}
             <section class="puzzle" class:front aria-label={front ? 'Active cube' : 'Queued cube'}>
               <div class="cube-heading">
-                <span class="eyebrow">{front ? 'Active' : 'Queue'}</span>
+                <span class="eyebrow">
+                  {front ? 'Active' : 'Queue'} · #{sequence.number + Number(!front)}
+                </span>
                 <b>{label(slot)}</b>
               </div>
               <div class="model">

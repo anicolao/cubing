@@ -40,6 +40,11 @@ pub enum Event {
         count: usize,
         turns: Vec<String>,
     },
+    Mounted {
+        cube: usize,
+        frame: String,
+        request: u32,
+    },
     Prepared {
         cube: usize,
         turns: Vec<String>,
@@ -65,7 +70,30 @@ struct Job {
     burst: bool,
 }
 #[derive(Default)]
-pub struct Control(Mutex<Option<(String, String, oneshot::Sender<Job>)>>);
+pub struct Control(
+    Mutex<Option<(String, String, oneshot::Sender<Job>)>>,
+    Mutex<Option<(String, u32, oneshot::Sender<Option<Vec<String>>>)>>,
+);
+
+// Only a pending mount check can receive a replacement route. A delayed
+// response must never be interpreted as a new request to start the robot.
+#[tauri::command]
+pub fn robot_route(
+    radio: State<'_, Radio>,
+    session: String,
+    request: u32,
+    moves: Option<Vec<String>>,
+) -> Result<()> {
+    let mut pending = radio.relay.1.lock().unwrap();
+    if pending
+        .as_ref()
+        .is_some_and(|(s, n, _)| s == &session && *n == request)
+    {
+        let (_, _, send) = pending.take().unwrap();
+        return send.send(moves).map_err(|_| "Mount check expired.".into());
+    }
+    Err("No matching mount check.".into())
+}
 
 fn profile(enabled: &str) -> Result<()> {
     if enabled
@@ -179,6 +207,7 @@ pub async fn robot_connect(
         res = run(&devices, addresses, &session, &enabled, &radio.relay, &channel) => res,
     };
     radio.relay.0.lock().unwrap().take();
+    radio.relay.1.lock().unwrap().take();
     release(&devices).await;
     result
 }
@@ -522,11 +551,29 @@ async fn drive_burst(
     Ok(())
 }
 
+#[cfg(test)]
 async fn prepare(
     station: &mut impl Station,
     job: &Job,
     reference: &mut Reference,
+    progress: impl FnMut(&[String]) -> Result<()>,
+) -> Result<(Vec<String>, String)> {
+    prepare_framed(
+        station,
+        job,
+        reference,
+        progress,
+        None::<fn(String) -> std::future::Ready<Result<Vec<String>>>>,
+    )
+    .await
+}
+
+async fn prepare_framed<F: std::future::Future<Output = Result<Vec<String>>>>(
+    station: &mut impl Station,
+    job: &Job,
+    reference: &mut Reference,
     mut progress: impl FnMut(&[String]) -> Result<()>,
+    replan: Option<impl FnOnce(String) -> F>,
 ) -> Result<(Vec<String>, String)> {
     validate(job.cube, &job.moves, &job.enabled)?;
     let pending = reference.pending.take();
@@ -584,9 +631,24 @@ async fn prepare(
     }
     let frame = sensor_frame(&probes, &check)?;
     reference.solved = start;
+    reference.trail = None;
+    let moves = if let Some(plan) = replan.filter(|_| frame != "URFDLB") {
+        let route = plan(frame.clone()).await?;
+        validate(job.cube, &route, &job.enabled)?;
+        // Planning may have taken a few seconds. Recheck before motion.
+        if gan::position(station.snapshot().await?) != start {
+            return Err("Cube moved while planning. Check the mount and retry.".into());
+        }
+        route
+    } else {
+        job.moves.clone()
+    };
+    if moves.is_empty() {
+        return Ok((vec![], frame));
+    }
     let trail = reference.trail.insert(Trail::new(start));
     let mut turns = vec![];
-    for motors in job.moves.chunks(if job.burst { 4 } else { 1 }) {
+    for motors in moves.chunks(if job.burst { 4 } else { 1 }) {
         let expected = motors
             .iter()
             .map(|motor| {
@@ -609,7 +671,7 @@ async fn prepare(
                 )
             })?;
         } else {
-            let step = format!("Scramble turn {} of {}", turns.len() + 1, job.moves.len());
+            let step = format!("Scramble turn {} of {}", turns.len() + 1, moves.len());
             let before = trail.record(&motors[0], &expected[0]);
             drive(
                 station,
@@ -765,6 +827,7 @@ async fn run(
     let work = async {
         let mut references = [Reference::default(), Reference::default()];
         let mut event = Event::Ready;
+        let mut request = 0u32;
         loop {
             let (tx, rx) = oneshot::channel();
             *control.0.lock().unwrap() = Some((session.to_owned(), enabled.to_owned(), tx));
@@ -781,6 +844,7 @@ async fn run(
                 (&mut b[0], &mut a[0])
             };
             let cube = job.cube;
+            request = request.wrapping_add(1);
             let report = |count, turns| {
                 channel
                     .send(Event::Progress { cube, count, turns })
@@ -795,20 +859,44 @@ async fn run(
                         .await?;
                     Ok::<_, String>(Event::Recovered { cube })
                 } else {
-                    let (turns, frame) = prepare(&mut station, &job, reference, |turns| {
-                        report(turns.len(), turns.to_vec())
-                    })
+                    let (turns, frame) = prepare_framed(
+                        &mut station,
+                        &job,
+                        reference,
+                        |turns| report(turns.len(), turns.to_vec()),
+                        Some(|frame| async move {
+                            let (tx, rx) = oneshot::channel();
+                            *control.1.lock().unwrap() = Some((session.to_owned(), request, tx));
+                            channel
+                                .send(Event::Mounted {
+                                    cube,
+                                    frame,
+                                    request,
+                                })
+                                .map_err(error)?;
+                            timeout(Duration::from_secs(10), rx)
+                                .await
+                                .ok()
+                                .and_then(|r| r.ok())
+                                .flatten()
+                                .ok_or_else(|| {
+                                    "Could not plan for this mount. Check the cube and retry."
+                                        .into()
+                                })
+                        }),
+                    )
                     .await?;
                     Ok(Event::Prepared { cube, turns, frame })
                 }
             };
             // Bound the session even if an individual snapshot stops responding.
-            let count = if job.recover { 81 } else { job.moves.len() };
+            let count = if job.recover { 81 } else { 80 };
             let budget = Duration::from_secs(30 + 3 * count as u64);
             let result = tokio::select! {
                 res = hand.listen(channel) => return res,
                 res = timeout(budget, action) => res,
             };
+            control.1.lock().unwrap().take();
             event = result
                 .unwrap_or_else(|_| {
                     Err("Robot timed out. Check the cube and robot before retrying.".into())
@@ -973,6 +1061,50 @@ mod tests {
         assert_eq!(frame, "DLFURB");
         assert_eq!(fake.commands, 24);
         assert_eq!(progress, (1..=20).collect::<Vec<_>>());
+    }
+
+    #[tokio::test]
+    async fn rotated_mount_validates_replacement_before_scrambling() {
+        let home = Reference::default().solved;
+        let job = Job {
+            enabled: "RFDB".into(),
+            cube: 0,
+            moves: vec!["R".into()],
+            confirm: false,
+            recover: false,
+            burst: false,
+        };
+        for (replacement, changed) in [("L", false), ("F", true), ("F", false)] {
+            let mut after = home;
+            if changed {
+                after[12] ^= 4;
+            }
+            let mut fake = FakeStation {
+                states: vec![home, after],
+                commands: 0,
+                mismatch: None,
+                stale: None,
+                position: home,
+            };
+            let result = prepare_framed(
+                &mut fake,
+                &job,
+                &mut Reference::default(),
+                |_| Ok(()),
+                Some(|frame: String| async move {
+                    assert_eq!(frame, "DLFURB");
+                    Ok(vec![replacement.into()])
+                }),
+            )
+            .await;
+            if changed || replacement == "L" {
+                assert!(result.is_err());
+                assert_eq!(fake.commands, 4);
+            } else {
+                assert_eq!(result.unwrap().0, ["F"]);
+                assert_eq!(fake.commands, 5);
+            }
+        }
     }
 
     #[tokio::test]
