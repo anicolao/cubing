@@ -36,8 +36,8 @@
       "id": "boundary",
       "caption": "Jump to the last turn of the cross",
       "image": {
-        "blobDigest": "sha256:efa7d33de18e66c5a2e7286ab7a0e568b4615144f926c342d5b7464c54d59408",
-        "byteLength": 243932,
+        "blobDigest": "sha256:f9c6a52d051aca0498246f4d4fe93fb99f1f151e60cb3fb58b1fa50e91ab603e",
+        "byteLength": 218418,
         "width": 1240,
         "height": 920
       }
@@ -46,18 +46,18 @@
       "id": "shortest",
       "caption": "Compare the shortest legal cross with the recorded moves",
       "image": {
-        "blobDigest": "sha256:f3a25026cb9ceb38dbd8c287c50ca7b83252cc06f87985b9788079d911e51cb0",
-        "byteLength": 154156,
+        "blobDigest": "sha256:9e37e454a032d113a6f86b6376a34507986325d262f711f0bb09de68edaee216",
+        "byteLength": 240445,
         "width": 1240,
-        "height": 920
+        "height": 983
       }
     },
     {
       "id": "compare",
       "caption": "Compare the same moves with Roux without changing history",
       "image": {
-        "blobDigest": "sha256:f9acfc461dabd04b6c08ae67820472788cd9e97b224c0fc5febc253ce174f967",
-        "byteLength": 238043,
+        "blobDigest": "sha256:bb0b988d3f4ad5be31cadfde75a8d34265c311b9c2b2d12985661d6d1b7cf222",
+        "byteLength": 215904,
         "width": 1240,
         "height": 920
       }

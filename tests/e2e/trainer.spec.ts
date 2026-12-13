@@ -277,9 +277,16 @@ test('Use a smart cube and replay a saved attempt', async ({ page }, info) => {
     async () => {
       await page.locator('.record').click()
       await page.getByTitle('Go to move 3', { exact: true }).click()
+      await expect(page.getByRole('button', { name: /Cross · Potential/ })).toBeEnabled()
     },
     () => cube(page, apply(['U', 'F2'], courses[0][0].start))
   )
+  await page.getByRole('button', { name: /Cross · Potential/ }).click()
+  await emit(page, 'D', 3000)
+  await expect(page.locator('.transport')).toContainText('1 / 2')
+  await emit(page, "D'", 3400)
+  await expect(page.locator('.transport')).toContainText('0 / 2')
+  await expect(page.locator('.sticker.muted')).toHaveCount(40)
   s.finish()
 })
 
@@ -646,7 +653,8 @@ test('Create a method and inspect a recorded stage', async ({ page }, info) => {
     'Jump to the last turn of the cross',
     async () => {
       await click(page, 'Review splits')
-      await splits.getByRole('button', { name: /White edges/ }).click()
+      await click(page, 'End of White edges')
+      await expect(page.getByRole('button', { name: 'White edges · Potential · 0.50 s' })).toBeEnabled()
     },
     async () => {
       await expect(page.locator('.transport')).toContainText('5 / 5')
@@ -657,32 +665,55 @@ test('Create a method and inspect a recorded stage', async ({ page }, info) => {
     'shortest',
     'Compare the shortest legal cross with the recorded moves',
     async () => {
-      await click(page, 'Compare')
-      await expect(page.getByText('Shortest', { exact: true })).toBeVisible()
-      await page.getByTitle('Next move', { exact: true }).last().click()
+      await click(page, 'White edges · Potential · 0.50 s')
+      await expect(page.locator('.transport')).toContainText('0 / 2')
+      await page.getByTitle('Next move', { exact: true }).click()
     },
     async () => {
-      const dialog = page.getByRole('dialog')
-      await expect(dialog).toContainText('2 fewer moves')
-      await expect(dialog).toContainText('0.50 s saved')
-      await expect(dialog).toContainText('Outside this stage’s move set · R')
-      await expect(dialog.locator('[data-state]')).toHaveAttribute(
+      await expect(splits).toContainText('2 fewer moves')
+      await expect(splits).toContainText('0.50 s saved')
+      await expect(splits).toContainText('Outside this stage’s move set · R')
+      await expect(page.locator('[data-state]')).toHaveAttribute(
         'data-state',
         apply(['U'], courses[0][0].start).join('')
       )
+      await expect(page.locator('.sticker.muted')).toHaveCount(40)
+      const bars = await page
+        .locator('.track span')
+        .evaluateAll((nodes) =>
+          nodes.map((n) => [n.getBoundingClientRect().width, getComputedStyle(n).backgroundColor])
+        )
+      expect(bars[0][0]).toBeCloseTo(Number(bars[1][0]) * 2, 1)
+      expect(bars[0][1]).not.toEqual(bars[1][1])
     }
   )
+  await test.step('Switch routes and play just the recorded phase', async () => {
+    await click(page, 'White edges · Actual · 1.00 s')
+    await expect(page.locator('[data-state]')).toHaveAttribute(
+      'data-state',
+      courses[0][0].start.join('')
+    )
+    await click(page, 'Play Yours · White edges')
+    await page.clock.runFor(3000)
+    await expect(page.locator('.transport')).toContainText('4 / 4')
+    await expect(page.getByTitle('Play moves')).toBeVisible()
+    await click(page, 'Focus pieces')
+    await cube(page, apply(['U', 'F2'], courses[0][0].start))
+    await click(page, 'Suggested move 1 U')
+    await expect(page.locator('.transport')).toContainText('1 / 2')
+  })
   await s.step(
     'compare',
     'Compare the same moves with Roux without changing history',
     async () => {
-      await click(page, 'Close')
       await picker.click()
       await page.getByRole('button', { name: /Roux/ }).click()
       await click(page, 'Analyse replay')
     },
     async () => {
       await expect(splits).toContainText('First block')
+      await expect(page.locator('.phase-caption')).toHaveCount(0)
+      await expect(splits.getByText(/Queued|Searching/)).toHaveCount(0)
       await expect(page.getByText(/Recorded with Cross training/)).toBeVisible()
     }
   )
@@ -717,17 +748,18 @@ test('Editing and deleting a private draft leaves a saved solve intact on a phon
   await page.locator('.record').click()
   await expect(page.locator('.splits')).toContainText('Initial cross')
   await expect(picker).toContainText('Personal CFOP')
-  const workers = new Set(page.workers())
-  await click(page, 'Compare')
-  await expect(page.getByText('Shortest', { exact: true })).toBeVisible()
-  expect(await page.locator('dialog').evaluate((e) => e.scrollWidth <= e.clientWidth)).toBeTruthy()
-  const searchWorker = page.workers().find((w) => !workers.has(w))
-  expect(searchWorker).toBeDefined()
-  await click(page, 'Close')
-  await click(page, 'Compare')
-  await expect(page.getByText('Shortest', { exact: true })).toBeVisible()
-  expect(page.workers().filter((w) => !workers.has(w))).toEqual([searchWorker])
-  await click(page, 'Close')
+  const potential = page.getByRole('button', { name: /Initial cross · Potential/ })
+  await expect(potential).toBeEnabled()
+  const workers = page.workers()
+  expect(workers.length).toBeGreaterThan(0)
+  await potential.click()
+  await expect(page.locator('.sequence')).toHaveCount(2)
+  expect(await page.locator('.splits').evaluate((e) => e.scrollWidth <= e.clientWidth)).toBeTruthy()
+  await click(page, 'Full solve')
+  await click(page, 'Back to history')
+  await page.locator('.record').click()
+  await expect(potential).toBeEnabled()
+  expect(page.workers()).toEqual(workers)
   await picker.click()
   await expect(page.getByLabel('Method ID', { exact: true })).toHaveCount(0)
   await expect(page.getByRole('button', { name: 'Duplicate' })).toBeVisible()
@@ -747,16 +779,80 @@ test('History detects a blue Roux block and jumps to the actual split on a phone
   await expect(selector.locator('option:checked')).toHaveText('Auto · Blue / White')
   const splits = page.locator('.splits')
   expect(await splits.evaluate((el) => el.scrollWidth <= el.clientWidth)).toBeTruthy()
-  const jump = splits.getByRole('button', { name: /First block/ })
+  const jump = splits.getByRole('button', { name: 'End of First block' })
   await jump.click()
   await expect(page.locator('.transport')).toContainText('4 / 29')
   await cube(page, apply(['B', 'L', 'F', 'D'], attempt.start))
-  await splits.getByRole('button', { name: /CMLL/ }).click()
+  await click(page, 'End of CMLL')
   await expect(page.locator('.transport')).toContainText('16 / 29')
+  await splits.locator('.expand').filter({ hasText: 'Second block' }).click()
+  await expect(page.locator('[data-state]')).toHaveAttribute(
+    'data-state',
+    apply(['B', 'L', 'F', 'D'], attempt.start).join('')
+  )
+  await expect(page.locator('.sticker.muted')).toHaveCount(36)
+  await page.getByRole('button', { name: /CMLL · Potential/ }).click()
+  await expect(page.locator('.sequence').last()).toBeInViewport({ ratio: 1 })
+  await expect(page.locator('.scene')).toBeInViewport({ ratio: 1 })
   await selector.selectOption({ label: 'Red / White' })
+  await expect(page.locator('.phase-caption')).toHaveCount(0)
   await jump.click()
   await expect(page.locator('.transport')).toContainText('27 / 29')
   await selector.selectOption('auto')
   await jump.click()
   await expect(page.locator('.transport')).toContainText('4 / 29')
+})
+
+test('Explore the time chart and replay a Roux phase', async ({ page }, info) => {
+  const s = story(page, info, 'analysis', 'Compare phases of a blue Roux solve')
+  const attempt = blueBlock()
+  await page.addInitScript(
+    (record) => localStorage.setItem('attempts', JSON.stringify([record])),
+    attempt
+  )
+  await s.step(
+    'times',
+    'Compare actual and potential times for four phases',
+    async () => {
+      await page.goto('/')
+      await click(page, 'History')
+      await page.locator('.record').click()
+    },
+    async () => {
+      await expect(page.locator('.chart .barline:enabled')).toHaveCount(8)
+      await expect(page.locator('.recording button')).toHaveCount(29)
+    }
+  )
+  await s.step(
+    'corners',
+    'Expand the corner phase and follow only its four corners',
+    async () => {
+      await page.locator('.expand').filter({ hasText: 'CMLL' }).click()
+      await page.getByTitle('Next move', { exact: true }).click()
+    },
+    async () => {
+      await expect(page.locator('.sequence')).toHaveCount(2)
+      await expect(page.locator('.sticker.muted')).toHaveCount(36)
+      await expect(page.locator('[data-state]')).toHaveAttribute(
+        'data-state',
+        apply(
+          attempt.turns.slice(0, 8).map((t) => t.token),
+          attempt.start
+        ).join('')
+      )
+    }
+  )
+  await page.getByRole('button', { name: /CMLL · Potential/ }).click()
+  await expect(page.locator('.transport')).toContainText('0 / 7')
+  await expect(page.locator('[data-state]')).toHaveAttribute(
+    'data-state',
+    apply(
+      attempt.turns.slice(0, 7).map((t) => t.token),
+      attempt.start
+    ).join('')
+  )
+  await page.locator('.expand').filter({ hasText: 'CMLL' }).click()
+  await expect(page.locator('.sequence')).toHaveCount(0)
+  await expect(page.locator('.sticker.muted')).toHaveCount(0)
+  s.finish()
 })

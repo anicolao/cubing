@@ -66,8 +66,8 @@
       "id": "replay",
       "caption": "Replay the recorded turns through the final position",
       "image": {
-        "blobDigest": "sha256:4dc571258d8b9a4ebdb92b5b38f52f19aa2e32f5374dc94eb6035ac17d8cee5c",
-        "byteLength": 241404,
+        "blobDigest": "sha256:2700a682175de8ced223ed857a3132cc59953f53f96164119dee4213538323a6",
+        "byteLength": 214988,
         "width": 1240,
         "height": 920
       }
