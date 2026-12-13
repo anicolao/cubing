@@ -1,4 +1,6 @@
 mod gan;
+mod relay;
+mod robot;
 mod signin;
 use btleplug::{
     api::{
@@ -31,6 +33,7 @@ struct Radio {
     devices: Mutex<HashMap<String, Peripheral>>,
     scan_stop: Mutex<Option<oneshot::Sender<()>>>,
     sessions: Sessions,
+    relay: relay::Control,
 }
 
 // The native process outlives a webview reload. A new scan or connection
@@ -96,6 +99,7 @@ async fn discover(
     radio: &Radio,
     channel: Channel<Device>,
     stop: oneshot::Receiver<()>,
+    robots: bool,
 ) -> Result<()> {
     let mut slot = radio.adapter.lock().await;
     if slot.is_none() {
@@ -146,7 +150,10 @@ async fn discover(
             let Ok(Some(props)) = p.properties().await else {
                 continue;
             };
-            let Some(name) = props.local_name.filter(|name| cube_name(name)) else {
+            let Some(name) = props
+                .local_name
+                .filter(|name| cube_name(name) && (robots || !robot::named(name)))
+            else {
                 continue;
             };
             radio.devices.lock().unwrap().insert(key.clone(), p);
@@ -164,7 +171,11 @@ async fn discover(
 }
 
 #[tauri::command]
-async fn scan(radio: State<'_, Radio>, channel: Channel<Device>) -> Result<()> {
+async fn scan(
+    radio: State<'_, Radio>,
+    channel: Channel<Device>,
+    robots: Option<bool>,
+) -> Result<()> {
     let (tx, rx) = oneshot::channel();
     let active = radio.scan_stop.lock().unwrap().replace(tx);
     if let Some(previous) = active {
@@ -172,7 +183,7 @@ async fn scan(radio: State<'_, Radio>, channel: Channel<Device>) -> Result<()> {
     }
     // A connected cube may not advertise until its old link is released.
     radio.sessions.stop().await;
-    discover(&radio, channel, rx).await
+    discover(&radio, channel, rx, robots.unwrap_or(false)).await
 }
 
 #[tauri::command]
@@ -506,6 +517,9 @@ fn main() {
             scan,
             stop_scan,
             connect,
+            relay::robot_connect,
+            relay::robot_wake,
+            relay::robot_prepare,
             disconnect,
             history,
             signin::google_login

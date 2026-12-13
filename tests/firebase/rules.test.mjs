@@ -358,3 +358,21 @@ test('Attempt snapshots support up to ten stages while rejecting malformed metho
   fields.method = value(method)
   await check(commit(user, writes), 200)
 })
+
+test('Robot health is private, keyed by advertised name and limited to installed motors', async () => {
+  const user = await identity(),
+    other = await identity(),
+    guest = await identity(false)
+  const path = 'users/' + user.uid + '/robots/GAN-1234'
+  const writes = (enabled, key = path) => [
+    { update: { name: db + '/' + key, ...value({ version: 1, enabled }).mapValue } }
+  ]
+  for (const enabled of ['RFDLB', 'RFDB', '']) await check(commit(user, writes(enabled)), 200)
+  await check(read(user, path), 200)
+  for (const client of [other, guest, null]) {
+    await check(read(client, path), 403)
+    await check(commit(client, writes('L')), 403)
+  }
+  for (const enabled of ['U', 'LL', 'x', 'RFDBL', true]) await check(commit(user, writes(enabled)), 403)
+  await check(commit(user, writes('R', 'users/' + user.uid + '/robots/invalid')), 403)
+})

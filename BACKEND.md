@@ -27,6 +27,14 @@ The [backup client](src/lib/backup.ts) follows the event log pattern in Heaven�
 
 Version 1 records an `AttemptRecorded` event with its original time when known, server commit time, revision, physical or drill mode, case identifier, title, initial 54 stickers in URFDLB order and ordered quarter turns with millisecond offsets. The rules cap attempts at 10,000 turns. Preserve lesson indices and goals when changing the course catalogue. The rules reserve `PreferenceSet` and `AttemptRemoved` for future controls. The current UI writes completed attempts only.
 
+## Robot health
+
+The signed-in trainer listens to one private Firestore document at `users/{uid}/robots/{name}`. The key uses the uppercase GAN advertisement, taking the live name in brackets over a cached alias. Adapter IDs vary across platforms. Two robots advertising identical names share a profile within an account.
+
+The version 1 document stores `enabled`, an ordered subset of `RFDLB`. An empty string disables all motors. Only a server-confirmed missing document defaults to all five claws. Pending or cached reads cannot grant initial permission to move. The app pins the loaded selection when connecting. If the selection changes, reconnect before issuing another job. An in-flight job retains its original profile.
+
+Signed-out settings use local storage keyed by the adapter’s robot ID. They stay separate from private account profiles. The trainer writes only explicitly saved settings. The independent bench CLI has no account access.
+
 ## Methods and stage analysis
 
 The [method editor](src/lib/Methods.svelte) follows the stage target approach of [BlueRoux’s mask editor](https://github.com/anicolao/blueroux/blob/main/src/routes/(app)/mask_editor/%2Bpage.svelte). This implementation uses one ordered sequence of up to ten targets. Each has a name, a 54-bit sticker mask in URFDLB order and an optional U adjustment. Fixed centres have zero bits. The final target covers all 48 movable stickers exactly.

@@ -30,6 +30,7 @@
     Workflow,
     Layers
   } from '@lucide/svelte'
+  import RobotSession from '../lib/RobotSession.svelte'
   import Cube from '../lib/Cube.svelte'
   import Badge from '../lib/Badge.svelte'
   import { courses, stages, goals } from '../lib/lessons.ts'
@@ -56,12 +57,13 @@
   import Splits from '../lib/Splits.svelte'
   import { analyseInFrame, cfop, type Method } from '../lib/method.ts'
   import './style.css'
-  type View = 'Learn' | 'Review' | 'Practice' | 'History' | 'Replay'
+  type View = 'Learn' | 'Review' | 'Practice' | 'History' | 'Replay' | 'Robot'
   const pages = [
     { label: 'Learn', icon: BookOpen },
     { label: 'Practice', icon: Timer },
     { label: 'History', icon: History }
   ] as const
+  let robotOpen = $state(false)
   let view = $state<View>('Learn'),
     stage = $state(0),
     index = $state(0),
@@ -217,6 +219,7 @@
       }
       triggerIndex = -1
     }
+    if (robotOpen && dest !== 'History' && dest !== 'Replay') dest = 'Robot'
     view = dest
     physical = full
     expanded = false
@@ -293,8 +296,20 @@
       lesson: index
     }
     recorded = attempt
+    saveAttempt(attempt)
+  }
+  function saveAttempt(attempt: Attempt) {
     records = [attempt, ...records]
     cloud.save(attempt).catch((e) => (storageError = 'Save failed. ' + String(e)))
+  }
+  async function enterRobot() {
+    cancelScan()
+    if (device || busy) await detach(false)
+    if (view === 'Practice' && physical) {
+      problem = ''
+      robotOpen = true
+      go('Robot')
+    }
   }
   function turn(token: string, time: number, bluetooth = false) {
     if (cloud.onBoard) {
@@ -547,12 +562,16 @@
 />
 <header>
   <div class="bar">
-    <button class="brand" onclick={() => go('Learn')}><img src="/logo.svg" alt="" />Cubing</button>
+    <button class="brand" onclick={() => go(robotOpen ? 'Robot' : 'Learn')}>
+      <img src="/logo.svg" alt="" />Cubing
+    </button>
     <nav>
       {#if !cloud.onBoard}
         {#each pages as p}
           <button
+            disabled={robotOpen && p.label === 'Learn'}
             class:active={view === p.label ||
+              (view === 'Robot' && p.label === 'Practice') ||
               (view === 'Replay' && p.label === 'History') ||
               (reviewing && p.label === 'Learn')}
             onclick={() => go(p.label)}
@@ -561,18 +580,19 @@
           </button>
         {/each}
       {/if}
-      <button disabled={!ready} class:active={cloud.owner} onclick={() => open('rooms')}>
+      <button disabled={!ready || robotOpen} class:active={cloud.owner} onclick={() => open('rooms')}>
         <Users size={17} />{cloud.owner ? 'Rooms' : 'Sign in'}
       </button>
     </nav>
     <button
       class="pair"
+      disabled={robotOpen}
       class:connected={device}
       onclick={() => open('pair')}
       title={device ? signalHelp : undefined}
     >
       <Bluetooth size={17} />{device?.name ??
-        (busy ? 'Connecting…' : scanning ? 'Scanning…' : 'Connect cube')}
+        (busy ? 'Connecting…' : scanning ? 'Scanning…' : robotOpen ? 'Robot session' : 'Connect cube')}
       {#if device}
         <span class="signal" aria-hidden="true">
           <span class="light">
@@ -589,7 +609,7 @@
 </header>
 
 <main>
-  {#if cloud.error && !popup}<button class="warning" onclick={() => open('rooms')}>
+  {#if cloud.error && !popup && !robotOpen}<button class="warning" onclick={() => open('rooms')}>
       {cloud.error} · Rooms
     </button>{/if}
   {#if cloud.room}
@@ -610,9 +630,23 @@
   {#if problem && !popup}<button class="warning" onclick={() => open('pair')}>
       {problem} · Manage connection
     </button>{/if}
+  {#if robotOpen}
+    <RobotSession
+      {cloud}
+      method={cloud.methods.selected}
+      save={saveAttempt}
+      background={view !== 'Robot'}
+      resume={() => go('Robot')}
+      review={showReplay}
+      exit={() => {
+        robotOpen = false
+        go('Practice', true)
+      }}
+    />
+  {/if}
   {#if cloud.onBoard}
     <SharedBoard {cloud} paired={!!device} />
-  {:else}
+  {:else if view !== 'Robot'}
     <div class="headline" class:with-method={practice || view === 'Replay'}>
       <div>
         <div class="eyebrow">
@@ -712,7 +746,8 @@
             <h2>No solves yet</h2>
             <p>Finish a drill or a physical solve to replay it here.</p>
             <button class="primary" onclick={() => go('Practice')}>
-              Start practice <ArrowRight size={18} />
+              {robotOpen ? 'Return to robot' : 'Start practice'}
+              <ArrowRight size={18} />
             </button>
           </div>{/each}
       </section>
@@ -989,7 +1024,15 @@
                 <Repeat2 size={17} />
                 {physical ? 'New scramble' : 'Retry'}
               </button>
-              {#if !physical}<button
+              {#if physical && native && !cloud.room}
+                <button
+                  class="primary"
+                  disabled={!ready || !!busy || (!session.done && session.turns.length > 0)}
+                  onclick={enterRobot}
+                >
+                  Robot session
+                </button>
+              {:else if !physical}<button
                   class="primary"
                   onclick={() => (session.done ? advance(1) : go('Review'))}
                 >
@@ -1052,7 +1095,11 @@
               </div>
             {:else}
               <button class="primary wide" onclick={() => go('Practice', !!replay?.physical)}>
-                {replay?.physical ? 'New physical solve' : 'Practise this case'}
+                {robotOpen
+                  ? 'Return to robot'
+                  : replay?.physical
+                    ? 'New physical solve'
+                    : 'Practise this case'}
                 <ArrowRight size={18} />
               </button>
             {/if}
@@ -1081,7 +1128,9 @@
               ? 'Face keys turn clockwise · Shift reverses direction'
               : 'Use ← and → to step through moves'}
         </span>
-        <button onclick={() => open('cases')}><BookMarked size={16} /> Case library</button>
+        {#if !robotOpen}<button onclick={() => open('cases')}>
+            <BookMarked size={16} /> Case library
+          </button>{/if}
       </footer>
     {/if}
   {/if}

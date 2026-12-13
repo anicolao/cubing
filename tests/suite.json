@@ -1,5 +1,7 @@
 {
   "analysis": ["times", "corners"],
+  "robot-health": ["profile", "handoff", "correction"],
+  "robot": ["pair", "armed", "swap", "parallel", "second"],
   "method": ["library", "edit", "result", "boundary", "shortest", "compare"],
   "learn": ["cross", "insert", "rotate", "pair", "oll", "pll"],
   "triggers": ["isolate", "complete", "line", "repeat", "sledgehammer"],

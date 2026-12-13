@@ -56,6 +56,58 @@ With a connected cube, B starts **Follow along**. R also starts it for an isolat
 
 See the [trigger lessons](CFOP.md#learn-six-triggers) and [illustrated walkthrough](tests/baselines/darwin-arm64/triggers/README.md).
 
+## Control a GAN robot from the terminal
+
+From the repo root, run `./robot --dry-run` to try the keys without Bluetooth. Use `./robot --scan` to find the robot name. Release the robot in any other app, then run `./robot GAN-901e` with your robot’s exact name. The launcher uses Nix on macOS and Linux. Connecting sends no turns.
+
+Tap one key at **Ready**. No Enter is needed. Directions are viewed looking straight at each face of the robot.
+
+| Motor | Clockwise | Counterclockwise |
+| --- | --- | --- |
+| Front | `f` or `1` | `F` or `!` |
+| Right | `r` or `2` | `R` or `@` |
+| Back | `b` or `3` | `B` or `#` |
+| Left | `l` or `4` | `L` or `$` |
+| Down | `d` or `5` | `D` or `%` |
+
+For the bottom face, clockwise means looking up from underneath. From the front, `d` moves the bottom row to the right and `D` moves it to the left.
+
+Press `?` for help or `q` to quit. Each tap sends one quarter turn. The CLI waits a second, checks the queue and readback, and discards input received during the turn. It exits on errors without retrying. This mode talks only to the robot. **Check alignment before each turn and keep hands clear.** An empty queue cannot confirm physical alignment. If it jams, switch off power before handling it. Quitting cannot cancel a command already sent.
+
+## Alternate two cubes with a GAN robot
+
+In the desktop app, leave any shared room, choose your method and open **Practice → Physical → Robot session**. This releases the single-cube connection. Start with two solved GAN Gen 2 compatible cubes, including the Monster Go and iCarry.
+
+1. Select the robot and open **Robot health** before waking or connecting. Switch off any claw that cannot turn freely in both directions. All five installed claws start enabled. Top has no claw. **Save health** syncs to your signed-in account for this robot. Signed-out settings stay local and separate. Check the selection when you change accounts. The separate bench CLI has its own controls.
+2. Seat cube A. With only one working axis, mount white up and green front. Otherwise the app checks orientation by turning two perpendicular enabled faces and undoing each. To wake a sleeping cube, clear your hands and choose **Wake mounted cube**. This uses an enabled claw. If all claws are off, wake both cubes by hand.
+3. Select A and B, choose **Connect all three**, then choose a speed. Connecting leaves the motors idle. Clear your hands and choose **Scramble cube A**.
+4. Wait for the motors to stop. If **Finish Cube A by hand** appears, remove A and hold yellow up and green front. Follow the highlighted turns. Bluetooth advances the list and adds a correction for a wrong turn. These moves are untimed.
+5. At **Swap the cubes**, mount solved B and clear your hands. **The first solve turn on A starts the timer and preparation of B.** Finish A before completing any remaining setup turns on B. Repeat until **End session**.
+
+The app draws the same 20-turn, six-face scramble as ordinary physical practice. The [planner](src/lib/robotPlan.ts) works backward from that target to find a short manual finish. It uses enabled motors alone to reach the handoff. For example, when L is off, the robot cannot move the UL edge, so the hand turns put that edge in its target position. The app checks the complete combined result before sending a motor command. A new route can use more than 20 robot turns. A fully reachable scramble may need no hand turns at all.
+
+**Paced** checks every quarter turn. Mount checks and undo always use this speed. **Fast** sends up to four quarter turns per write, without forcing a bottom turn between side turns. After a second of quiet the app checks the queue, command readback, reported turns, counter and position. [See the mixed-turn bench results](ROBOT_EXPERIMENTS.md#monster-go-without-forced-bottom-turns).
+
+**Keep hands clear through all pauses.** Ending a session stops future commands. Up to four turns already sent can still finish. Wait for all movement to stop before touching the cube. Wake sends a turn and its inverse with a one-second pause.
+
+**If the cube reports an extra turn**, the app stops sending motor commands. In paced mode the warning shows the step, the 90° request and the last command the robot reports, when available. Both use the robot’s frame. The cube reports its own face names, so a bottom motor request of `D` can produce `U U` when the cube’s U face points down. That means the cube sensed a 180° turn. The app checks whether a fresh Bluetooth position agrees with those reports. Neither reading measures physical claw alignment.
+
+**If a turn stalls**, the app stops sending commands. For in-place recovery, keep the cube mounted in the same orientation. Wait for motion to stop. Only continue if the mechanism is free, the layers are aligned and hands are clear.
+
+- If the cube is solved, choose **Already solved · restart**. The app verifies its position before retrying the same scramble.
+- Otherwise, choose **Undo to solved**. The app reads the cube to see which turns completed, then checks each inverse turn. When the robot stops, check the faces and choose **Confirm solved and restart**. If undo is interrupted, the next undo checks the position again. Your solve on the other cube can continue throughout.
+- If a fast group misses a turn but later moves finish, the app can recover from the reported sequence when it matches the order of the original commands and the fresh cube position. It never retries a missed turn automatically.
+- If a forward mount check or scramble turns twice, the app can remember both turns for undo. This requires a matching robot readback, two reports of the expected turn and a matching cube position. For example, if the robot reports `B` and the cube confirms `B B`, undo requests `B'` twice, checking the first result before sending the second. A further mismatch stops the robot again.
+- If either check finds a Bluetooth position that matches neither the solved reference nor a step of the interrupted scramble, the robot stays still. If all six faces are solved, leave the cube mounted, clear your hands and choose **Cube A is solved · calibrate and restart** (or cube B). The app checks the reading again, verifies the mount and restarts the same scramble. Calibration lasts for this session only.
+
+If the position doesn't match the interrupted scramble, the app refuses to guess. If the mechanism is physically stuck, disconnect power before clearing the jam. Check the grippers against the centre caps using [GAN's claw adjustment guide](https://www.youtube.com/watch?v=gwcz_phITTY). A disconnect ends the session and clears the recovery record.
+
+**If a solved cube fails the position check**, check the device name and all six faces. If each face is a single colour, seat the cube, clear your hands and choose **Cube A is solved · calibrate and scramble** (or cube B). This starts the robot. The app remembers that cube's solved position for the rest of the session without changing its firmware. If you turn a face after the warning, use **Retry** for a fresh check.
+
+The session shows both cubes. The queued cube advances as the robot verifies each group of turns. The timer follows the active cube. **Ao5** and **Ao12** use the last five and twelve completed solves across both cubes in this session. Each drops one fastest and one slowest time. A dash means there are too few solves.
+
+Select a recent time or open **History** to review any solve and its splits. Both cubes remain connected. The timer, turn capture and automatic preparation keep running while you review. The first solve turn still starts the robot, so keep your hands clear. Choose **Return to session** or **Practice** to see both cubes again. **End session** disconnects the devices. Each completed solve stays in History with its starting position, method and timed turns. [See the two-cube walkthrough](tests/baselines/darwin-arm64/robot/README.md).
+
 ## Choose a method and review splits
 
 In **Practice**, open **Method · CFOP** before starting a timed solve. Choose **CFOP**, **Roux**, a private draft or a community method. Select **Use for practice**. The first timed turn locks the choice for this attempt. The method controls analysis for both physical solves and virtual drills. Virtual drills still use the selected CFOP lesson’s starting position and goal.

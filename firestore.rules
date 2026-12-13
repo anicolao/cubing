@@ -99,6 +99,14 @@ service cloud.firestore {
       allow create: if owner(uid) && validHead(uid, request.resource.data, 1);
       allow update: if owner(uid) && validHead(uid, request.resource.data, resource.data.revision + 1);
 
+      match /robots/{name} {
+        allow get: if owner(uid);
+        allow create, update: if owner(uid) && name.matches('^GAN-[A-Z0-9_-]{1,64}$')
+          && request.resource.data.keys().hasOnly(['version','enabled'])
+          && request.resource.data.version == 1
+          && request.resource.data.enabled.matches('^R?F?D?L?B?$');
+      }
+
       match /methods/{id} {
         allow read, delete: if owner(uid);
         allow create, update: if owner(uid) && id.matches('^draft-[0-9a-f]{32}$')

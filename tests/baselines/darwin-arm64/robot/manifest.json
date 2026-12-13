@@ -1,0 +1,56 @@
+{
+  "browser": "160.0.8195.19",
+  "environment": "darwin-arm64",
+  "entries": [
+    {
+      "id": "pair",
+      "caption": "Choose the mounted cube and the next cube",
+      "image": {
+        "blobDigest": "sha256:dce21d00454f81ac6c7424fa230219e740569d7a4374d16a15b101107d19a7aa",
+        "byteLength": 115994,
+        "width": 1240,
+        "height": 920
+      }
+    },
+    {
+      "id": "armed",
+      "caption": "Connect all three devices without moving the robot",
+      "image": {
+        "blobDigest": "sha256:95bfca2d7ca940c8e7c3ceadf28171a6c5e15f42106b2dcebfa49c7c8e3a7244",
+        "byteLength": 232842,
+        "width": 1240,
+        "height": 920
+      }
+    },
+    {
+      "id": "swap",
+      "caption": "Remove scrambled A and mount solved B",
+      "image": {
+        "blobDigest": "sha256:be3815e53cfdc377e9215fff74dfa5d9454d2fd25802bcd1a497bae115c5d435",
+        "byteLength": 227365,
+        "width": 1240,
+        "height": 920
+      }
+    },
+    {
+      "id": "parallel",
+      "caption": "Solve A while the robot scrambles B",
+      "image": {
+        "blobDigest": "sha256:5e28330aea4c812fe99b8fd13844a124f561b7fc58106303fa0516743d613147",
+        "byteLength": 225587,
+        "width": 1240,
+        "height": 920
+      }
+    },
+    {
+      "id": "second",
+      "caption": "Save the timed turns and switch to B",
+      "image": {
+        "blobDigest": "sha256:c5e81ab145dd9d082dffc4ea7199fe179b40db02a7392f6932ffefbb11469b4f",
+        "byteLength": 232983,
+        "width": 1240,
+        "height": 920
+      }
+    }
+  ]
+}

@@ -134,3 +134,64 @@ test('Publish a local method and recover a second solver’s stage analysis', as
   await expect(author.getByText('No drafts yet.')).toBeVisible()
   await solver.close()
 })
+
+test('Motor selection follows the signed-in owner across adapter IDs and stays private', async ({
+  page,
+  browser
+}, info) => {
+  const email = randomUUID() + '@example.test'
+  const second = await browser.newPage({ baseURL: info.project.use.baseURL })
+  const third = await browser.newPage({ baseURL: info.project.use.baseURL })
+  async function open(p: Page, account: string, robot: string) {
+    await p.addInitScript((id) => {
+      let send: (e: unknown) => void
+      Object.assign(window, {
+        isTauri: true,
+        __TAURI_INTERNALS__: {
+          transformCallback(cb: typeof send) {
+            send = cb
+            return 1
+          },
+          invoke(command: string) {
+            if (command === 'history') return Promise.resolve('[]')
+            if (command === 'scan') {
+              for (const [index, message] of [
+                { name: 'GAN-901e', id },
+                { name: 'GANicXXX', id: 'a' },
+                { name: 'MG3iXXX', id: 'b' }
+              ].entries())
+                send({ index, message })
+              return Promise.resolve()
+            }
+            if (command === 'stop_scan') return Promise.resolve()
+            return Promise.reject(Error(command))
+          }
+        }
+      })
+    }, robot)
+    await p.goto('/')
+    await login(p, account)
+    await click(p, 'Close')
+    await click(p, 'Practice')
+    await click(p, 'Physical')
+    await click(p, 'Robot session')
+    await expect(p.getByRole('button', { name: 'Robot health' })).toBeEnabled()
+  }
+  await open(page, email, 'first')
+  await expect(page.getByText('All claws enabled')).toBeVisible()
+  await click(page, 'Robot health')
+  await page.getByRole('switch', { name: 'Left motor' }).click()
+  await click(page, 'Save health')
+  await expect(page.getByText('L off', { exact: true })).toBeVisible()
+  await open(second, email, 'second')
+  await expect(second.getByText('L off', { exact: true })).toBeVisible()
+  await open(third, randomUUID() + '@example.test', 'first')
+  await expect(third.getByText('All claws enabled')).toBeVisible()
+  await click(second, 'Robot health')
+  await second.getByRole('switch', { name: 'Right motor' }).click()
+  await click(second, 'Save health')
+  await expect(page.getByText('R · L off', { exact: true })).toBeVisible()
+  await expect(third.getByText('All claws enabled')).toBeVisible()
+  await second.close()
+  await third.close()
+})
