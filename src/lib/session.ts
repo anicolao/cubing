@@ -2,6 +2,7 @@ import type { Method } from './method.ts'
 import { move, reached, solved, apply, inverse, type Goal } from './cube.ts'
 export type Turn = { token: string; time: number }
 export type Attempt = {
+  sequence?: string
   method?: Method
   id?: string
   occurredAtMs?: number | null
@@ -30,7 +31,11 @@ export function nextTurn(session: ReturnType<typeof newSession>, token: string, 
   const state = move(session.state, token)
   if (session.setup.length) {
     const correction =
-      token === session.setup[0] ? session.setup.slice(1) : [...inverse([token]), ...session.setup]
+      session.setup[0] === token[0] + '2'
+        ? [token, ...session.setup.slice(1)]
+        : token === session.setup[0]
+          ? session.setup.slice(1)
+          : [...inverse([token]), ...session.setup]
     const setup = state.every((x, i) => x === session.target[i]) ? [] : correction
     return { ...session, state, setup }
   }

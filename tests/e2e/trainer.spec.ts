@@ -1,3 +1,4 @@
+import { quarters } from '../../src/lib/sequence.ts'
 import { test, expect, type Page } from '@playwright/test'
 import { blueBlock, rolledBlocks } from '../roux.ts'
 import { story } from './story.ts'
@@ -482,17 +483,15 @@ test('Guide a physical scramble', async ({ page }, info) => {
     async () => {
       await page.goto('/')
       await click(page, 'Practice')
-      // Module initialization may consume randomness before the first scramble.
-      await page.evaluate(() => {
-        let seed = 123
-        Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
-      })
+      await page.evaluate(() => localStorage.setItem('scramble:', 'v1.club.1'))
       await click(page, 'Physical')
+      await title(page, 'Follow the scramble')
     },
     () => cube(page, solved)
   )
-  const tokens = await page.locator('.tokens span').allTextContents()
-  expect(tokens).toHaveLength(20)
+  const scramble = await page.locator('.tokens span').allTextContents()
+  expect(scramble.join(' ')).toBe("B2 F2 U L2 D B2 U F2 U' R2 B2 D' L2 U R' B R2 F D' F2 U' B2 R'")
+  const tokens = quarters(scramble)
   const enter = async (t: string) => {
     await page.keyboard.press((t.length === 2 ? 'Shift+' : '') + t[0].toLowerCase())
   }
@@ -518,8 +517,8 @@ test('Guide a physical scramble', async ({ page }, info) => {
     },
     async () => {
       await expect(page.locator('.success')).toContainText('Solve recorded')
-      await expect(page.locator('.stats')).toContainText('20 turns')
-      await expect(page.locator('.stats')).toContainText('3.80 s')
+      await expect(page.locator('.stats')).toContainText('34 turns')
+      await expect(page.locator('.stats')).toContainText('6.60 s')
       const colour = page.getByLabel('Cross colour')
       await colour.selectOption({ label: 'Blue' })
       await expect(colour).toHaveValue('B')
@@ -1045,4 +1044,63 @@ test('Play only the selected trigger, then resume or switch lesson', async ({ pa
   await page.clock.runFor(3200)
   await title(page, 'Align a white edge')
   await cube(page, courses[0][0].start)
+})
+
+test('Start at a shared scramble, resume the next position and retry a saved one on a phone', async ({
+  page
+}, info) => {
+  const s = story(page, info, 'sequence', 'Choose and revisit a shared scramble')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') })
+  await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'))
+  await page.goto('/')
+  await page.evaluate(() => localStorage.setItem('scramble:', 'v1.club.1'))
+  await click(page, 'Practice')
+  await click(page, 'Physical')
+  await title(page, 'Follow the scramble')
+  await s.step(
+    'seed',
+    'Choose the same seed and starting number as a friend',
+    async () => {
+      await click(page, 'Sequence')
+      await page.getByLabel('Sequence seed').fill('Weekend')
+      await page.getByLabel('Start at scramble').fill('17')
+      await page.getByRole('heading', { name: 'Scramble sequence' }).click()
+    },
+    async () => expect(page.getByLabel('Start at scramble')).toHaveValue('17')
+  )
+  await click(page, 'Start sequence')
+  await title(page, 'Follow the scramble')
+  const turns = await page.locator('.tokens span').allTextContents()
+  const input = async (t: string) =>
+    page.keyboard.press((t.endsWith("'") ? 'Shift+' : '') + t[0].toLowerCase())
+  for (const t of quarters(turns)) await input(t)
+  await title(page, 'Solve the cube')
+  for (const t of quarters(inverse(turns))) {
+    await page.clock.fastForward(200)
+    await input(t)
+  }
+  await page.reload()
+  await click(page, 'Practice')
+  await click(page, 'Physical')
+  await title(page, 'Follow the scramble')
+  await expect(page.getByText('Timed solve · #18')).toBeVisible()
+  expect(await page.locator('.tokens span').allTextContents()).not.toEqual(turns)
+  await click(page, 'History')
+  await page.locator('.record').first().click()
+  await expect(page.locator('.splits')).toContainText('Phase times')
+  await expect(page.locator('.splits').getByText(/Queued|Searching/)).toHaveCount(0)
+  await s.step(
+    'compare',
+    'Find the exact scramble in History without publishing the replay',
+    () => click(page, 'Compare results · #17'),
+    async () => {
+      await expect(page.locator('dialog code')).toHaveText('weekend')
+      await expect(page.getByRole('table')).toContainText(quarters(turns).length + '')
+    }
+  )
+  await click(page, 'Try this scramble again')
+  await title(page, 'Follow the scramble')
+  await expect(page.locator('.tokens span')).toHaveText(turns)
+  s.finish()
 })

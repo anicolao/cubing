@@ -16,8 +16,8 @@
       "id": "handoff",
       "caption": "Complete the final turn by hand after the robot stops",
       "image": {
-        "blobDigest": "sha256:311ceecb4b0fbd31cd59ecf355d5c97a9fe98d53c12fd57d071b32c46814b57b",
-        "byteLength": 233129,
+        "blobDigest": "sha256:6df83a3708d6646eddf982c6a41b45e3ba6a74c2e548a24cfb7c544ad5f02297",
+        "byteLength": 234471,
         "width": 1240,
         "height": 920
       }
@@ -26,8 +26,8 @@
       "id": "correction",
       "caption": "Correct a wrong turn before starting the timer",
       "image": {
-        "blobDigest": "sha256:793bcbc8c2762d6e701e1324b740d9774bf0d83b9b6125e26ef33022ba9230a9",
-        "byteLength": 234292,
+        "blobDigest": "sha256:8fc048294379b055cf2100ea7a62acf22b05deddb2c911f487dc0f995d24e2b0",
+        "byteLength": 235664,
         "width": 1240,
         "height": 920
       }

@@ -1,5 +1,7 @@
 import { story } from './story.ts'
 import { test, expect, type Page } from '@playwright/test'
+import { scramble } from '../../src/lib/scramble.ts'
+import { quarters } from '../../src/lib/sequence.ts'
 import { inverse, apply, ganTurn } from '../../src/lib/cube.ts'
 import type { RobotEvent } from '../../src/lib/relay.ts'
 const click = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click()
@@ -20,6 +22,7 @@ const jobs = async (page: Page) => {
 }
 async function setup(page: Page, all = true) {
   await page.addInitScript(() => {
+    localStorage.setItem('scramble:', 'v1.club.12')
     let send: (e: unknown) => void
     let finish: () => void, fail: (e: Error) => void
     let index = 0
@@ -70,6 +73,10 @@ async function setup(page: Page, all = true) {
           }
           if (command === 'robot_wake') {
             localStorage.setItem('wake', args.enabled)
+            return Promise.resolve()
+          }
+          if (command === 'robot_route') {
+            localStorage.setItem('route', JSON.stringify(args.moves))
             return Promise.resolve()
           }
           if (command === 'robot_prepare') {
@@ -130,10 +137,6 @@ test('Prepare the other cube while solving, swap twice and review only timed tur
       expect(await jobs(page)).toEqual([])
     }
   )
-  await page.evaluate(() => {
-    let seed = 212
-    Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
-  })
   await click(page, 'Scramble cube A')
   const [first] = await jobs(page)
   expect(first.cube).toBe(0)
@@ -258,10 +261,6 @@ test('Fast mode avoids L on both cubes, keeps undo paced and retries the same sc
   await page.setViewportSize({ width: 390, height: 844 })
   await setup(page, false)
   await click(page, 'Connect all three')
-  await page.evaluate(() => {
-    let seed = 212
-    Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
-  })
   const speed = page.getByLabel('Scramble mode')
   await expect(speed).toHaveValue('paced')
   await speed.selectOption('fast')
@@ -444,14 +443,10 @@ test('Save motor health and finish a regular scramble off the clock', async ({ p
   await click(page, 'Save health')
   await click(page, 'Connect all three')
   expect(await page.evaluate(() => localStorage.getItem('enabled'))).toBe('RFDB')
-  await page.evaluate(() => {
-    let seed = 212
-    Math.random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
-  })
   await click(page, 'Scramble cube A')
   const [first] = await jobs(page)
   expect(first.moves.every((m) => 'RFDB'.includes(m[0]))).toBeTruthy()
-  const target = "U' R B L' U F R D F' R L' B R' F' U' B' D U' R F".split(' ')
+  const target = quarters(await scramble({ seed: 'club', number: 12 })).map(ganTurn)
   const tokens = page.locator('[aria-label="Remaining scramble"] span')
   await s.step(
     'handoff',
@@ -489,6 +484,7 @@ test('Save motor health and finish a regular scramble off the clock', async ({ p
   }
   await expect(page.getByText('Finish Cube B by hand')).toBeVisible()
   const [saved] = await page.evaluate(() => JSON.parse(localStorage.getItem('db')!))
+  expect(saved.sequence).toBe('v1.club.12')
   expect(saved.start).toEqual(apply(target.map(ganTurn)))
   expect(saved.turns.map((t: { token: string }) => t.token)).toEqual(inverse(target).map(ganTurn))
 })
@@ -507,7 +503,9 @@ test('Phone health screen can disable every claw, including wake and mount check
   await click(page, 'Scramble cube A')
   expect((await jobs(page))[0].moves).toEqual([])
   await emit(page, { kind: 'prepared', frame: 'URFDLB', turns: [], cube: 0 })
-  await expect(page.locator('[aria-label="Remaining scramble"] span')).toHaveCount(20)
+  await expect(page.locator('[aria-label="Remaining scramble"] span')).toHaveCount(
+    quarters(await scramble({ seed: 'club', number: 12 })).length
+  )
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()
 })
 
@@ -528,6 +526,9 @@ test('Keep solving and preparing cubes in History and analysis, with session ave
   }
   for (let i = 0; i < 12; i++) {
     const request = await nextJob(i)
+    expect(apply(request.moves.map(ganTurn))).toEqual(
+      apply(await scramble({ seed: 'club', number: 12 + i }))
+    )
     const cube = request.cube
     const moves = inverse(request.moves)
     await emit(page, { kind: 'turn', token: moves[0], cube, time: 0 })
@@ -574,4 +575,21 @@ test('Keep solving and preparing cubes in History and analysis, with session ave
   expect(await page.evaluate(() => localStorage.getItem('closed'))).toBeNull()
   await click(page, 'End session')
   expect(await page.evaluate(() => localStorage.getItem('closed'))).toBe('yes')
+})
+
+test('Replan for the detected mount before accepting the seeded scramble', async ({ page }) => {
+  await setup(page)
+  await click(page, 'Connect all three')
+  await click(page, 'Scramble cube A')
+  await jobs(page)
+  await emit(page, { kind: 'mounted', cube: 0, frame: 'DLFURB', request: 1 })
+  await expect.poll(() => page.evaluate(() => localStorage.getItem('route'))).not.toBeNull()
+  const route: string[] = await page.evaluate(() => JSON.parse(localStorage.getItem('route')!))
+  const target = apply(await scramble({ seed: 'club', number: 12 }))
+  expect(apply(route)).toEqual(target)
+  await emit(page, { kind: 'prepared', frame: 'DLFURB', turns: route.map(ganTurn), cube: 0 })
+  await expect(page.locator('[aria-label="Active cube"] [data-state]')).toHaveAttribute(
+    'data-state',
+    target.join('')
+  )
 })

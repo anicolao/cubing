@@ -8,6 +8,7 @@ import {
   serverTimestamp,
   type Firestore
 } from '@firebase/firestore'
+import { parseId, sequenceId } from './sequence.ts'
 import { readMethod } from './method.ts'
 import { history } from './native.ts'
 import type { Attempt } from './session.ts'
@@ -22,7 +23,7 @@ function encode(a: Attempt) {
     body: {
       ...(a.method ? { method: readMethod(a.method) } : {}),
       mode: a.physical ? 'physical' : 'drill',
-      caseId: a.physical ? '' : a.stage + '-' + a.lesson,
+      caseId: a.physical ? (a.sequence ?? '') : a.stage + '-' + a.lesson,
       title: a.title,
       start: a.start.join(''),
       turns: a.turns.map(({ token, time }) => ({ token, time }))
@@ -58,6 +59,7 @@ function decode(id: string, e: ReturnType<typeof encode>): Attempt {
   return {
     id,
     physical,
+    ...(physical && b.caseId?.startsWith('v1.') ? { sequence: sequenceId(parseId(b.caseId)) } : {}),
     ...(b.method ? { method: readMethod(b.method) } : {}),
     stage,
     lesson,

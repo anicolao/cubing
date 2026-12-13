@@ -8,7 +8,11 @@ export type RelayEvent =
   | { kind: 'progress'; cube: Slot; count: number; turns?: string[] }
   | { kind: 'blocked'; cube: Slot; reason: string; confirmable?: boolean; recoverable?: boolean }
   | { kind: 'recovered'; cube: Slot }
-export type RobotEvent = RelayEvent | { kind: 'linking'; label: string } | { kind: 'ready' }
+export type RobotEvent =
+  | { kind: 'mounted'; cube: Slot; frame: string; request: number }
+  | RelayEvent
+  | { kind: 'linking'; label: string }
+  | { kind: 'ready' }
 type Solve = ReturnType<typeof newSession> & { motorCount: number; handCount: number }
 export type Round = {
   active: Slot

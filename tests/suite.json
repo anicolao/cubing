@@ -1,4 +1,5 @@
 {
+  "sequence": ["seed", "compare"],
   "analysis": ["times", "corners"],
   "robot-health": ["profile", "handoff", "correction"],
   "robot": ["pair", "armed", "swap", "parallel", "second"],

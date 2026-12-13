@@ -71,15 +71,6 @@ export function ganTurn(token: string) {
   if (i < 0) throw Error('Unknown GAN face')
   return 'DLFURB'[i] + token.slice(1)
 }
-export function scramble() {
-  const result: string[] = []
-  for (let i = 0; i < 20; i++) {
-    const pool = [...faces].filter((f) => f !== result.at(-1)?.[0] && f !== result.at(-2)?.[0])
-    result.push(pool[Math.floor(Math.random() * pool.length)] + ['', "'"][Math.floor(Math.random() * 2)])
-  }
-  return result
-}
-
 // Use the same camera for visibility tests and the main projection.
 export function camera(yaw: number, pitch: number) {
   const a = (yaw * Math.PI) / 180

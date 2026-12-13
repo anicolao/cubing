@@ -38,6 +38,8 @@ let
         ../tests/optimizer.test.ts
         ../tests/roux.ts
         ../tests/relay.test.ts
+        ../tests/robot-plan.test.ts
+        ../tests/scramble.test.ts
       ];
     };
     nativeBuildInputs = [

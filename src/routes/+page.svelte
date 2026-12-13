@@ -30,12 +30,16 @@
     Workflow,
     Layers
   } from '@lucide/svelte'
+  import { fresh, sequenceId, parseId, following, maxNumber, type Sequence } from '../lib/sequence.ts'
+  import { scrambleQueue } from '../lib/scrambleQueue.ts'
+  import SequenceResults from '../lib/SequenceResults.svelte'
+  import SequencePicker from '../lib/SequencePicker.svelte'
   import RobotSession from '../lib/RobotSession.svelte'
   import Cube from '../lib/Cube.svelte'
   import Badge from '../lib/Badge.svelte'
   import { courses, stages, goals } from '../lib/lessons.ts'
   import { triggers } from '../lib/triggers.ts'
-  import { faces, apply, ganTurn, scramble, solved } from '../lib/cube.ts'
+  import { faces, apply, ganTurn, solved } from '../lib/cube.ts'
   import { newSession, nextTurn, duration, type Attempt } from '../lib/session.ts'
   import { newReview, reviewTurn } from '../lib/review.ts'
   import {
@@ -85,6 +89,51 @@
   let records = $state<Attempt[]>([]),
     replay = $state<Attempt | null>(null)
   const cloud = new Cloud((rows) => (records = rows))
+  const queue = scrambleQueue()
+  const cursorKey = $derived('scramble:' + cloud.owner)
+  let upcoming = $state.raw<Sequence>()
+  let active = $state.raw<Sequence>()
+  let generating = $state(false),
+    generationError = $state('')
+  let loadId = 0
+  function remember(seq: Sequence) {
+    upcoming = seq
+    localStorage.setItem(cursorKey, sequenceId(seq))
+  }
+  function nextSequence() {
+    const saved = localStorage.getItem(cursorKey)
+    try {
+      const last = records.find((a) => a.sequence)?.sequence
+      if (saved) return parseId(saved)
+      if (last && parseId(last).number < maxNumber) return following(parseId(last))
+    } catch {
+      /* Discard an invalid cursor without losing the solve history. */
+    }
+    return fresh()
+  }
+  function advanceSequence(seq: Sequence) {
+    remember(seq.number < maxNumber ? following(seq) : fresh())
+  }
+  async function loadPosition(id: number, seq: Sequence) {
+    generating = true
+    try {
+      const tokens = await queue.get(seq)
+      if (id === loadId) session = newSession(solved, 'solve', tokens)
+    } catch (e) {
+      if (id === loadId) generationError = String(e)
+    } finally {
+      if (id === loadId) generating = false
+    }
+  }
+  function nextScramble() {
+    if (active && !session.done && !generationError) advanceSequence(active)
+    reset()
+  }
+  let comparing = $state.raw<Attempt>()
+  function compareTimes(attempt: Attempt) {
+    comparing = attempt
+    open('results')
+  }
   let session = $state.raw(newSession(courses[0][0].start, 'cross'))
   let review = $state.raw(newReview(courses[0][0].start))
   let reviewing = $derived(view === 'Review')
@@ -209,7 +258,15 @@
     interrupted = false
     home()
     if (reviewing) restartReview()
-    session = physical ? newSession(solved, 'solve', scramble()) : newSession(lesson.start, lesson.goal)
+    loadId++
+    generating = false
+    generationError = ''
+    active = physical ? nextSequence() : undefined
+    session = physical ? newSession(solved, 'solve') : newSession(lesson.start, lesson.goal)
+    if (active) {
+      remember(active)
+      void loadPosition(loadId, active)
+    }
   }
   function go(dest: View, full = false) {
     if (dest !== 'Learn' && dest !== 'Review') {
@@ -287,6 +344,7 @@
     const attempt: Attempt = {
       id: uid(),
       occurredAtMs: Date.now(),
+      ...(physical && active ? { sequence: sequenceId(active) } : {}),
       method: activeMethod ?? cloud.methods.selected,
       title: physical ? 'Physical solve' : lesson.title,
       start: session.target,
@@ -299,6 +357,7 @@
     saveAttempt(attempt)
   }
   function saveAttempt(attempt: Attempt) {
+    if (attempt.sequence) advanceSequence(parseId(attempt.sequence))
     records = [attempt, ...records]
     cloud.save(attempt).catch((e) => (storageError = 'Save failed. ' + String(e)))
   }
@@ -321,7 +380,11 @@
       began = 0
       clock = 0
     }
-    if (popup || !ready || interrupted) return
+    if (popup || !ready || interrupted || generationError) return
+    if (generating) {
+      if (bluetooth) interrupted = true
+      return
+    }
     if (reviewing) {
       if (device && !bluetooth) return
       if (unit && bluetooth && review.cursor === moves.length && token === 'L') return advance(1)
@@ -543,6 +606,7 @@
     if (native && lastDevice) void discover(lastDevice, true)
   })
   onDestroy(() => {
+    queue.close()
     void cloud.dispose()
     stop()
     clearInterval(ticker)
@@ -632,6 +696,8 @@
     </button>{/if}
   {#if robotOpen}
     <RobotSession
+      {queue}
+      sequence={upcoming!}
       {cloud}
       method={cloud.methods.selected}
       save={saveAttempt}
@@ -735,9 +801,11 @@
           <button class="record" onclick={() => showReplay(a)}>
             <Badge stage={a.stage} /><span>
               <b>{a.title}</b><small>
-                {a.physical ? 'Physical solve' : stages[a.stage].title + ' · Virtual'}{a.method
-                  ? ' · ' + a.method.name
-                  : ''}
+                {a.sequence
+                  ? parseId(a.sequence).seed + ' · #' + parseId(a.sequence).number
+                  : a.physical
+                    ? 'Physical solve'
+                    : stages[a.stage].title + ' · Virtual'}{a.method ? ' · ' + a.method.name : ''}
               </small>
             </span><span>{a.turns.length} turns</span><strong>{duration(a)} s</strong><ChevronRight />
           </button>
@@ -878,7 +946,8 @@
               {:else}
                 {#each [...faces] as face}<div>
                     {#each [face, face + "'"] as token}<button
-                        disabled={!reviewing && (session.done || interrupted)}
+                        disabled={!reviewing &&
+                          (session.done || interrupted || generating || !!generationError)}
                         onclick={() => turn(token, performance.now())}
                       >
                         {token}
@@ -892,6 +961,9 @@
           {#if view === 'Replay' && replay}
             <div class="eyebrow">{duration(replay)} s · {replay.turns.length} turns</div>
             <h2>{replay.title}</h2>
+            {#if replay.sequence}<button class="link" onclick={() => compareTimes(replay!)}>
+                Compare results · #{parseId(replay.sequence).number}
+              </button>{/if}
             <div class="casebar replay-meta">
               <p>
                 {replay.method ? 'Recorded with ' + replay.method.name + '.' : 'No method was recorded.'}
@@ -952,8 +1024,26 @@
             <h2>{lesson.title}</h2>
             <p>{lesson.tip}</p>
           {:else if physical}
-            <div class="eyebrow">Timed solve</div>
-            <h2>{session.setup.length ? 'Follow the scramble' : 'Solve the cube'}</h2>
+            <div class="casebar">
+              <div class="eyebrow">Timed solve · #{active?.number}</div>
+              <button
+                class="link"
+                disabled={!session.done && !!session.turns.length}
+                onclick={() => open('sequence')}
+              >
+                Sequence
+              </button>
+            </div>
+            <h2>
+              {generating
+                ? 'Preparing scramble…'
+                : generationError
+                  ? 'Scramble unavailable'
+                  : session.setup.length
+                    ? 'Follow the scramble'
+                    : 'Solve the cube'}
+            </h2>
+            {#if generationError}<p class="warning">{generationError}</p>{/if}
             <p>
               Begin with a solved cube. Hold yellow up and green in front. The first turn after the
               scramble starts the timer. A wrong setup turn adds its correction to the front.
@@ -1012,6 +1102,9 @@
                 start={recorded.start}
                 turns={recorded.turns}
               />
+              {#if recorded.sequence}<button class="link" onclick={() => compareTimes(recorded!)}>
+                  Compare results · #{parseId(recorded.sequence).number}
+                </button>{/if}
               <button class="link" onclick={() => recorded && showReplay(recorded, frameChoice)}>
                 Review splits <ChevronRight size={15} />
               </button>
@@ -1020,9 +1113,9 @@
               {#each session.turns.slice(-10) as t}<span>{t.token}</span>{/each}
             </div>
             <div class="actions">
-              <button class="outline" onclick={reset}>
+              <button class="outline" onclick={physical ? nextScramble : reset}>
                 <Repeat2 size={17} />
-                {physical ? 'New scramble' : 'Retry'}
+                {physical && !generationError ? 'New scramble' : 'Retry'}
               </button>
               {#if physical && native && !cloud.room}
                 <button
@@ -1192,19 +1285,44 @@
 <dialog class:library={popup === 'methods'} bind:this={modal} oncancel={close}>
   <div class="casebar">
     <h2>
-      {popup === 'methods'
-        ? 'Solve methods'
-        : popup === 'rooms'
-          ? 'Account & rooms'
-          : popup === 'cases'
-            ? 'Case library'
-            : popup === 'pair'
-              ? 'Connect cube'
-              : 'Move notation'}
+      {popup === 'results'
+        ? 'Compare results'
+        : popup === 'sequence'
+          ? 'Scramble sequence'
+          : popup === 'methods'
+            ? 'Solve methods'
+            : popup === 'rooms'
+              ? 'Account & rooms'
+              : popup === 'cases'
+                ? 'Case library'
+                : popup === 'pair'
+                  ? 'Connect cube'
+                  : 'Move notation'}
     </h2>
     <button title="Close" onclick={close}><X /></button>
   </div>
-  {#if popup === 'methods'}
+  {#if popup === 'results' && comparing}
+    <SequenceResults
+      {cloud}
+      {records}
+      attempt={comparing}
+      robot={robotOpen}
+      start={(seq) => {
+        close()
+        remember(seq)
+        go('Practice', true)
+      }}
+    />
+  {:else if popup === 'sequence' && active}
+    <SequencePicker
+      current={active}
+      start={(seq) => {
+        close()
+        remember(seq)
+        reset()
+      }}
+    />
+  {:else if popup === 'methods'}
     <Methods library={cloud.methods} current={chosen} use={useMethod} replay={view === 'Replay'} />
   {:else if popup === 'rooms'}
     <Rooms

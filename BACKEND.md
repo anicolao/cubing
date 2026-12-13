@@ -118,3 +118,11 @@ To reproduce the provider configuration with an authorized CLI session, supply t
 The deployed default Firestore database is in Toronto. The default Realtime Database is in Iowa. The [web configuration](src-tauri/firebase-config.json) identifies the project. Keep service-account credentials out of the client. Firebase Authentication authorizes `localhost` for the desktop callback.
 
 Run the [emulator suite](E2E_GUIDE.md#firebase-rules) before deploying rules. An authorized operator can deploy both rule sets from the Firebase shell with `firebase deploy --only firestore:rules,database --project cubing-anicolao`.
+
+## Scramble sequences and shared times
+
+Physical solves use `body.caseId` for a versioned position ID such as `v1.club.12`. An empty ID identifies a legacy physical solve. Drill IDs are unchanged. Each attempt retains its actual starting stickers and timed turns. The local cursor is scoped to the account and device. On a new device, once history has synced, the latest seeded solve supplies a starting point.
+
+[Version 1](src/lib/scramble.ts) draws bytes from SHA-256 of the UTF-8 position ID, a dot and the decimal block counter starting at zero. The generator rejects excess byte values before reducing modulo the requested range. It shuffles corners and edges, matches permutation parity, and derives the last twist and flip. The slot order in [twoPhase.ts](src/lib/twoPhase.ts) and draw order are part of v1. Give changes to those conventions a new version. The choice of solver and motor route is independent of that ID.
+
+A Google-authenticated solver can explicitly publish a summary at `scrambles/{position}/results/{uid}`. [Rules](firestore.rules) bind the starting stickers, turn count and elapsed time to a private event owned by the writer. The alias is chosen at publication. The account ID and event ID are visible in the shared record. Email, individual turns, timestamps and methods stay private. Anyone signed in with Google who knows or guesses the sequence can read its summaries. The seed is not an access credential. The client shows up to 100 fastest shared times plus the signed-in solver’s own result and checks the starting stickers before comparing. Only the owner can replace or remove their result. These are practice times supplied by clients, with no competition integrity guarantees.

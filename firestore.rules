@@ -61,6 +61,32 @@ service cloud.firestore {
         && request.resource.data.publishedAt == request.time && definition(request.resource.data);
     }
 
+    // Opt-in summaries for one exact sequence position. The private
+    // recording remains readable only by its owner.
+    match /scrambles/{position}/results/{uid} {
+      function google() {
+        return request.auth != null && request.auth.token.firebase.sign_in_provider == 'google.com';
+      }
+      function recorded(r) {
+        let event = get(/databases/$(database)/documents/users/$(uid)/events/$(r.attempt)).data;
+        let b = event.body;
+        return event.kind == 'AttemptRecorded' && b.mode == 'physical'
+          && b.caseId == position && b.start == r.start
+          && r.turns == b.turns.size()
+          && r.ms == b.turns[r.turns-1].time - b.turns[0].time;
+      }
+      allow list: if google() && request.query.limit <= 100;
+      allow get: if google();
+      allow delete: if owner(uid);
+      allow create, update: if owner(uid)
+        && position.matches('^v1[.][a-z0-9_-]{1,40}[.][1-9][0-9]{0,8}$')
+        && request.resource.data.keys().hasOnly(['alias','ms','turns','attempt','start'])
+        && request.resource.data.alias.matches('^[a-zA-Z0-9_-]{1,24}$')
+        && request.resource.data.ms is number && request.resource.data.ms >= 0
+        && request.resource.data.turns is int && request.resource.data.turns > 0
+        && validId(request.resource.data.attempt) && recorded(request.resource.data);
+    }
+
     function validBody(kind, b) {
       return b is map && (
         (kind == 'AttemptRecorded'
