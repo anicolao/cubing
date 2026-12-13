@@ -20,3 +20,33 @@ export function fresh(): Sequence {
 export const following = (s: Sequence) => ({ ...s, number: s.number + 1 })
 export const quarters = (tokens: string[]) =>
   tokens.flatMap((t) => (t.endsWith('2') ? [t[0], t[0]] : [t]))
+
+export const defaultSeed = 'cubing'
+
+// An older replay or a late backup is never allowed to rewind a sequence.
+export function mergePositions(saved: Map<string, number>, candidates: Iterable<Sequence>) {
+  const merged = new Map(saved)
+  for (const { seed, number } of candidates) {
+    if (number > (merged.get(seed) ?? 0)) merged.set(seed, number)
+  }
+  return merged
+}
+export function readPosition(id: unknown) {
+  if (typeof id !== 'string') return
+  try {
+    return parseId(id)
+  } catch {
+    return
+  }
+}
+export function recordedPositions(rows: { sequence?: string }[]) {
+  const next: Sequence[] = []
+  for (const row of rows) {
+    const seq = readPosition(row.sequence)
+    if (seq && seq.number < maxNumber) next.push(following(seq))
+  }
+  return next
+}
+export function resume(positions: Map<string, number>, seed = defaultSeed): Sequence {
+  return { seed, number: positions.get(seed) ?? 1 }
+}

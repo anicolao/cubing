@@ -48,10 +48,13 @@ For an untimed walkthrough, choose **Practice → Review lesson** or **Learn →
 
 ## Solve the same scrambles
 
-Open **Practice → Physical → Sequence**. Share the seed and starting number with a friend. For example, enter `club` and start at **12** on both devices. You can use a robot on either device. No account or network is needed to generate the same positions.
+Everyone starts on **cubing** at **#1**. If no sequence is selected, the app opens **cubing** at your saved number. A previously selected sequence stays selected on that device.
+
+Open **Practice → Physical → Sequence**. Select a saved sequence to resume, or type a name such as `club` to start another one. Each name has its own next scramble. Switch back to `cubing` to pick up where you left off. To practise with a friend, use the same name and starting number. Neither person needs an account or a network connection to generate the positions.
 
 - Follow the displayed turns with yellow up and green in front. For a half turn such as R2, turn the face twice in either direction.
-- **New scramble** advances one position. The app remembers where you left off on this device. Reconnecting or retrying a robot job keeps the pending target.
+- Completing a solve or choosing **New scramble** advances your place. Leaving an unfinished scramble keeps it available. You can deliberately repeat an older scramble without moving your saved place backward. Progress stays on this device when signed out and syncs privately when signed in.
+- In a robot session, **Sequence** changes the next unplanned scramble. The active cube, queued cube and retries retain their original positions.
 - In **History**, select a solve and open **Compare results** to see your other attempts, repeat the scramble or continue from the following number. [Phone walkthrough](tests/baselines/darwin-arm64/sequence/README.md).
 - Sign in with Google and choose **Share result** to post one time per scramble under a chosen alias. Signed-in solvers with the seed can compare times, turn counts and time differences. Use **Unshare result** to remove your entry. Sharing leaves your move history and email private. A memorable seed may be easy to guess.
 

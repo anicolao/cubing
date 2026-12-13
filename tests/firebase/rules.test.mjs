@@ -421,3 +421,21 @@ test('Comparison summaries must match a private physical solve and only the solv
   await check(read(other, path), 404)
   await check(read(user, 'users/' + user.uid + '/events/' + attempt), 200)
 })
+
+test('Saved sequence positions are private, validated and cannot rewind', async () => {
+  const writer = await identity(),
+    other = await identity()
+  const path = 'users/' + writer.uid + '/sequences/v1.cubing'
+  const put = (user, next, target = path) =>
+    commit(user, [{ update: { name: db + '/' + target, ...value({ next }).mapValue } }])
+  await check(put(writer, 2), 200)
+  await check(read(writer, path), 200)
+  for (const user of [other, null]) {
+    await check(read(user, path), 403)
+    await check(put(user, 3), 403)
+  }
+  await check(put(writer, 4), 200)
+  for (const next of [0, 1, 1000000000, '7']) await check(put(writer, next), 403)
+  await check(put(writer, 5, path.replace('v1.cubing', 'v1.Invalid')), 403)
+  await check(commit(writer, [{ delete: db + '/' + path }]), 403)
+})

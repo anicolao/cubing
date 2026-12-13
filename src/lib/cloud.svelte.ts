@@ -46,6 +46,13 @@ import config from '../../src-tauri/firebase-config.json'
 import { history, native, uid } from './native.ts'
 import { claws, robotKey, motorSelection } from './robotHealth.ts'
 import { Library } from './library.svelte.ts'
+import {
+  mergePositions,
+  readPosition,
+  recordedPositions,
+  sequenceId,
+  type Sequence
+} from './sequence.ts'
 import { backup } from './backup.ts'
 import type { Attempt } from './session.ts'
 import {
@@ -73,6 +80,86 @@ export type ResultRow = {
 }
 export class Cloud {
   methods = new Library()
+  positions = $state.raw(new Map<string, number>())
+  private progressKey() {
+    return 'scramble-positions:' + this.owner
+  }
+  private storePositions() {
+    localStorage.setItem(
+      this.progressKey(),
+      JSON.stringify(Array.from(this.positions, ([seed, number]) => sequenceId({ seed, number })))
+    )
+  }
+  // Load the old single cursor as well as the per-seed list. The current
+  // selection stays device-local, independent of the saved numbers.
+  openPositions(rows: Attempt[]) {
+    const ids: unknown[] = [localStorage.getItem('scramble:' + this.owner)]
+    try {
+      const saved = JSON.parse(localStorage.getItem(this.progressKey()) ?? '[]')
+      if (Array.isArray(saved)) ids.push(...saved)
+    } catch {
+      /* Restore from recorded solves below. */
+    }
+    this.positions = mergePositions(new Map(), [
+      ...ids.flatMap((id) => readPosition(id) ?? []),
+      ...recordedPositions(rows)
+    ])
+    this.storePositions()
+  }
+  checkpoint(seq: Sequence) {
+    if (seq.number <= (this.positions.get(seq.seed) ?? 0)) return
+    this.positions = mergePositions(this.positions, [seq])
+    this.storePositions()
+    if (this.owner) this.uploadPosition(seq)
+  }
+  private uploadPosition({ seed, number }: Sequence) {
+    const owner = this.owner
+    const ref = doc(this.db, 'users', owner, 'sequences', 'v1.' + seed)
+    void transact(this.db, async (tx) => {
+      const current = await tx.get(ref)
+      if (owner === this.owner && (current.data()?.next ?? 0) < number) tx.set(ref, { next: number })
+    }).catch((e) => {
+      if (this.owner === owner) this.report(e)
+    })
+  }
+  private watchPositions() {
+    // Restore the account before closing sign-in. Later snapshots only
+    // affect future selections, never the cube currently being solved.
+    let ready!: () => void
+    const initial = new Promise<void>((resolve) => {
+      ready = resolve
+    })
+    // If Firestore is offline, keep local practice available.
+    const fallback = setTimeout(ready, 5000)
+    const owner = this.owner
+    const positions = collection(this.db, 'users', owner, 'sequences')
+    this.unsub.push(
+      onSnapshot(
+        positions,
+        { includeMetadataChanges: true },
+        (snap) => {
+          if (this.owner !== owner || snap.metadata.hasPendingWrites) return
+          if (snap.metadata.fromCache) {
+            if (!navigator.onLine) ready()
+            return
+          }
+          const remote = snap.docs.flatMap((d) => readPosition(d.id + '.' + d.data().next) ?? [])
+          this.positions = mergePositions(this.positions, remote)
+          this.storePositions()
+          const confirmed = mergePositions(new Map(), remote)
+          for (const [seed, number] of this.positions) {
+            if (number > (confirmed.get(seed) ?? 0)) this.uploadPosition({ seed, number })
+          }
+          ready()
+        },
+        (error) => {
+          ready()
+          this.report(error)
+        }
+      )
+    )
+    return initial.finally(() => clearTimeout(fallback))
+  }
   owner = $state('')
   email = $state('')
   busy = $state('')
@@ -147,11 +234,15 @@ export class Cloud {
       connectDatabaseEmulator(this.live, '127.0.0.1', 19012)
     }
     this.owner = user.uid
+    this.openPositions(rows)
+    const positionsReady = this.watchPositions()
     this.methods.open(user.uid, this.db)
     this.render(rows)
     this.status = 'Checking backup…'
     this.sync = backup(this.db, user.uid, rows, (all, status) => {
       if (this.owner !== user.uid) return
+      for (const [seed, number] of mergePositions(new Map(), recordedPositions(all)))
+        this.checkpoint({ seed, number })
       this.render(all)
       this.status = status
     })
@@ -195,6 +286,7 @@ export class Cloud {
       }
     }, 10000)
     this.unsub.push(() => clearInterval(sweep))
+    await positionsReady
   }
   private report = (e: unknown) => {
     if (this.owner) this.error = description(e)
@@ -462,6 +554,8 @@ export class Cloud {
   }
   async logout() {
     await this.dispose()
-    this.render(await history())
+    const rows = await history()
+    this.openPositions(rows)
+    this.render(rows)
   }
 }

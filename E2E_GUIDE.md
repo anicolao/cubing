@@ -41,7 +41,9 @@ The [method story](tests/baselines/darwin-arm64/method/README.md) edits the targ
 
 The [position tests](tests/scramble.test.ts) check the v1 fixture, parity, orientation sums, all 54 sticker identities, both directions of half turns and 24 mounts with L disabled. Keep the v1 fixture stable when changing the solver. The physical and robot stories pin the account’s starting ID before entering practice. The [sequence story](tests/baselines/darwin-arm64/sequence/README.md) uses the picker on a phone, reloads after a solve and repeats the same position through History.
 
-Run the Firebase suite below to test two accounts using the same seed and index, opt-in comparison, fresh-device restore and removal. The rules tests reject other writers and results that disagree with the private event. These tests use simulated cube input and the demo project.
+The switch tests cover the shared `cubing` default, continuing `club` and `private` independently after reload, clearing the selection, and keeping the next position after replaying an older solve. The robot test switches with two prepared cubes and verifies the identities of both recordings and the next motor job.
+
+Run the Firebase suite below to test two devices resuming the same account’s saved positions, two accounts using the same seed and index, opt-in comparison, fresh-device restore and removal. The rules tests reject other writers and results that disagree with the private event. These tests use simulated cube input and the demo project.
 
 ## Review visual changes
 

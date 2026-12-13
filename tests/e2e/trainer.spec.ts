@@ -1084,7 +1084,9 @@ test('Start at a shared scramble, resume the next position and retry a saved one
   await click(page, 'Practice')
   await click(page, 'Physical')
   await title(page, 'Follow the scramble')
-  await expect(page.getByText('Timed solve · #18')).toBeVisible()
+  await expect(
+    page.locator('article .eyebrow').first().filter({ hasText: 'weekend · #18' })
+  ).toBeVisible()
   expect(await page.locator('.tokens span').allTextContents()).not.toEqual(turns)
   await click(page, 'History')
   await page.locator('.record').first().click()
@@ -1102,5 +1104,56 @@ test('Start at a shared scramble, resume the next position and retry a saved one
   await click(page, 'Try this scramble again')
   await title(page, 'Follow the scramble')
   await expect(page.locator('.tokens span')).toHaveText(turns)
+  await click(page, 'Sequence')
+  await click(page, 'Resume weekend at #18')
+  await title(page, 'Follow the scramble')
+  await expect(page.locator('article .eyebrow').first()).toHaveText('weekend · #18')
   s.finish()
+})
+
+test('Default to cubing and resume each seed independently across switches and reloads', async ({
+  page
+}) => {
+  await page.goto('/')
+  await page.setViewportSize({ width: 390, height: 844 })
+  const expectPosition = async (seed: string, number: number) => {
+    await title(page, 'Follow the scramble')
+    await expect(page.locator('article .eyebrow').first()).toHaveText(seed + ' · #' + number)
+  }
+  const physical = async () => {
+    await click(page, 'Practice')
+    await click(page, 'Physical')
+  }
+  const select = async (seed: string, number: number) => {
+    await click(page, 'Sequence')
+    await page.getByLabel('Sequence seed').fill(seed)
+    await expect(page.getByLabel('Start at scramble')).toHaveValue(String(number))
+    await click(page, 'Start sequence')
+    await expectPosition(seed.toLowerCase(), number)
+  }
+  await physical()
+  await expectPosition('cubing', 1)
+  await click(page, 'New scramble')
+  await expectPosition('cubing', 2)
+  const second = await page.locator('.tokens span').allTextContents()
+  await select('Club', 1)
+  await click(page, 'New scramble')
+  await click(page, 'New scramble')
+  await expectPosition('club', 3)
+  await select('private', 1)
+  await page.reload()
+  await physical()
+  await expectPosition('private', 1)
+  await click(page, 'Sequence')
+  await click(page, 'Resume cubing at #2')
+  await expectPosition('cubing', 2)
+  await expect(page.locator('.tokens span')).toHaveText(second)
+  await select('club', 3)
+  await page.evaluate(() => localStorage.removeItem('scramble:'))
+  await page.reload()
+  await physical()
+  await expectPosition('cubing', 2)
+  await click(page, 'Sequence')
+  await click(page, 'Resume private at #1')
+  await expectPosition('private', 1)
 })

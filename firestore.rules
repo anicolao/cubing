@@ -125,6 +125,18 @@ service cloud.firestore {
       allow create: if owner(uid) && validHead(uid, request.resource.data, 1);
       allow update: if owner(uid) && validHead(uid, request.resource.data, resource.data.revision + 1);
 
+      match /sequences/{id} {
+        function validPosition() {
+          let data = request.resource.data;
+          return id.matches('^v1[.][a-z0-9_-]{1,40}$')
+            && data.keys().hasOnly(['next']) && data.next is int
+            && data.next >= 1 && data.next <= 999999999;
+        }
+        allow read: if owner(uid);
+        allow create: if owner(uid) && validPosition();
+        allow update: if owner(uid) && validPosition() && request.resource.data.next >= resource.data.next;
+      }
+
       match /robots/{name} {
         allow get: if owner(uid);
         allow create, update: if owner(uid) && name.matches('^GAN-[A-Z0-9_-]{1,64}$')
