@@ -1,4 +1,5 @@
-import { apply, inverse, move, solved, stickers } from './cube.ts'
+import { apply, faces } from './cube.ts'
+import { maxDepth, pruningTables, step, unreachable, type Stats, type Table } from './pruning.ts'
 import { allowedMoves, matches, moveNames, type Search } from './method.ts'
 import { notation, pace } from './pace.ts'
 
@@ -9,216 +10,43 @@ export type Comparison = {
   samples: number
   depth: number
   status: 'shortest' | 'unreachable' | 'limit'
+  stats: Stats
   outside: string[]
 }
 
-const indices = solved.map((_, i) => i)
-const pieces = indices.map((i) =>
-  indices.filter((j) => stickers[i].pos.join() === stickers[j].pos.join())
-)
-const key = (state: number[], i: number) =>
-  pieces[i]
-    .map((j) => state[j])
-    .sort()
-    .join('')
-// The inverse sticker permutation sends each old location to its new one.
-const forward = moveNames.map((m) => move(indices, inverse([m])[0]))
-const backward = moveNames.map((m) => move(indices, m))
+// These bound CPU and stack usage. The search can stop immediately after
+// proving the minimum, but allow a little more work to rank equal lengths.
+const maxVisits = 60_000_000
+const tieVisits = 50_000
+const root = moveNames.length
 
-type Group = { from: number[]; to: number[] }
-function project(start: number[], mask: string) {
-  const groups: Group[] = []
-  const singles = new Map<string, number[]>()
-  const fixed = new Set<number>()
-  for (const i of indices) {
-    const piece = pieces[i]
-    if (i !== piece[0]) continue
-    const selected = piece.filter((j) => mask[j] === '1')
-    if (!selected.length) continue
-    const j = selected[0]
-    if (selected.length >= 2) {
-      // Two colours determine the cubie and orientation. Just one labelled
-      // sticker location is enough to follow this entire edge or corner.
-      const pos = indices.find((k) => start[k] === solved[j] && key(start, k) === key(solved, j))
-      if (pos === undefined) throw Error('Missing target piece')
-      groups.push({ from: [pos], to: [j] })
-      for (const k of pieces[pos]) fixed.add(k)
-    } else {
-      const id = solved[j] + '-' + piece.length
-      if (!singles.has(id)) singles.set(id, [])
-      singles.get(id)!.push(j)
-    }
-  }
-  // Unlabelled stickers of the same colour and kind are interchangeable.
-  // A custom mask may request only a subset of the available stickers.
-  for (const to of singles.values()) {
-    const j = to[0]
-    const from = indices.filter(
-      (k) => !fixed.has(k) && start[k] === solved[j] && pieces[k].length === pieces[j].length
-    )
-    groups.push({ from, to })
-  }
-  return groups.sort(
-    (a, b) => Number(a.from.length !== a.to.length) - Number(b.from.length !== b.to.length)
-  )
-}
-
-type Span = { offset: number; size: number }
-function normalize(state: Uint8Array, spans: Span[]) {
-  for (const { offset, size } of spans) {
-    for (let i = offset + 1; i < offset + size; i++) {
-      const value = state[i]
-      let j = i
-      while (j > offset && state[j - 1] > value) {
-        state[j] = state[j - 1]
-        j--
-      }
-      state[j] = value
-    }
-  }
-}
-function hash(state: Uint8Array, length: number) {
-  let h = 2166136261
-  for (let i = 0; i < length; i++) h = Math.imul(h ^ state[i], 16777619)
-  return (h ^ (h >>> 16)) >>> 0
-}
-
-// Store projected states densely, with an index into chains of bucket
-// entries. A hash is only an index. Every match compares actual locations.
-class Frontier {
-  width: number
-  moves: number[][]
-  sorted: Span[] = []
-  spans: Span[] = []
-  states: Uint8Array
-  links: Uint32Array
-  parents: Uint32Array
-  tokens: Uint8Array
-  heads: Uint32Array
-  first = 1
-  count = 0
-  constructor(groups: Group[], reverse: boolean, limit: number) {
-    this.moves = reverse ? backward : forward
-    let width = 0
-    for (const g of groups) {
-      const size = (reverse ? g.to : g.from).length
-      const span = { offset: width, size }
-      if (size > 1) this.sorted.push(span)
-      if (g.from.length !== g.to.length) this.spans.push(span)
-      width += size
-    }
-    this.width = width
-    this.states = new Uint8Array((limit + 1) * width)
-    this.links = new Uint32Array(limit + 1)
-    this.parents = new Uint32Array(limit + 1)
-    this.tokens = new Uint8Array(limit + 1)
-    this.heads = new Uint32Array(2 ** Math.ceil(Math.log2(limit + 1)))
-  }
-  bucket(h: number) {
-    return h & (this.heads.length - 1)
-  }
-  equal(i: number, state: Uint8Array, n: number) {
-    for (let k = 0; k < n; k++) if (this.states[i * this.width + k] !== state[k]) return false
-    return true
-  }
-  insert(state: Uint8Array, h: number, parent = 0, token = 0) {
-    const slot = this.bucket(h)
-    for (let i = this.heads[slot]; i; i = this.links[i]) {
-      if (this.equal(i, state, this.width)) return
-    }
-    const i = ++this.count
-    this.links[i] = this.heads[slot]
-    this.heads[slot] = i
-    this.parents[i] = parent
-    this.tokens[i] = token
-    this.states.set(state, i * this.width)
-  }
-  path(i: number) {
-    const path = []
-    for (; this.parents[i]; i = this.parents[i]) path.push(moveNames[this.tokens[i]])
-    return path
-  }
-}
-
-// The packed prefix is exact. For asymmetric groups, every location
-// demanded by the reverse mask must occur in the forward colour group.
-function covers(f: Frontier, fs: Uint8Array, fo: number, b: Frontier, bs: Uint8Array, bo: number) {
-  for (let k = 0; k < b.spans.length; k++) {
-    const a = f.spans[k],
-      z = b.spans[k]
-    let j = 0
-    for (let i = 0; i < z.size; i++) {
-      const target = bs[bo + z.offset + i]
-      while (j < a.size && fs[fo + a.offset + j] < target) j++
-      if (j === a.size || fs[fo + a.offset + j] !== target) return false
-      j++
-    }
-  }
-  return true
-}
-
-// Stream one extra BFS layer per side when a full layer won't fit.
-// Two sets of move bits can only add false positives on a hash collision.
-// Reconstruct and check the exact parent before accepting a meeting.
-class MoveIndex {
-  low: Uint32Array
-  high: Uint32Array
-  shift: number
-  constructor(limit: number) {
-    const bits = Math.min(21, Math.ceil(Math.log2(3 * limit)))
-    this.low = new Uint32Array(1 << bits)
-    this.high = new Uint32Array(1 << bits)
-    this.shift = 32 - bits
-  }
-  add(h: number, m: number) {
-    this.low[h & (this.low.length - 1)] |= 1 << m
-    this.high[h >>> this.shift] |= 1 << m
-  }
-  get(h: number) {
-    return this.low[h & (this.low.length - 1)] & this.high[h >>> this.shift]
-  }
-}
-
-function meetStreamed(
-  index: MoveIndex,
-  f: Frontier,
-  b: Frontier,
-  side: Frontier,
-  end: number,
-  moves: number[],
-  candidate: (path: string[]) => void
-) {
-  const other = side === f ? b : f
-  const state = new Uint8Array(side.width)
-  const parent = new Uint8Array(side.width)
-  for (let i = other.first; i <= other.count; i++) {
-    for (const m of moves) {
-      const perm = other.moves[m]
-      for (let k = 0; k < side.width; k++) state[k] = perm[other.states[i * side.width + k]]
-      normalize(state, other.sorted)
-      let hints = index.get(hash(state, state.length))
-      while (hints) {
-        const n = 31 - Math.clz32(hints)
-        hints ^= 1 << n
-        const undo = other.moves[n]
-        for (let k = 0; k < side.width; k++) parent[k] = undo[state[k]]
-        normalize(parent, side.sorted)
-        const slot = side.bucket(hash(parent, parent.length))
-        for (let p = side.heads[slot]; p; p = side.links[p]) {
-          if (p > end || !side.equal(p, parent, parent.length)) continue
-          const prefix = f.path(side === f ? p : i).reverse()
-          const suffix = b.path(side === b ? p : i)
-          const middle = side === f ? [moveNames[n], moveNames[m]] : [moveNames[m], moveNames[n]]
-          candidate([...prefix, ...middle, ...suffix])
+function successors(moves: number[]) {
+  const bits = (ids: number[]) => ids.reduce((n, m) => n | (1 << m), 0)
+  const next = new Uint32Array(root + 1)
+  next[root] = bits(moves)
+  // Each face has three consecutive entries: clockwise, inverse, half.
+  const powers = [1, 3, 2]
+  for (const m of moves) {
+    const a = Math.floor(m / 3)
+    next[m] = bits(
+      moves.filter((k) => {
+        const b = Math.floor(k / 3)
+        if (a === b) {
+          // Two turns on one face can be necessary in a directed move set.
+          const power = (powers[m % 3] + powers[k % 3]) % 4
+          return power !== 0 && !moves.includes(3 * a + powers.indexOf(power))
         }
-      }
-    }
+        // Opposite faces commute. Keep one order (U before D, R before L, F before B).
+        return a !== b + 3
+      })
+    )
   }
+  return next
 }
 
 export function compare(
   request: Search,
-  limit = 750_000,
+  limit = maxVisits,
   progress?: (depth: number) => void
 ): Comparison {
   const { start, goal, up, actual, previous, ms, history } = request
@@ -227,7 +55,9 @@ export function compare(
   const moves = allowed.map((t) => moveNames.indexOf(t))
   const outside = [...new Set(original.filter((t) => !allowed.includes(t)))]
   const model = pace(history, actual, previous, ms)
+  const stats = { nodes: 0, states: 0, hits: 0, builds: 0 }
   const result: Comparison = {
+    stats,
     original,
     alternative: null,
     estimate: null,
@@ -237,7 +67,7 @@ export function compare(
     outside
   }
   function candidate(path: string[]) {
-    if (!matches(apply(path, start), goal, up)) throw Error('Invalid meeting')
+    if (!matches(apply(path, start), goal, up)) return
     const time =
       path.join(' ') === original.join(' ') && ms > 0 && model.samples ? ms : model.estimate(path)
     if (!result.alternative || (time ?? Infinity) < (result.estimate ?? Infinity)) {
@@ -248,94 +78,123 @@ export function compare(
     }
   }
   function finish() {
-    // The recording can be a faster representative of a tied shortest
-    // route that merged into a previously visited state.
-    if (
-      result.alternative?.length === original.length &&
-      !outside.length &&
-      matches(apply(original, start), goal, up)
-    )
-      candidate(original)
+    // Always consider a legal recording tied for shortest, even if
+    // its particular move order was pruned.
+    if (result.alternative?.length === original.length && !outside.length) candidate(original)
+    // Canonical ordering saves work during search. Check whether reversing
+    // a commuting pair improves the suggested sequence for this solver.
+    if (result.alternative && model.samples) {
+      for (let i = 1; i < result.alternative.length; i++) {
+        const path = result.alternative.slice()
+        const a = path[i - 1],
+          b = path[i]
+        if (Math.abs(faces.indexOf(a[0]) - faces.indexOf(b[0])) === 3) {
+          path[i - 1] = b
+          path[i] = a
+          candidate(path)
+        }
+      }
+    }
     return result
   }
   if (matches(start, goal, up)) {
     candidate([])
     return result
   }
-  const groups = project(start, goal.mask)
-  const common = groups.reduce((n, g) => n + (g.from.length === g.to.length ? g.from.length : 0), 0)
-  const f = new Frontier(groups, false, limit)
-  const b = new Frontier(groups, true, limit)
-  function seed(side: Frontier, locations: number[]) {
-    const state = Uint8Array.from(locations)
-    normalize(state, side.sorted)
-    side.insert(state, hash(state, common))
+  const next = successors(moves)
+  let stopped = false
+  for (const batch of pruningTables(start, goal, up, moves, stats)) {
+    search(batch.tables, batch.through)
+    if (result.alternative || stopped || result.status === 'unreachable') break
   }
-  seed(
-    f,
-    groups.flatMap((g) => g.from)
-  )
-  let positions = indices
-  for (let i = 0; i < (goal.auf ? 4 : 1); i++) {
-    if (b.count >= limit) return result
-    seed(
-      b,
-      groups.flatMap((g) => g.to.map((j) => positions[j]))
-    )
-    positions = move(positions, up)
-  }
-  // Both balls contain every state through their current radii. Grow one
-  // complete layer at a time. The first intersection has length rF+rB+1.
-  // A full arena can still probe the rest of its layer for a meeting.
-  let probes = 50_000_000
-  while (true) {
-    const side = f.count - f.first <= b.count - b.first ? f : b
-    const other = side === f ? b : f
-    const end = side.count
-    const state = new Uint8Array(side.width)
-    const mayOverflow = end + (end - side.first + 1) * moves.length > limit
-    const index = common === side.width && mayOverflow ? new MoveIndex(limit) : null
-    let full = false
-    for (let p = side.first; p <= end; p++) {
-      for (const m of moves) {
-        const perm = side.moves[m]
-        for (let k = 0; k < side.width; k++) state[k] = perm[side.states[p * side.width + k]]
-        normalize(state, side.sorted)
-        const h = hash(state, common)
-        index?.add(h, m)
-        for (let i = other.heads[other.bucket(h)]; i; i = other.links[i]) {
-          if (--probes < 0) return result
-          if (!other.equal(i, state, common)) continue
-          if (
-            common < side.width &&
-            !(side === f
-              ? covers(f, state, 0, b, b.states, i * b.width)
-              : covers(f, f.states, i * f.width, b, state, 0))
-          )
-            continue
-          const prefix = f.path(side === f ? p : i).reverse()
-          const suffix = b.path(side === b ? p : i)
-          candidate([...prefix, moveNames[m], ...suffix])
+  return finish()
+
+  function search(tables: Table[], through: number) {
+    const width = tables.length
+    const states = new Uint32Array(width * maxDepth)
+    const path = new Uint8Array(maxDepth)
+    let lower = result.depth + 1
+    for (let j = 0; j < width; j++) {
+      const t = tables[j]
+      states[j] = t.start
+      const distance = t.distance[t.start]
+      if (distance === unreachable) {
+        result.status = 'unreachable'
+        return
+      }
+      lower = Math.max(lower, distance)
+    }
+    if (lower > through) {
+      result.depth = through
+      return
+    }
+
+    // A bounded memo of fully searched failures. The previous move matters
+    // because it affects the successors. Compare every code on a hash hit:
+    // collisions cost a cache miss, never a missing solution.
+    const slots = 16384
+    const failed = new Uint32Array(slots * (width + 2))
+    function memoSlot(base: number, previous: number) {
+      let hash = previous
+      for (let j = 0; j < width; j++) hash = Math.imul(hash ^ states[base + j], 16777619)
+      return ((hash ^ (hash >>> 16)) & (slots - 1)) * (width + 2)
+    }
+    function knownFailure(slot: number, base: number, previous: number, left: number) {
+      if (failed[slot] < left || failed[slot + 1] !== previous) return false
+      for (let j = 0; j < width; j++) if (failed[slot + 2 + j] !== states[base + j]) return false
+      return true
+    }
+
+    function visit(d: number, left: number) {
+      if (stats.nodes >= limit) {
+        stopped = true
+        return
+      }
+      stats.nodes++
+      const base = d * width
+      const previous = d ? path[d - 1] : root
+      let mask = next[previous]
+      for (let j = 0; j < width; j++) {
+        const t = tables[j]
+        const x = d ? step(t.trans, states[base - width + j], previous) : states[j]
+        states[base + j] = x
+        const gap = left - t.distance[x]
+        if (gap < 0) return
+        if (gap === 0) mask &= t.down[x]
+        if (gap === 1) mask &= t.nonIncreasing[x]
+        if (!mask) return
+      }
+      // Close to the leaves, checking the move masks is cheaper than hashing.
+      const slot = left >= 7 ? memoSlot(base, previous) : -1
+      if (slot >= 0 && knownFailure(slot, base, previous, left)) return
+      while (mask) {
+        const m = 31 - Math.clz32(mask)
+        mask ^= 1 << m
+        path[d] = m
+        if (left === 1) {
+          // Separate patterns may each accept a different top adjustment.
+          // Replay on the original stickers to require one common adjustment.
+          candidate(Array.from(path.subarray(0, d + 1), (i) => moveNames[i]))
+          if (result.alternative) limit = Math.min(limit, stats.nodes + tieVisits)
+        } else {
+          visit(d + 1, left - 1)
+          if (stopped) return
         }
-        if (result.alternative) continue
-        if (side.count >= limit) full = true
-        else side.insert(state, h, p, m)
+      }
+      if (slot >= 0 && !result.alternative) {
+        failed[slot] = left
+        failed[slot + 1] = previous
+        for (let j = 0; j < width; j++) failed[slot + 2 + j] = states[base + j]
       }
     }
-    if (result.alternative) return finish()
-    result.depth++
-    progress?.(result.depth)
-    if (full) {
-      if (index) {
-        meetStreamed(index, f, b, side, end, moves, candidate)
-        if (!result.alternative) result.depth++
-      }
-      return finish()
+    // The maximum of the pattern distances is an admissible lower bound.
+    // Finish every shorter depth before considering a candidate optimal.
+    for (let depth = lower; depth <= through; depth++) {
+      result.depth = depth - 1
+      progress?.(result.depth)
+      visit(0, depth)
+      if (result.alternative || stopped) return
+      result.depth = depth
     }
-    if (end === side.count) {
-      result.status = 'unreachable'
-      return result
-    }
-    side.first = end + 1
   }
 }
