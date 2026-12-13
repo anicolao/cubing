@@ -901,3 +901,113 @@ test('Roux replay puts the upside-down blocks underneath CMLL without adding tur
     [3, 2, 1, 0, 5, 4].map((i) => String(i).repeat(9)).join('')
   )
 })
+
+test('Learn a trigger and locate it in a full algorithm', async ({ page }, info) => {
+  const s = story(page, info, 'triggers', 'From a single trigger to a full algorithm')
+  await simulateRadio(page)
+  const sexy = ['R', 'U', "R'", "U'"]
+  const count = page.getByRole('progressbar', { name: 'Sequences completed this session' })
+  await s.step(
+    'isolate',
+    'Practise the four turns of the sexy move on their own',
+    async () => {
+      await page.goto('/')
+      await click(page, 'Triggers')
+      await click(page, 'Sexy move')
+    },
+    async () => {
+      await title(page, 'Sexy move')
+      await expect(page.locator('.tokens button')).toHaveText(sexy)
+      await cube(page, apply(inverse(sexy)))
+    }
+  )
+  await s.step(
+    'complete',
+    'Follow along on a GAN cube and repeat from the start',
+    async () => {
+      await click(page, 'Connect cube')
+      await click(page, 'Scan for cubes')
+      await click(page, 'GAN iCarry')
+      await emit(page, 'B')
+      for (let i = 0; i < 2; i++) {
+        if (i) {
+          await emit(page, 'U')
+          await emit(page, 'U')
+          await cube(page, apply(inverse(sexy)))
+        }
+        for (const t of ['L', 'D', "L'", "D'"]) await emit(page, t)
+      }
+    },
+    async () => {
+      await expect(page.getByRole('status')).toHaveText('Sequence complete')
+      await expect(count).toHaveAttribute('value', '1')
+      await cube(page, solved)
+      expect(await page.evaluate(() => localStorage.getItem('db'))).toBeNull()
+    }
+  )
+  await s.step(
+    'line',
+    'Find the same four moves between the two front turns in Line',
+    async () => {
+      await emit(page, 'R') // L after completion opens the first example
+      await title(page, 'Line')
+      await click(page, 'Watch demo')
+    },
+    async () => {
+      await expect(page.locator('.tokens .highlight')).toHaveText(sexy)
+      await cube(page, courses[2][0].start)
+    }
+  )
+  await s.step(
+    'repeat',
+    'Compare both U2 inserts in Chameleon on a phone',
+    async () => {
+      await page.setViewportSize({ width: 390, height: 844 })
+      await page.getByLabel('Choose a trigger').selectOption('4')
+      await click(page, 'Example 2')
+    },
+    async () => {
+      await title(page, 'Chameleon')
+      await expect(page.locator('.tokens .highlight')).toHaveText(['R', 'U2', "R'", 'R', 'U2', "R'"])
+      await expect(page.getByRole('button', { name: /Play trigger/ })).toHaveCount(2)
+      await cube(page, courses[2][6].start)
+    }
+  )
+  await click(page, 'Timed practice')
+  await title(page, 'Virtual practice')
+  await title(page, 'Chameleon')
+  await cube(page, courses[2][6].start)
+  await click(page, 'Learn')
+  await title(page, 'CFOP essentials')
+  await title(page, 'Chameleon')
+  s.finish()
+})
+
+test('Play only the selected trigger, then resume or switch lesson', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') })
+  await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'))
+  await page.goto('/')
+  await click(page, 'Triggers')
+  await click(page, 'U2 insert')
+  await click(page, 'Next example')
+  await title(page, 'H shape')
+  await click(page, 'Next example')
+  await page.setViewportSize({ width: 390, height: 844 })
+  const { moves, start } = courses[2][6]
+  await expect(page.locator('.tokens button')).toHaveText(moves)
+  for (const at of [8, 4]) {
+    await click(page, 'Play trigger · ' + (at + 1) + '–' + (at + 3))
+    await expect(page.locator('.scene')).toBeInViewport({ ratio: 1 })
+    await cube(page, apply(moves.slice(0, at), start))
+    await page.clock.runFor(3200)
+    await cube(page, apply(moves.slice(0, at + 3), start))
+    await expect(page.getByTitle('Play moves')).toBeVisible()
+  }
+  await page.getByTitle('Play moves').click()
+  await page.clock.runFor(800)
+  await cube(page, apply(moves.slice(0, 8), start))
+  await click(page, 'Cases')
+  await page.clock.runFor(3200)
+  await title(page, 'Align a white edge')
+  await cube(page, courses[0][0].start)
+})

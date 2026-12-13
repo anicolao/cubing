@@ -329,7 +329,8 @@ dialog {
 .cluster button,
 .transport button,
 .entry button,
-.tokens > * {
+.tokens > :not(.trigger-run),
+.trigger-run > * {
   display: grid;
   place-items: center;
   min-width: 34px;
@@ -428,7 +429,8 @@ p,
   gap: 7px;
   margin-top: 13px;
 }
-.tokens > * {
+.tokens > :not(.trigger-run),
+.trigger-run > * {
   height: 38px;
   min-width: 40px;
   background: #252e40;
@@ -933,5 +935,107 @@ article p {
 @media (max-height: 560px) {
   .replaying .visual:not(.expanded) {
     position: relative;
+  }
+}
+
+.trigger-picker {
+  --accent: #bcabff;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.trigger-picker button {
+  padding-block: 15px;
+  justify-content: space-between;
+}
+.trigger-picker small {
+  font: 600 14px var(--display);
+  letter-spacing: 0.06em;
+}
+.trigger-picker svg {
+  color: var(--mint);
+  width: 16px;
+}
+.trigger-select {
+  display: none;
+}
+.trigger-steps {
+  display: flex;
+  gap: 4px;
+  padding: 4px;
+  background: #101620;
+  border-radius: 12px;
+  margin-bottom: 20px;
+}
+.trigger-steps button {
+  flex: 1;
+  min-height: 36px;
+  font-size: 13px;
+  gap: 4px;
+}
+.trigger-steps button:not(.active) {
+  color: #bec9da;
+}
+.trigger-steps svg {
+  color: var(--mint);
+}
+.trigger-steps ~ h2 {
+  margin: 10px 0;
+}
+.trigger-steps ~ .note {
+  margin-bottom: 0;
+}
+.trigger-steps ~ .moves {
+  margin: 18px 0;
+}
+.trigger-run {
+  display: flex;
+  gap: inherit;
+}
+.tokens .highlight {
+  box-shadow: inset 0 -3px #bba4ff;
+}
+.tokens .highlight:not(.current, .matched) {
+  color: #dfd4ff;
+  background: #392f53;
+}
+.trigger-clips {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 12px;
+}
+.trigger-clips button {
+  font-size: 13px;
+  color: #c4afff;
+  min-height: 26px;
+  gap: 6px;
+}
+@media (max-width: 760px) {
+  .headline:has(.learn-mode) {
+    flex-flow: row wrap;
+    align-items: end;
+  }
+  .learn-mode {
+    order: 3;
+    width: 100%;
+  }
+  .learn-mode button {
+    flex: 1;
+  }
+  .trigger-picker {
+    display: none;
+  }
+  .trigger-select {
+    display: block;
+    width: 100%;
+    background: var(--panel);
+    color: #cebdff;
+    border: 1px solid #77669f;
+    font: 600 16px var(--display);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 14px;
+  }
+  .trigger-steps button {
+    font-size: 12px;
   }
 }

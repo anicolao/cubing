@@ -17,6 +17,22 @@ Read moves from left to right. A bare letter means a clockwise quarter turn **lo
 
 Try **Follow along** on the first lesson. Turn U and watch the highlight move to F2. Turn F once in either direction, then repeat it in the same direction to finish. If you miss a move, follow the undo prompt to get back on track. Use D2 or **Reset to start** to try again. You can also open this view from **Review lesson** during practice.
 
+## Learn five triggers
+
+A trigger is a few turns you learn to do as a single gesture. Open **Learn → Triggers** and try the right insert. Start slowly, say “lift, flick, lower” and watch the white corner enter the front-right slot. Use **Reset to start** to repeat it without setting up your physical cube.
+
+| Trigger | Moves | Cases containing it | Example 1 | Example 2 |
+| --- | --- | ---: | --- | --- |
+| Right insert | `R U R'` | 10 | Separate and reconnect | Sune |
+| Reverse insert | `R U' R'` | 10 | Anti-Sune | Diagonal corners (Y) |
+| Reverse sexy | `U R U' R'` | 6 | L shape | Ua permutation |
+| Sexy move | `R U R' U'` | 5 | Line | Adjacent corners (T) |
+| U2 insert | `R U2 R'` | 4 | H shape | Chameleon |
+
+These counts use the 24 algorithms in this course. Each exact sequence counts once per case, even if the algorithm uses it twice. The U2 insert won a tie for fifth because it teaches a double flick. For more on the names and motions, see the [Level 0 trigger guide](https://levelcero.com/en/triggers/).
+
+Try comparing the two yellow cross examples. Both start with F and finish with F′. For a line, the four turns in between start on the right face. For an L shape, they start on top. Play each highlighted sequence, predict what the final F′ will do, then step forward to check.
+
 ## 1. Build a white cross
 
 [Open the first example](tests/baselines/darwin-arm64/learn/001-cross.png). Find white on the upper-right edge. Its second colour is green. Predict where it will land after U. Step forward once and check the green sticker against the front centre. F2 sends the edge to the bottom. Look in the mirror below the cube to check the white cross. The row reflected closest to you belongs to the green front face.
