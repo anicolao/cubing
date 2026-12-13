@@ -988,6 +988,9 @@ test('Learn a trigger and locate it in a full algorithm', async ({ page }, info)
       await page.setViewportSize({ width: 1240, height: 900 })
       await click(page, 'Triggers')
       await click(page, 'Sledgehammer')
+      await expect(page.locator('article p')).toHaveText(
+        /R′.*right forefinger for F\..*with R,.*right thumb for F′/
+      )
       await expect(page.locator('.tokens button')).toHaveText(sledge)
       await cube(page, apply(inverse(sledge)))
       await click(page, 'Next example')

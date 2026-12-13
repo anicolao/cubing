@@ -129,7 +129,7 @@ export const triggers = [
   trigger(
     'Sledgehammer',
     "R' F R F'",
-    'Bring the right face down with R′. Turn the front clockwise with your right thumb, lift the right face with R, then undo the front turn with F′.',
+    'Bring the right face down with R′. Use your right forefinger for F. As you lift the right face back up with R, free your right thumb for F′.',
     'Keep green in front. Watch the white sticker at the top right of the green face. The last F′ brings it home to the bottom.',
     [
       [

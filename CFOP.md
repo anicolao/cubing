@@ -32,7 +32,9 @@ A trigger is a few turns you learn to do as a single gesture. Open **Learn → T
 
 These counts use the 24 algorithms in the basic course. Each exact sequence counts once per case, even if the algorithm uses it twice. For more on the names and motions, see the [Level 0 trigger guide](https://levelcero.com/en/triggers/).
 
-**Sledgehammer** introduces front turns. Try it alone, then play the first four moves of the bonus OLL 33 lesson. You’ll see the exact starting position from the isolated drill. Finish with Sledgehammer. The Y permutation ends with the same eight moves, so you can reuse both gestures.
+**Sledgehammer** introduces front turns. Bring the right face down with `R'`. Use your right forefinger for `F`. As you bring the right face back up with `R`, free your right thumb to do `F'`.
+
+Try it alone, then play the first four moves of the bonus OLL 33 lesson. You’ll see the exact starting position from the isolated drill. Finish with Sledgehammer. The Y permutation ends with the same eight moves, so you can reuse both gestures.
 
 Try comparing the two yellow cross examples. Both start with F and finish with F′. For a line, the four turns in between start on the right face. For an L shape, they start on top. Play each highlighted sequence, predict what the final F′ will do, then step forward to check.
 
