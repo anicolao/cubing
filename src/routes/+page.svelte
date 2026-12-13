@@ -50,9 +50,9 @@
   import SharedBoard from '../lib/SharedBoard.svelte'
   import Methods from '../lib/Methods.svelte'
   import Analysis from '../lib/Analysis.svelte'
-  import type { Phase } from '../lib/phase.ts'
+  import { viewState, viewTurn, type Phase } from '../lib/phase.ts'
   import Splits from '../lib/Splits.svelte'
-  import { cfop, type Method } from '../lib/method.ts'
+  import { analyseInFrame, cfop, type Method } from '../lib/method.ts'
   import './style.css'
   type View = 'Learn' | 'Review' | 'Practice' | 'History' | 'Replay'
   const pages = [
@@ -133,6 +133,18 @@
     pitch = 30
   }
   let frameChoice = $state('auto')
+  const replayAnalysis = $derived(
+    view === 'Replay' && replay
+      ? analyseInFrame(replayMethod, replay.start, replay.turns, replay.physical ? frameChoice : 'D')
+      : undefined
+  )
+  const grip = $derived(
+    (phase ? replayAnalysis?.rows[phase.index] : replayAnalysis?.rows.find((row) => cursor <= row.end))
+      ?.view
+  )
+  const displayedMotion = $derived(
+    motion && grip ? { from: viewState(motion.from, grip), token: viewTurn(motion.token, grip) } : motion
+  )
   let samples = $state.raw<Attempt['turns'][]>([])
   function selectPhase(next: Phase | null, at = 0, autoplay = false) {
     stop()
@@ -664,7 +676,13 @@
             aria-label="Drag to rotate the cube"
             onpointerdown={(e) => (drag = { x: e.clientX, y: e.clientY })}
           >
-            <Cube state={position} focus={showAll ? undefined : phase?.focus} {yaw} {pitch} {motion} />
+            <Cube
+              state={viewState(position, grip)}
+              focus={showAll ? undefined : phase?.focus}
+              {yaw}
+              {pitch}
+              motion={displayedMotion}
+            />
           </div>
           {#if phase}
             <div class="phase-caption" class:suggested={phase.suggested}>
@@ -748,6 +766,7 @@
             <Splits
               bind:choice={frameChoice}
               onchange={() => selectPhase(null)}
+              breakdown={replayAnalysis}
               physical={replay.physical}
               method={replayMethod}
               start={replay.start}

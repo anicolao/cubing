@@ -57,7 +57,7 @@ For example, duplicate CFOP and add a **Yellow cross** stage. Apply the **Yellow
 **Read a split.** The trainer checks the initial position and each recorded quarter turn in order. Each stage ends at its first match after the preceding stage. **Allow a U adjustment** also accepts a position that would match after turning the top face. This option leaves the recording unchanged. Physical solves detect the orientation from the first completed target.
 
 - For a standard CFOP opening, **Cross colour** shows the first completed cross.
-- For a standard Roux opening, **First block · side / bottom** shows the face with the solid 2×3 block and the bottom centre. For example, **Blue / White** means blue on the side and white underneath. The second block, CMLL and comparisons use the same orientation.
+- For a standard Roux opening, **First block · side / bottom** shows the face with the solid 2×3 block and the bottom centre. For example, **Blue / White** means blue on the side and white underneath. The second block and CMLL keep those block colours even if the middle slice has turned. If the blocks point sideways or up, replay turns the cube so the blocks sit underneath the corners. **Rotated view** identifies the centre colours now on top and on the left. Both move lists follow that view. The recording stays unchanged.
 
 If another target formed incidentally, choose the intended colours in the split table. This also works on existing solves in **History**. Virtual lessons keep their original orientation. Move notation always uses yellow up and green front.
 

@@ -115,7 +115,11 @@ export function readMethod(m: Method): Method {
   }
 }
 
-export function matches(state: number[], goal: Stage, up = 'U') {
+// Analysis-only mapping from target locations to recorded sticker slots.
+// This never becomes part of a saved method or recording.
+export type Target = Stage & { alignment?: number[] }
+export function matches(state: number[], goal: Target, up = 'U') {
+  if (goal.alignment) state = goal.alignment.map((i) => state[i])
   for (let i = 0; i < (goal.auf ? 4 : 1); i++) {
     if (state.every((c, j) => goal.mask[j] === '0' || c === solved[j])) return true
     if (i < 3 && goal.auf) state = move(state, up)
@@ -124,31 +128,55 @@ export function matches(state: number[], goal: Stage, up = 'U') {
 }
 
 export type Split = {
+  alignment?: number[]
+  view?: number[]
   name: string
   end: number
   count: number
   ms: number
   status: 'complete' | 'skip' | 'start' | 'partial' | 'pending'
 }
-export function analyse(method: Method, start: number[], turns: Turn[], up = 'U'): Split[] {
+export function analyse(
+  method: Method,
+  start: number[],
+  turns: Turn[],
+  up = 'U',
+  code = startsWithBlock(method) ? 'LD' : ''
+): Split[] {
   const result: Split[] = []
+  const grips = code.length === 2 ? blockGrips(code) : undefined
+  let view = grips?.poses[0].view
   let state = start
   let end = 0
   for (const goal of method.stages) {
     const begin = end
-    while (end < turns.length && !matches(state, goal, up)) state = move(state, turns[end++].token)
+    // Only the two standard block-based targets ignore the position of
+    // the middle slice. A solved cube must still match all six centres.
+    const poses = grips?.masks.includes(goal.mask) ? grips.poses : undefined
+    const check = (): BlockPose | undefined =>
+      poses
+        ? poses.find((p) => matches(state, { ...goal, alignment: p.alignment }, up))
+        : matches(state, goal, up)
+          ? {}
+          : undefined
+    let hit = check()
+    while (end < turns.length && !hit) {
+      state = move(state, turns[end++].token)
+      hit = check()
+    }
+    if (poses && hit) view = hit.view
     const count = end - begin
     const ms = count ? turns[end - 1].time - turns[Math.max(0, begin - 1)].time : 0
-    const status = matches(state, goal, up)
-      ? count
-        ? 'complete'
-        : end
-          ? 'skip'
-          : 'start'
-      : count
-        ? 'partial'
-        : 'pending'
-    result.push({ name: goal.name, end, count, ms, status })
+    const status = hit ? (count ? 'complete' : end ? 'skip' : 'start') : count ? 'partial' : 'pending'
+    result.push({
+      name: goal.name,
+      end,
+      count,
+      ms,
+      status,
+      ...(hit?.alignment ? { alignment: hit.alignment } : {}),
+      ...(view ? { view } : {})
+    })
     if (status === 'pending' || status === 'partial') break
   }
   return result
@@ -172,9 +200,9 @@ export function frameChoices(method: Method) {
 }
 
 const permutations = new Map<string, number[]>()
-export function frame(method: Method, down: string, left?: string) {
+// Maps each recorded sticker position to its index in a left/down grip.
+function positions(down: string, left?: string) {
   const up = opposite(down)
-  if (down === 'D' && (!left || left === 'L')) return { method, up }
   const code = (left ?? '') + down
   let from = permutations.get(code)
   if (!from) {
@@ -191,19 +219,52 @@ export function frame(method: Method, down: string, left?: string) {
     )
     permutations.set(code, from)
   }
+  return from
+}
+
+export function frame(method: Method, down: string, left?: string) {
+  const up = opposite(down)
+  if (down === 'D' && (!left || left === 'L')) return { method, up }
+  const from = positions(down, left)
   const stages = method.stages.map((s) => ({ ...s, mask: from.map((i) => s.mask[i]).join('') }))
   return { method: { ...method, stages }, up }
 }
 
+type BlockPose = { alignment?: number[]; view?: number[] }
+function blockGrips(code: string) {
+  const [left, down] = code
+  const base = positions(down, left)
+  const reference = frame(roux, down, left).method
+  const masks = [reference.stages[1].mask, reference.stages[2].mask]
+  // A smart cube reports outer turns for M moves. Both completed blocks
+  // may point away from the original bottom, but must roll together.
+  // Prefer zero roll on ties. No synthetic turns enter the recording.
+  const poses: BlockPose[] = [
+    down,
+    ...downs.filter((d) => d !== down && d !== left && d !== opposite(left))
+  ].map((bottom) => {
+    const pose = positions(bottom, left)
+    const source = pose.map((_, i) => pose.indexOf(i))
+    return {
+      alignment: bottom === down ? undefined : base.map((i) => source[i]),
+      view: bottom === 'D' ? undefined : source
+    }
+  })
+  return { poses, masks }
+}
+
 export function analyseInFrame(method: Method, start: number[], turns: Turn[], choice: string) {
   const options = frameChoices(method)
-  const codes = choice === 'auto' && options.length ? options : [options.includes(choice) ? choice : 'D']
+  const codes =
+    choice === 'auto' && options.length
+      ? options
+      : [options.includes(choice) ? choice : (options[0] ?? 'D')]
   const candidates = codes.map((code) => {
     const down = code.at(-1)!
     return { ...frame(method, down, code.length === 2 ? code[0] : undefined), down, code }
   })
   // Walk the recording once to select the first completed opening.
-  // Keep that same frame for subsequent stages, AUF and comparisons.
+  // Keep the selected block colours even when the middle slice moves.
   let state = start
   let selected = candidates[0]
   if (candidates.length > 1) {
@@ -216,7 +277,7 @@ export function analyseInFrame(method: Method, start: number[], turns: Turn[], c
       if (i < turns.length) state = move(state, turns[i].token)
     }
   }
-  const rows = analyse(selected.method, start, turns, selected.up)
+  const rows = analyse(selected.method, start, turns, selected.up, selected.code)
   const first = rows[0]
   const at = first.status === 'partial' || first.status === 'pending' ? Infinity : first.end
   return { ...selected, rows, at }
@@ -226,7 +287,7 @@ export type Search = {
   start: number[]
   actual: Turn[]
   previous?: Turn
-  goal: Stage
+  goal: Target
   up: string
   history: Turn[][]
   ms: number
@@ -247,7 +308,7 @@ export function splitSearch(
     ),
     actual: turns.slice(begin, row.end),
     previous: turns[begin - 1],
-    goal,
+    goal: row.alignment ? { ...goal, alignment: row.alignment } : goal,
     up,
     history,
     ms: row.ms

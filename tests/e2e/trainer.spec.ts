@@ -1,5 +1,5 @@
 import { test, expect, type Page } from '@playwright/test'
-import { blueBlock } from '../roux.ts'
+import { blueBlock, rolledBlocks } from '../roux.ts'
 import { story } from './story.ts'
 import { solved, apply, inverse, colors, faces } from '../../src/lib/cube.ts'
 import { courses } from '../../src/lib/lessons.ts'
@@ -855,4 +855,49 @@ test('Explore the time chart and replay a Roux phase', async ({ page }, info) =>
   await expect(page.locator('.sequence')).toHaveCount(0)
   await expect(page.locator('.sticker.muted')).toHaveCount(0)
   s.finish()
+})
+
+test('Roux replay puts the upside-down blocks underneath CMLL without adding turns', async ({
+  page
+}) => {
+  const attempt = rolledBlocks()
+  await page.addInitScript(
+    (record) => localStorage.setItem('attempts', JSON.stringify([record])),
+    attempt
+  )
+  await page.goto('/')
+  await click(page, 'History')
+  await page.locator('.record').click()
+  const splits = page.locator('.splits')
+  const corners = splits.locator('.phase').filter({ hasText: 'CMLL' })
+  await expect(corners).toContainText('9 turns')
+  await expect(corners).toContainText('White up · Blue left')
+  await click(page, 'End of Second block')
+  await expect(page.locator('.transport')).toContainText('11 / 37')
+  const boundary = await page.locator('[data-state]').getAttribute('data-state')
+  expect(boundary!.slice(9 + 3, 18)).toBe('222222')
+  expect(boundary!.slice(36 + 3, 45)).toBe('555555')
+  expect(boundary![4]).toBe('3')
+  await corners.locator('.expand').click()
+  await expect(page.locator('[data-state]')).toHaveAttribute('data-state', boundary!)
+  await expect(page.locator('.sticker.muted')).toHaveCount(36)
+  await click(page, "Yours move 1 U'")
+  await expect(page.locator('[data-state]')).toHaveAttribute(
+    'data-state',
+    apply(["U'"], [...boundary!].map(Number)).join('')
+  )
+  await page.getByRole('button', { name: /CMLL · Potential/ }).click()
+  await expect(page.locator('[data-state]')).toHaveAttribute('data-state', boundary!)
+  const first = await corners.locator('.sequence.suggested .sequence-moves button').first().innerText()
+  await page.getByTitle('Next move', { exact: true }).click()
+  await expect(page.locator('[data-state]')).toHaveAttribute(
+    'data-state',
+    apply([first], [...boundary!].map(Number)).join('')
+  )
+  await click(page, 'End of Last six edges')
+  await expect(page.locator('.transport')).toContainText('37 / 37')
+  await expect(page.locator('[data-state]')).toHaveAttribute(
+    'data-state',
+    [3, 2, 1, 0, 5, 4].map((i) => String(i).repeat(9)).join('')
+  )
 })

@@ -12,6 +12,7 @@
     start,
     turns,
     children,
+    breakdown,
     onchange
   }: {
     method: Method
@@ -20,12 +21,13 @@
     choice: string
     start: number[]
     turns: Turn[]
+    breakdown?: Breakdown
     children?: Snippet<[Breakdown, Requests]>
     onchange?: () => void
   } = $props()
   const choices = $derived(frameChoices(method))
   const colours = (code: string) => [...code].map((face) => faceColours[faces.indexOf(face)]).join(' / ')
-  const analysis = $derived(analyseInFrame(method, start, turns, physical ? choice : 'D'))
+  const analysis = $derived(breakdown ?? analyseInFrame(method, start, turns, physical ? choice : 'D'))
   const requests = $derived(phaseRequests(analysis, start, turns))
 </script>
 

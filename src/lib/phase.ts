@@ -1,7 +1,22 @@
-import { solved, stickers } from './cube.ts'
-import { splitSearch, type analyseInFrame } from './method.ts'
+import { solved, stickers, faces } from './cube.ts'
+import { faceColours, splitSearch, type analyseInFrame } from './method.ts'
 import { notation } from './pace.ts'
 import type { Turn } from './session.ts'
+
+// These mappings affect presentation only. Keep the recorded colours on
+// each physical cubie and turn the same face in the rotated view.
+export function viewState(state: number[], view?: number[]) {
+  return view ? view.map((i) => state[i]) : state
+}
+export function viewTurn(token: string, view?: number[]) {
+  if (!view) return token
+  const centre = faces.indexOf(token[0]) * 9 + 4
+  return faces[Math.floor(view.indexOf(centre) / 9)] + token.slice(1)
+}
+export function viewLabel(view: number[]) {
+  const colour = (face: number) => faceColours[solved[view[face * 9 + 4]]]
+  return colour(0) + ' up · ' + colour(4) + ' left'
+}
 
 export type Breakdown = ReturnType<typeof analyseInFrame>
 export function phaseRequests(analysis: Breakdown, start: number[], turns: Turn[]) {
