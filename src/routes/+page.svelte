@@ -26,12 +26,14 @@
     Maximize2,
     Minimize2,
     Users,
+    Zap,
     Workflow,
     Layers
   } from '@lucide/svelte'
   import Cube from '../lib/Cube.svelte'
   import Badge from '../lib/Badge.svelte'
   import { courses, stages, goals } from '../lib/lessons.ts'
+  import { triggers } from '../lib/triggers.ts'
   import { faces, apply, ganTurn, scramble, solved } from '../lib/cube.ts'
   import { newSession, nextTurn, duration, type Attempt } from '../lib/session.ts'
   import { newReview, reviewTurn } from '../lib/review.ts'
@@ -64,7 +66,16 @@
     stage = $state(0),
     index = $state(0),
     cursor = $state(0)
-  let lesson = $derived(courses[stage][index])
+  let triggerIndex = $state(-1)
+  let part = $state(0)
+  const trigger = $derived(triggers[triggerIndex])
+  const unit = $derived(trigger?.steps[part])
+  const lesson = $derived(unit?.lesson ?? courses[stage][index])
+  const triggerTotal = triggers.flatMap((t) => t.steps).length
+  let rehearsed = $state.raw<(typeof unit)[]>([])
+  function inTrigger(i: number) {
+    return unit?.offsets.some((at) => i >= at && i < at + trigger.moves.length)
+  }
   let nextStage = $derived(
     index === courses[stage].length - 1 ? stages[(stage + 1) % stages.length].title : null
   )
@@ -91,6 +102,7 @@
   let motion = $state<{ from: number[]; token: string } | null>(null)
   let yaw = $state(45),
     pitch = $state(30)
+  let visual = $state<HTMLDivElement>()
   let drag: { x: number; y: number } | null = null
   let popup = $state(''),
     modal: HTMLDialogElement
@@ -198,18 +210,40 @@
     session = physical ? newSession(solved, 'solve', scramble()) : newSession(lesson.start, lesson.goal)
   }
   function go(dest: View, full = false) {
+    if (dest !== 'Learn' && dest !== 'Review') {
+      if (dest === 'Practice' && unit?.source) {
+        stage = unit.source.stage
+        index = unit.source.index
+      }
+      triggerIndex = -1
+    }
     view = dest
     physical = full
     expanded = false
     reset()
   }
   function choose(s: number, i = 0) {
+    triggerIndex = -1
     stage = s
     index = i
     physical = false
     reset()
   }
+  function selectTrigger(n: number, step = 0) {
+    triggerIndex = n
+    part = step
+    reset()
+  }
   function advance(offset: number) {
+    if (trigger) {
+      const next = part + offset
+      if (next >= trigger.steps.length) selectTrigger((triggerIndex + 1) % triggers.length)
+      else if (next < 0) {
+        const previous = (triggerIndex + triggers.length - 1) % triggers.length
+        selectTrigger(previous, triggers[previous].steps.length - 1)
+      } else selectTrigger(triggerIndex, next)
+      return
+    }
     const i = index + offset
     if (i >= courses[stage].length) choose((stage + 1) % stages.length)
     else if (i < 0) {
@@ -230,8 +264,21 @@
       return
     }
     if (cursor === moves.length) step(0)
+    startPlayback(moves.length)
+  }
+  function playTrigger(at: number) {
+    stop()
+    motion = null
+    cursor = at
+    visual?.scrollIntoView({ block: 'nearest' })
+    startPlayback(at + trigger.moves.length)
+  }
+  function startPlayback(end: number) {
     running = true
-    timer = setInterval(() => step(cursor + 1, true), 700)
+    timer = setInterval(() => {
+      step(cursor + 1, true)
+      if (cursor >= end) stop()
+    }, 700)
   }
   function record() {
     const attempt: Attempt = {
@@ -262,7 +309,10 @@
     if (popup || !ready || interrupted) return
     if (reviewing) {
       if (device && !bluetooth) return
+      if (unit && bluetooth && review.cursor === moves.length && token === 'L') return advance(1)
       const next = reviewTurn(review, moves, token)
+      if (unit && next.cursor === moves.length && !rehearsed.includes(unit))
+        rehearsed = [...rehearsed, unit]
       motion =
         next.state === review.start || next.state === review.state ? null : { from: review.state, token }
       review = next
@@ -271,7 +321,7 @@
     if (guided && bluetooth) {
       if (token === 'U') step(cursor + 1)
       if (token === "U'") step(cursor - 1)
-      if (token === 'R') go('Practice')
+      if (token === 'R') go(unit && !unit.source ? 'Review' : 'Practice')
       if (token === 'L' && view === 'Learn') advance(1)
       if (token === 'B' && view === 'Learn') go('Review')
       return
@@ -574,20 +624,47 @@
               : 'FRIDRICH METHOD'}
         </div>
         <h1>
-          {view === 'Learn'
-            ? 'CFOP essentials'
-            : reviewing
-              ? 'Review lesson'
-              : view === 'History'
-                ? 'Solve history'
-                : view === 'Replay'
-                  ? 'Solve replay'
-                  : physical
-                    ? 'Physical solve'
-                    : 'Virtual practice'}
+          {trigger
+            ? 'CFOP triggers'
+            : view === 'Learn'
+              ? 'CFOP essentials'
+              : reviewing
+                ? 'Review lesson'
+                : view === 'History'
+                  ? 'Solve history'
+                  : view === 'Replay'
+                    ? 'Solve replay'
+                    : physical
+                      ? 'Physical solve'
+                      : 'Virtual practice'}
         </h1>
       </div>
-      {#if view === 'Learn'}
+      {#if view === 'Learn' || trigger}
+        <div class="toggle learn-mode" role="group" aria-label="Training section">
+          <button class:active={!trigger} aria-pressed={!trigger} onclick={() => choose(stage, index)}>
+            <Layers size={16} />Cases
+          </button>
+          <button
+            class:active={!!trigger}
+            aria-pressed={!!trigger}
+            onclick={() => {
+              if (!trigger) selectTrigger(0)
+            }}
+          >
+            <Zap size={16} />Triggers
+          </button>
+        </div>
+      {/if}
+      {#if trigger}
+        <div class="progress">
+          <div><strong>{rehearsed.length} / {triggerTotal}</strong> this session</div>
+          <progress
+            aria-label="Sequences completed this session"
+            max={triggerTotal}
+            value={rehearsed.length}
+          ></progress>
+        </div>
+      {:else if view === 'Learn'}
         <div class="progress">
           <div><strong>{completed.size} / {total}</strong> cases practised</div>
           <progress max={total} value={completed.size}></progress>
@@ -640,7 +717,32 @@
           </div>{/each}
       </section>
     {:else}
-      {#if !physical && view !== 'Replay'}
+      {#if trigger}
+        <div class="stages trigger-picker">
+          {#each triggers as item, n}
+            <button
+              aria-label={item.title}
+              aria-pressed={n === triggerIndex}
+              onclick={() => selectTrigger(n)}
+            >
+              <span><small>0{n + 1} · {item.moves.join(' ')}</small><b>{item.title}</b></span>
+              {#if item.steps.every((s) => rehearsed.includes(s))}
+                <Check size={17} />
+              {/if}
+            </button>
+          {/each}
+        </div>
+        <select
+          class="trigger-select"
+          aria-label="Choose a trigger"
+          value={triggerIndex}
+          onchange={(e) => selectTrigger(Number(e.currentTarget.value))}
+        >
+          {#each triggers as item, n}
+            <option value={n}>0{n + 1} · {item.title} · {item.moves.join(' ')}</option>
+          {/each}
+        </select>
+      {:else if !physical && view !== 'Replay'}
         <div class="stages">
           {#each stages as item, s}
             <button style:--accent={item.color} aria-pressed={stage === s} onclick={() => choose(s)}>
@@ -653,7 +755,7 @@
         </div>
       {/if}
       <section class="workspace" class:replaying={view === 'Replay'}>
-        <div class="visual" class:expanded>
+        <div bind:this={visual} class="visual" class:expanded>
           <div class="topline">
             {#if phase}
               <button class="label full-solve" onclick={() => selectPhase(null)}>
@@ -785,6 +887,33 @@
                 />
               {/snippet}
             </Splits>
+          {:else if unit}
+            <div class="trigger-steps" role="group" aria-label="Trigger lesson">
+              {#each trigger.steps as item, i}
+                <button
+                  class:active={part === i}
+                  aria-pressed={part === i}
+                  onclick={() => selectTrigger(triggerIndex, i)}
+                >
+                  {#if rehearsed.includes(item)}<Check size={14} />{/if}
+                  {item.label}
+                </button>
+              {/each}
+            </div>
+            <div class="casebar">
+              <div class="eyebrow">
+                {unit.source
+                  ? stages[unit.source.stage].title + ' · ' + trigger.title
+                  : 'Used in ' + trigger.cases + ' of ' + total + ' cases'}
+              </div>
+              {#if unit.source}
+                <button class="link" onclick={() => go('Practice')}>
+                  <Timer size={15} /> Timed practice
+                </button>
+              {/if}
+            </div>
+            <h2>{lesson.title}</h2>
+            <p>{lesson.tip}</p>
           {:else if physical}
             <div class="eyebrow">Timed solve</div>
             <h2>{session.setup.length ? 'Follow the scramble' : 'Solve the cube'}</h2>
@@ -872,28 +1001,22 @@
                 <span>{review.cursor} / {moves.length} moves</span>
               </div>
               <progress aria-label="Moves completed" max={moves.length} value={review.cursor}></progress>
-              <div class="tokens">
-                {#each moves as m, i}
-                  <span
-                    class:matched={i < review.cursor}
-                    class:current={i === review.cursor}
-                    aria-current={i === review.cursor ? 'step' : undefined}
-                  >
-                    {m}
-                  </span>
-                {/each}
-              </div>
+              {@render lessonSequence()}
             </div>
             <div class="note">
               <Lightbulb size={18} />
               <div>
-                Follow the highlighted move with yellow up and green in front. Turn the bottom twice in
-                the same direction (D2) to restart at any time.
+                {#if unit}
+                  {unit.cue} Hold yellow up and green in front. D2 restarts.
+                {:else}
+                  Follow the highlighted move with yellow up and green in front. Turn the bottom twice in
+                  the same direction (D2) to restart at any time.
+                {/if}
               </div>
             </div>
             <div class="actions">
               <button class="outline" onclick={() => go('Learn')}><Play size={15} /> Watch demo</button>
-              <button class="primary" onclick={() => go('Practice')}>Practise this case</button>
+              {@render nextAction()}
             </div>
           {:else}
             {#if view === 'Learn'}
@@ -904,23 +1027,26 @@
                     <HelpCircle size={15} /> Notation
                   </button>
                 </div>
-                <div class="tokens">
-                  {#each moves as m, i}<button
-                      class:current={cursor === i + 1}
-                      title={'Go to move ' + (i + 1)}
-                      onclick={() => step(i + 1)}
-                    >
-                      {m}
-                    </button>{/each}
-                </div>
+                {@render lessonSequence()}
+                {#if unit?.source}
+                  <div class="trigger-clips">
+                    {#each unit.offsets as at}
+                      <button onclick={() => playTrigger(at)}>
+                        <Play size={13} /> Play trigger · {at + 1}–{at + trigger.moves.length}
+                      </button>
+                    {/each}
+                  </div>
+                {/if}
               </div>
               <div class="note">
                 <Lightbulb size={18} />
-                <div>{stages[stage].guide}</div>
+                <div>{unit?.cue ?? stages[stage].guide}</div>
               </div>
               <div class="actions">
-                <button class="outline" onclick={() => go('Review')}>Follow along</button>
-                <button class="primary" onclick={() => go('Practice')}>Practise this case</button>
+                <button class={unit ? 'primary' : 'outline'} onclick={() => go('Review')}>
+                  Follow along
+                </button>
+                {@render nextAction()}
               </div>
             {:else}
               <button class="primary wide" onclick={() => go('Practice', !!replay?.physical)}>
@@ -934,16 +1060,21 @@
       <footer>
         <span>
           <Keyboard size={17} />{device
-            ? reviewing
-              ? 'Turn your cube to follow the sequence · D2 restarts'
-              : practice
-                ? nextStage && !physical
-                  ? `After solving · R retries and U starts ${nextStage}.`
-                  : 'Virtual cases · R retries and U advances.'
-                : view === 'Replay'
-                  ? 'U / U′ step through moves · R starts practice'
-                  : 'U / U′ step through moves · R starts practice · B follows along · ' +
-                    (nextStage ? `L starts ${nextStage}` : 'L skips case')
+            ? unit
+              ? reviewing
+                ? 'D2 restarts · L advances after completing the sequence'
+                : 'U / U′ step through moves · L advances · ' +
+                  (unit.source ? 'B follows along · R starts practice' : 'B or R follows along')
+              : reviewing
+                ? 'Turn your cube to follow the sequence · D2 restarts'
+                : practice
+                  ? nextStage && !physical
+                    ? `After solving · R retries and U starts ${nextStage}.`
+                    : 'Virtual cases · R retries and U advances.'
+                  : view === 'Replay'
+                    ? 'U / U′ step through moves · R starts practice'
+                    : 'U / U′ step through moves · R starts practice · B follows along · ' +
+                      (nextStage ? `L starts ${nextStage}` : 'L skips case')
             : practice || reviewing
               ? 'Face keys turn clockwise · Shift reverses direction'
               : 'Use ← and → to step through moves'}
@@ -953,6 +1084,59 @@
     {/if}
   {/if}
 </main>
+
+{#snippet lessonSequence()}
+  <div class="tokens">
+    {#each moves as m, i}
+      {#if unit?.offsets.includes(i)}
+        <div class="trigger-run" role="group" aria-label={trigger.title}>
+          {#each trigger.moves as turn, j}
+            {@render lessonToken(turn, i + j, true)}
+          {/each}
+        </div>
+      {:else if !inTrigger(i)}
+        {@render lessonToken(m, i, false)}
+      {/if}
+    {/each}
+  </div>
+{/snippet}
+
+{#snippet lessonToken(m: string, i: number, highlight: boolean)}
+  {#if reviewing}
+    <span
+      class:highlight
+      class:matched={i < review.cursor}
+      class:current={i === review.cursor}
+      aria-current={i === review.cursor ? 'step' : undefined}
+    >
+      {m}
+    </span>
+  {:else}
+    <button
+      class:highlight
+      class:current={cursor === i + 1}
+      title={'Go to move ' + (i + 1)}
+      onclick={() => step(i + 1)}
+    >
+      {m}
+    </button>
+  {/if}
+{/snippet}
+
+{#snippet nextAction()}
+  {#if trigger}
+    <button class={reviewing ? 'primary' : 'outline'} onclick={() => advance(1)}>
+      {trigger.steps[part + 1]
+        ? 'Next example'
+        : triggerIndex === triggers.length - 1
+          ? 'First trigger'
+          : 'Next trigger'}
+      <ArrowRight size={16} />
+    </button>
+  {:else}
+    <button class="primary" onclick={() => go('Practice')}>Practise this case</button>
+  {/if}
+{/snippet}
 
 <dialog class:library={popup === 'methods'} bind:this={modal} oncancel={close}>
   <div class="casebar">

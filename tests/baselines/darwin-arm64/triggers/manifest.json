@@ -1,0 +1,46 @@
+{
+  "browser": "160.0.8195.19",
+  "environment": "darwin-arm64",
+  "entries": [
+    {
+      "id": "isolate",
+      "caption": "Practise the four turns of the sexy move on their own",
+      "image": {
+        "blobDigest": "sha256:41f3896724f5f154a4e3389d954f707beedbb9896b861d407a33537092e1b93d",
+        "byteLength": 263624,
+        "width": 1240,
+        "height": 920
+      }
+    },
+    {
+      "id": "complete",
+      "caption": "Follow along on a GAN cube and repeat from the start",
+      "image": {
+        "blobDigest": "sha256:721c70be115d1d93cb19e0feb9377946d9b66b4bf1cc6300c4e632c7488899fc",
+        "byteLength": 276849,
+        "width": 1240,
+        "height": 920
+      }
+    },
+    {
+      "id": "line",
+      "caption": "Find the same four moves between the two front turns in Line",
+      "image": {
+        "blobDigest": "sha256:8c0f3bad4ed1d975d57c43af84e1b86519c53a7864ab1e46f26e5ea071c032d1",
+        "byteLength": 266434,
+        "width": 1240,
+        "height": 920
+      }
+    },
+    {
+      "id": "repeat",
+      "caption": "Compare both U2 inserts in Chameleon on a phone",
+      "image": {
+        "blobDigest": "sha256:b2142eea49774bda9e0491851f5f8761a5eef22f311bcf0578230becabbc2de4",
+        "byteLength": 182220,
+        "width": 390,
+        "height": 1593
+      }
+    }
+  ]
+}

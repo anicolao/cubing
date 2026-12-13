@@ -46,6 +46,16 @@ Use `nix run .` for the local release build or `nix build` to keep it under `res
 
 For an untimed walkthrough, choose **Practice → Review lesson** or **Learn → Follow along**. Turn your cube to match the highlighted move. The trainer tracks your progress and shows how to undo a mistake. Turn the bottom face twice in the same direction (D2) or select **Reset to start** to repeat the case. Reviews stay out of solve history.
 
+## Learn CFOP triggers
+
+Open **Learn → Triggers**. Each lesson starts with a short sequence to practise as one gesture. Choose **Follow along** and turn your Bluetooth cube in any starting state. Once you can repeat the sequence smoothly, open the two examples to see it inside full algorithms.
+
+In a demonstration, **Play trigger** jumps to the position just before the highlighted moves and stops after the last one. The cube’s play button continues the algorithm. Use **Timed practice** on an example to record the original case. The trigger checkmarks count distinct sequences completed in **Follow along** during this session.
+
+With a connected cube, B starts **Follow along**. R also starts it for an isolated trigger and starts timed practice for an example. L advances during a demonstration or after you complete a sequence. D2 restarts a review.
+
+See the [trigger lessons](CFOP.md#learn-five-triggers) and [illustrated walkthrough](tests/baselines/darwin-arm64/triggers/README.md).
+
 ## Choose a method and review splits
 
 In **Practice**, open **Method · CFOP** before starting a timed solve. Choose **CFOP**, **Roux**, a private draft or a community method. Select **Use for practice**. The first timed turn locks the choice for this attempt. The method controls analysis for both physical solves and virtual drills. Virtual drills still use the selected CFOP lesson’s starting position and goal.
