@@ -104,6 +104,14 @@ test('Personal intervals pick the quicker of opposite-face orderings and can pre
   const result = compare({ ...request(apply(['L', 'R']), cfop.stages[3], "L' R'"), history })
   assert.deepEqual(result.alternative, ["R'", "L'"])
   assert.ok(result.estimate! < 100)
+  const reverseHistory = history.map((turns) =>
+    turns.map((t) => ({ ...t, token: t.token === "L'" ? "R'" : "L'" }))
+  )
+  const detour = compare({
+    ...request(apply(['L', 'R']), cfop.stages[3], "F F' R' L'"),
+    history: reverseHistory
+  })
+  assert.deepEqual(detour.alternative, ["L'", "R'"])
   const model = pace(history, timed("R' L' L'"), undefined, 200)
   assert.ok(model.estimate(["L'", "R'"])! > 200)
   assert.equal(pace([], actual, undefined, 0).estimate(['U']), null)
@@ -111,7 +119,7 @@ test('Personal intervals pick the quicker of opposite-face orderings and can pre
   assert.equal(prime.estimate, 100)
 })
 
-test('Bidirectional search agrees with exhaustive facelet BFS for partial masks, AUF and directed moves', () => {
+test('Pruned search agrees with exhaustive facelet BFS for partial masks, AUF and directed moves', () => {
   const single = {
     ...cfop.stages[0],
     mask: solved.map((_, i) => (i === 0 || i === 3 ? '1' : '0')).join('')
@@ -146,14 +154,44 @@ test('The OLL target preserves F2L while ignoring last-layer permutation', () =>
   assert.ok(matches(apply(result.alternative!, lesson.start), req.goal))
 })
 
-test('Streamed BFS checks the full meeting even with a tiny move index', () => {
-  for (const start of [apply(['R', 'U']), apply(['L', 'F']), apply(['U', 'R', 'D', 'L'])]) {
-    const req = request(start, cfop.stages[3])
-    const exact = compare(req)
-    const streamed = compare(req, exact.depth === 2 ? 1 : 19)
-    assert.equal(streamed.depth, exact.depth)
-    assert.ok(matches(apply(streamed.alternative!, start), req.goal))
-  }
+test('Cross tables are reused across scrambles and kept separate for different move sets and AUF', () => {
+  const cross = cfop.stages[0]
+  const first = compare(request(move(solved, 'F'), cross))
+  const next = compare(request(move(solved, 'R'), cross))
+  assert.deepEqual(first.alternative, ["F'"])
+  assert.deepEqual(next.alternative, ["R'"])
+  assert.equal(next.stats.hits, 1)
+  assert.equal(next.stats.states, 0)
+  const directed = restrict('R', cross)
+  const restricted = compare(request(move(solved, 'R'), directed))
+  assert.deepEqual(restricted.alternative, ['R', 'R', 'R'])
+  assert.equal(restricted.stats.builds, 1)
+  const adjusted = compare({ ...request(apply(['D', 'R']), { ...directed, auf: true }), up: 'D' })
+  assert.deepEqual(adjusted.alternative, ['R', 'R', 'R'])
+  assert.equal(adjusted.stats.builds, 1)
+  assert.equal(compare(request(apply(['D', 'R']), directed)).status, 'unreachable')
+})
+
+test('A budget interruption only reports fully ruled-out depths', () => {
+  const req = request(apply(['R', 'U']), cfop.stages[3])
+  const depths: number[] = []
+  const limited = compare(req, 1, (depth) => depths.push(depth))
+  assert.equal(limited.status, 'limit')
+  assert.equal(limited.depth, 1)
+  assert.deepEqual(depths, [1])
+  assert.equal(limited.alternative, null)
+  assert.equal(compare(req, 2).alternative?.length, 2)
+})
+
+test('Y permutation is solved beyond the former twelve-move frontier', () => {
+  const lesson = courses[3].find((l) => l.title === 'Diagonal corners')!
+  const req = request(lesson.start, cfop.stages[3], lesson.moves.join(' '))
+  const depths: number[] = []
+  const result = compare(req, undefined, (d) => depths.push(d))
+  assert.equal(result.status, 'shortest')
+  assert.equal(depths.at(-1), 12)
+  assert.equal(result.alternative?.length, 13)
+  assert.deepEqual(apply(result.alternative!, req.start), solved)
 })
 
 test('The first Roux block sets the frame for both blocks, CMLL with AUF and LSE in all 24 grips', () => {
@@ -181,6 +219,25 @@ test('The first Roux block sets the frame for both blocks, CMLL with AUF and LSE
       [600, 600, 1800, 2600]
     )
     assert.equal(a.method.stages[3].mask, roux.stages[3].mask)
+  }
+})
+
+test('Revisiting all four short Roux splits reuses their pruning tables', () => {
+  const { start, turns } = blueBlock()
+  const a = analyseInFrame(roux, start, turns, 'auto')
+  const splits = a.rows.map((row, i) =>
+    splitSearch(start, turns, row, a.method.stages[i], a.up, [turns])
+  )
+  const first = splits.map((req) => compare(req))
+  assert.deepEqual(
+    first.map((r) => r.alternative?.length),
+    [4, 3, 7, 6]
+  )
+  for (const [i, req] of splits.entries()) {
+    const next = compare(req)
+    assert.equal(next.stats.builds, 0)
+    assert.deepEqual(next.alternative, first[i].alternative)
+    assert.ok(matches(apply(next.alternative!, req.start), req.goal, req.up))
   }
 })
 

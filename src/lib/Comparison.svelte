@@ -1,3 +1,9 @@
+<script module lang="ts">
+  // Only completed searches return their worker to the pool. Closing an
+  // active search stops its synchronous work without waiting for a message.
+  let idle: Worker | undefined
+</script>
+
 <script lang="ts">
   import { onMount } from 'svelte'
   import { ChevronLeft, ChevronRight, RotateCcw } from '@lucide/svelte'
@@ -17,27 +23,39 @@
     cursor = step
   }
   onMount(() => {
-    let worker: Worker
+    let worker: Worker | undefined
+    function stop() {
+      worker?.terminate()
+      worker = undefined
+    }
     try {
-      worker = new Worker(new URL('./optimizer.worker.ts', import.meta.url), { type: 'module' })
+      worker = idle ?? new Worker(new URL('./optimizer.worker.ts', import.meta.url), { type: 'module' })
+      idle = undefined
       worker.onmessage = (e: MessageEvent<Comparison | null | number>) => {
+        if (!worker) return
         if (typeof e.data === 'number') {
           depth = e.data
           return
         }
         outcome = e.data
         mine = !e.data?.alternative
-        worker.terminate()
+        if (!e.data) return stop()
+        worker.onmessage = null
+        worker.onerror = null
+        idle?.terminate()
+        idle = worker
+        worker = undefined
       }
       worker.onerror = () => {
         outcome = null
-        worker.terminate()
+        stop()
       }
       worker.postMessage(request)
     } catch {
+      stop()
       outcome = null
     }
-    return () => worker?.terminate()
+    return stop
   })
 </script>
 
