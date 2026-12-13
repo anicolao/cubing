@@ -1,7 +1,15 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { apply, faces, ganTurn, solved } from '../src/lib/cube.ts'
-import { sequenceId, parseId, quarters } from '../src/lib/sequence.ts'
+import {
+  sequenceId,
+  parseId,
+  quarters,
+  mergePositions,
+  recordedPositions,
+  resume,
+  readPosition
+} from '../src/lib/sequence.ts'
 import { scramble, randomState } from '../src/lib/scramble.ts'
 import { labels, cubies } from '../src/lib/twoPhase.ts'
 import { mountedPlan } from '../src/lib/robotPlan.ts'
@@ -73,4 +81,31 @@ test('Half turns accept either Bluetooth direction and mistakes stay untimed', (
     assert.deepEqual(session.state, session.target)
     assert.deepEqual(session.turns, [])
   }
+})
+
+test('Resume cubing by default and keep each sequence at its furthest next position', () => {
+  assert.deepEqual(resume(new Map()), { seed: 'cubing', number: 1 })
+  const local = mergePositions(new Map(), [
+    { seed: 'club', number: 9 },
+    { seed: 'cubing', number: 3 }
+  ])
+  const restored = mergePositions(
+    local,
+    recordedPositions([
+      { sequence: 'v1.club.4' },
+      { sequence: 'v1.cubing.7' },
+      { sequence: 'v1.private.9' },
+      { sequence: 'v1.cubing.2' },
+      {},
+      { sequence: 'unsupported' },
+      { sequence: 'v1.__proto__.1' }
+    ])
+  )
+  assert.deepEqual(resume(restored), { seed: 'cubing', number: 8 })
+  assert.equal(resume(restored, 'club').number, 9)
+  assert.equal(resume(restored, 'private').number, 10)
+  assert.equal(resume(restored, '__proto__').number, 2)
+  assert.equal(resume(restored, 'new').number, 1)
+  assert.equal(readPosition('corrupt'), undefined)
+  assert.equal(readPosition(null), undefined)
 })

@@ -1048,3 +1048,13 @@ article p {
     font-size: 12px;
   }
 }
+.seed-name {
+  text-transform: none;
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+}
+.eyebrow .seed-name {
+  margin: 0;
+  color: inherit;
+  font-size: 13px;
+}

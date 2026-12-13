@@ -121,7 +121,9 @@ Run the [emulator suite](E2E_GUIDE.md#firebase-rules) before deploying rules. An
 
 ## Scramble sequences and shared times
 
-Physical solves use `body.caseId` for a versioned position ID such as `v1.club.12`. An empty ID identifies a legacy physical solve. Drill IDs are unchanged. Each attempt retains its actual starting stickers and timed turns. The local cursor is scoped to the account and device. On a new device, once history has synced, the latest seeded solve supplies a starting point.
+Physical solves use `body.caseId` for a versioned position ID such as `v1.club.12`. An empty ID identifies a legacy physical solve. Drill IDs are unchanged. Each attempt retains its actual starting stickers and timed turns. The selected sequence is local to the account and device. Missing or invalid selections fall back to `cubing`. Existing single-sequence cursors remain valid.
+
+The next number for each seed is the furthest position among the local bookmarks, the next number after its highest completed solve and any synced progress. Signed-in clients store these numbers in owner-only Firestore documents at `users/{uid}/sequences/v1.{seed}`. Transactions and rules prevent older devices from rewinding progress. Selecting a number further ahead or skipping a scramble also updates the bookmark. A deliberate replay can start earlier without overwriting it. Each robot job keeps its original sequence ID through retries and swaps. Planning a scramble does not count as completing it.
 
 [Version 1](src/lib/scramble.ts) draws bytes from SHA-256 of the UTF-8 position ID, a dot and the decimal block counter starting at zero. The generator rejects excess byte values before reducing modulo the requested range. It shuffles corners and edges, matches permutation parity, and derives the last twist and flip. The slot order in [twoPhase.ts](src/lib/twoPhase.ts) and draw order are part of v1. Give changes to those conventions a new version. The choice of solver and motor route is independent of that ID.
 

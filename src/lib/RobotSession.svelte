@@ -26,6 +26,7 @@
   let {
     method,
     sequence,
+    switchSequence,
     queue,
     save,
     exit,
@@ -34,6 +35,7 @@
     resume,
     review
   }: {
+    switchSequence: () => void
     sequence: Sequence
     queue: ReturnType<typeof scrambleQueue>
     cloud: Cloud
@@ -54,6 +56,16 @@
     error = $state(''),
     connected = $state(false)
   let round = $state.raw(initial())
+  // Bind a position to its cube when planning starts. Changing the picker
+  // cannot relabel the active solve, a queued cube or a recovery attempt.
+  let assigned = $state.raw<Partial<Record<Slot, Sequence>>>({})
+  function availablePosition(current: Sequence | undefined): Sequence {
+    if (current?.seed !== sequence.seed) return sequence
+    return {
+      seed: sequence.seed,
+      number: Math.max(sequence.number, current.number + 1, cloud.positions.get(sequence.seed) ?? 1)
+    }
+  }
   let times = $state.raw<Attempt[]>([])
   const latest = $derived(times.at(-1))
   const ao5 = $derived(rollingAverage(times, 5))
@@ -197,6 +209,7 @@
     busy = 'Connecting…'
     error = ''
     round = initial()
+    assigned = {}
     basePlan = plan = null
     pace = 'paced'
     times = []
@@ -259,7 +272,8 @@
     }
     basePlan = plan = null
     planning = true
-    const seq = { ...sequence, number: sequence.number + Number(!!next.current) }
+    const seq = assigned[cube] ?? availablePosition(assigned[other(cube)])
+    assigned = { ...assigned, [cube]: seq }
     void queue
       .get(seq)
       .then((moves) => {
@@ -353,7 +367,7 @@
       const attempt: Attempt = {
         id: uid(),
         occurredAtMs: Date.now(),
-        sequence: sequenceId(sequence),
+        sequence: sequenceId(assigned[active]!),
         title: 'Robot session · ' + label(active),
         method,
         start: solve.target,
@@ -362,6 +376,7 @@
         stage: 0,
         lesson: 0
       }
+      assigned = { ...assigned, [active]: undefined }
       times = [...times, attempt]
       save(attempt)
     }
@@ -403,6 +418,9 @@
     <div>
       <div class="eyebrow">Physical practice <span>/</span> {method.name}</div>
       <h1>Robot session</h1>
+      <button class="link" onclick={switchSequence} aria-label="Sequence">
+        Sequence · <span class="seed-name">{sequence.seed}</span>
+      </button>
     </div>
     <button class="outline" onclick={exit}>
       <Square size={14} />
@@ -543,10 +561,12 @@
           {#each [active, waiting] as slot}
             {@const front = slot === active}
             {@const state = front ? current?.state : round.next?.state}
+            {@const position =
+              assigned[slot] ?? (front ? sequence : availablePosition(assigned[active] ?? sequence))}
             <section class="puzzle" class:front aria-label={front ? 'Active cube' : 'Queued cube'}>
               <div class="cube-heading">
                 <span class="eyebrow">
-                  {front ? 'Active' : 'Queue'} · #{sequence.number + Number(!front)}
+                  {front ? 'Active' : 'Queue'} · #{position.number}
                 </span>
                 <b>{label(slot)}</b>
               </div>
@@ -557,6 +577,7 @@
                   <Cube state={state ?? (slot === job ? round.partial : solved)} />
                 {/if}
               </div>
+              <small class="seed-name">{position.seed}</small>
               <small>{name(identifiers[slot + 1])}</small>
               <strong>{status(slot)}</strong>
             </section>

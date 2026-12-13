@@ -593,3 +593,36 @@ test('Replan for the detected mount before accepting the seeded scramble', async
     target.join('')
   )
 })
+
+test('Switching sequences leaves the prepared pair intact and changes the following robot job', async ({
+  page
+}) => {
+  await setup(page)
+  await click(page, 'Connect all three')
+  await click(page, 'Scramble cube A')
+  const [a] = await jobs(page)
+  await emit(page, { kind: 'prepared', frame: 'URFDLB', turns: a.moves, cube: 0 })
+  const turns = inverse(a.moves)
+  await emit(page, { kind: 'turn', token: turns[0], cube: 0, time: 0 })
+  const b = (await jobs(page))[1]
+  await emit(page, { kind: 'prepared', frame: 'URFDLB', turns: b.moves, cube: 1 })
+  await click(page, 'Sequence')
+  await click(page, 'Resume cubing at #1')
+  expect(await jobs(page)).toHaveLength(2)
+  for (const [i, token] of turns.slice(1).entries())
+    await emit(page, { kind: 'turn', token, cube: 0, time: 100 + i * 100 })
+  await expect(page.getByText('Swap the cubes')).toBeVisible()
+  const second = inverse(b.moves)
+  await emit(page, { kind: 'turn', token: second[0], cube: 1, time: 0 })
+  const c = (await jobs(page))[2]
+  expect(apply(c.moves.map(ganTurn))).toEqual(apply(await scramble({ seed: 'cubing', number: 1 })))
+  await emit(page, { kind: 'prepared', frame: 'URFDLB', turns: c.moves, cube: 0 })
+  for (const [i, token] of second.slice(1).entries())
+    await emit(page, { kind: 'turn', token, cube: 1, time: 100 + i * 100 })
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('db')!))
+  expect(saved.map((a: { sequence: string }) => a.sequence)).toEqual(['v1.club.13', 'v1.club.12'])
+  await click(page, 'End session')
+  await click(page, 'Sequence')
+  await expect(page.getByRole('button', { name: 'Resume club at #14' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Resume cubing at #1' })).toBeVisible()
+})

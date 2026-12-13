@@ -30,7 +30,16 @@
     Workflow,
     Layers
   } from '@lucide/svelte'
-  import { fresh, sequenceId, parseId, following, maxNumber, type Sequence } from '../lib/sequence.ts'
+  import {
+    fresh,
+    sequenceId,
+    parseId,
+    following,
+    maxNumber,
+    readPosition,
+    resume,
+    type Sequence
+  } from '../lib/sequence.ts'
   import { scrambleQueue } from '../lib/scrambleQueue.ts'
   import SequenceResults from '../lib/SequenceResults.svelte'
   import SequencePicker from '../lib/SequencePicker.svelte'
@@ -97,22 +106,24 @@
     generationError = $state('')
   let loadId = 0
   function remember(seq: Sequence) {
+    cloud.checkpoint(seq)
     upcoming = seq
-    localStorage.setItem(cursorKey, sequenceId(seq))
+    localStorage.setItem(cursorKey, sequenceId(resume(cloud.positions, seq.seed)))
   }
   function nextSequence() {
-    const saved = localStorage.getItem(cursorKey)
-    try {
-      const last = records.find((a) => a.sequence)?.sequence
-      if (saved) return parseId(saved)
-      if (last && parseId(last).number < maxNumber) return following(parseId(last))
-    } catch {
-      /* Discard an invalid cursor without losing the solve history. */
-    }
-    return fresh()
+    const saved = readPosition(localStorage.getItem(cursorKey))
+    if (saved) cloud.checkpoint(saved)
+    return resume(cloud.positions, saved?.seed)
   }
   function advanceSequence(seq: Sequence) {
-    remember(seq.number < maxNumber ? following(seq) : fresh())
+    if (seq.number < maxNumber) cloud.checkpoint(following(seq))
+    if (upcoming?.seed === seq.seed)
+      remember(seq.number < maxNumber ? resume(cloud.positions, seq.seed) : fresh())
+  }
+  function selectSequence(seq: Sequence) {
+    close()
+    if (robotOpen) remember(seq)
+    else go('Practice', true, seq)
   }
   async function loadPosition(id: number, seq: Sequence) {
     generating = true
@@ -242,7 +253,7 @@
     motion = null
     review = newReview(lesson.start)
   }
-  function reset() {
+  function reset(selected?: Sequence) {
     stop()
     motion = null
     cursor = 0
@@ -261,14 +272,14 @@
     loadId++
     generating = false
     generationError = ''
-    active = physical ? nextSequence() : undefined
+    active = physical ? (selected ?? nextSequence()) : undefined
     session = physical ? newSession(solved, 'solve') : newSession(lesson.start, lesson.goal)
     if (active) {
       remember(active)
       void loadPosition(loadId, active)
     }
   }
-  function go(dest: View, full = false) {
+  function go(dest: View, full = false, selected?: Sequence) {
     if (dest !== 'Learn' && dest !== 'Review') {
       if (dest === 'Practice' && unit?.source) {
         stage = unit.source.stage
@@ -280,7 +291,7 @@
     view = dest
     physical = full
     expanded = false
-    reset()
+    reset(selected)
   }
   function choose(s: number, i = 0) {
     triggerIndex = -1
@@ -595,6 +606,7 @@
     try {
       cloud.methods.open()
       records = await history()
+      cloud.openPositions(records)
       ready = true
     } catch (e) {
       storageError = 'Could not read practice history. ' + String(e)
@@ -698,6 +710,7 @@
     <RobotSession
       {queue}
       sequence={upcoming!}
+      switchSequence={() => open('sequence')}
       {cloud}
       method={cloud.methods.selected}
       save={saveAttempt}
@@ -1025,14 +1038,10 @@
             <p>{lesson.tip}</p>
           {:else if physical}
             <div class="casebar">
-              <div class="eyebrow">Timed solve · #{active?.number}</div>
-              <button
-                class="link"
-                disabled={!session.done && !!session.turns.length}
-                onclick={() => open('sequence')}
-              >
-                Sequence
-              </button>
+              <div class="eyebrow">
+                <span class="seed-name">{active?.seed}</span> · #{active?.number}
+              </div>
+              <button class="link" onclick={() => open('sequence')}> Sequence </button>
             </div>
             <h2>
               {generating
@@ -1113,7 +1122,7 @@
               {#each session.turns.slice(-10) as t}<span>{t.token}</span>{/each}
             </div>
             <div class="actions">
-              <button class="outline" onclick={physical ? nextScramble : reset}>
+              <button class="outline" onclick={physical ? nextScramble : () => reset()}>
                 <Repeat2 size={17} />
                 {physical && !generationError ? 'New scramble' : 'Retry'}
               </button>
@@ -1302,25 +1311,14 @@
     <button title="Close" onclick={close}><X /></button>
   </div>
   {#if popup === 'results' && comparing}
-    <SequenceResults
-      {cloud}
-      {records}
-      attempt={comparing}
-      robot={robotOpen}
-      start={(seq) => {
-        close()
-        remember(seq)
-        go('Practice', true)
-      }}
-    />
-  {:else if popup === 'sequence' && active}
+    <SequenceResults {cloud} {records} attempt={comparing} robot={robotOpen} start={selectSequence} />
+  {:else if popup === 'sequence' && upcoming}
     <SequencePicker
-      current={active}
-      start={(seq) => {
-        close()
-        remember(seq)
-        reset()
-      }}
+      current={upcoming}
+      positions={cloud.positions}
+      robot={robotOpen}
+      running={!session.done && !!session.turns.length}
+      start={selectSequence}
     />
   {:else if popup === 'methods'}
     <Methods library={cloud.methods} current={chosen} use={useMethod} replay={view === 'Replay'} />

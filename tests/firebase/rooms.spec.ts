@@ -247,7 +247,43 @@ test('Two solvers share the same position, restore and withdraw results independ
   await click(restored, 'Unshare result')
   await expect(guest.getByText('Alice', { exact: true })).toHaveCount(0)
   await click(restored, 'Continue at #9')
-  await expect(restored.getByText('Timed solve · #9')).toBeVisible()
+  await expect(
+    restored
+      .locator('article .eyebrow')
+      .first()
+      .filter({ hasText: seed + ' · #9' })
+  ).toBeVisible()
   await guest.close()
   await restored.close()
+})
+
+test('An account resumes skipped and named scrambles independently on another device', async ({
+  page,
+  browser
+}, info) => {
+  const second = await browser.newPage({ baseURL: info.project.use.baseURL })
+  const email = randomUUID() + '@example.test'
+  for (const p of [page, second]) {
+    await p.goto('/')
+    await login(p, email)
+    await click(p, 'Close')
+    await click(p, 'Practice')
+    await click(p, 'Physical')
+    if (p === page) {
+      await click(p, 'New scramble')
+      await click(p, 'Sequence')
+      await p.getByLabel('Sequence seed').fill('private')
+      await p.getByLabel('Start at scramble').fill('15')
+      await click(p, 'Start sequence')
+    }
+  }
+  await expect(second.locator('article .eyebrow').first()).toHaveText('cubing · #2')
+  await click(second, 'Sequence')
+  await click(second, 'Resume private at #15')
+  await click(second, 'New scramble')
+  await click(page, 'Sequence')
+  await expect(page.getByRole('button', { name: 'Resume private at #16' })).toBeVisible()
+  await click(page, 'Resume cubing at #2')
+  await expect(page.locator('article .eyebrow').first()).toHaveText('cubing · #2')
+  await second.close()
 })
