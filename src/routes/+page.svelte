@@ -49,9 +49,10 @@
   import Rooms from '../lib/Rooms.svelte'
   import SharedBoard from '../lib/SharedBoard.svelte'
   import Methods from '../lib/Methods.svelte'
-  import Comparison from '../lib/Comparison.svelte'
+  import Analysis from '../lib/Analysis.svelte'
+  import type { Phase } from '../lib/phase.ts'
   import Splits from '../lib/Splits.svelte'
-  import { cfop, type Method, type Search } from '../lib/method.ts'
+  import { cfop, type Method } from '../lib/method.ts'
   import './style.css'
   type View = 'Learn' | 'Review' | 'Practice' | 'History' | 'Replay'
   const pages = [
@@ -78,8 +79,12 @@
     hint = $state(false),
     expanded = $state(false),
     running = $state(false)
-  let moves = $derived(view === 'Replay' && replay ? replay.turns.map((t) => t.token) : lesson.moves)
-  let start = $derived(view === 'Replay' && replay ? replay.start : lesson.start)
+  let phase = $state.raw<Phase | null>(null)
+  let showAll = $state(false)
+  let moves = $derived(
+    phase?.moves ?? (view === 'Replay' && replay ? replay.turns.map((t) => t.token) : lesson.moves)
+  )
+  let start = $derived(phase?.start ?? (view === 'Replay' && replay ? replay.start : lesson.start))
   let position = $derived(
     reviewing ? review.state : view === 'Practice' ? session.state : apply(moves.slice(0, cursor), start)
   )
@@ -113,6 +118,7 @@
   function useMethod(method: Method) {
     if (view === 'Replay') {
       if (method.stages[0].mask !== replayMethod.stages[0].mask) frameChoice = 'auto'
+      selectPhase(null)
       replayMethod = method
     } else cloud.methods.choose(method)
     close()
@@ -127,17 +133,25 @@
     pitch = 30
   }
   let frameChoice = $state('auto')
-  let search = $state.raw<Search | null>(null)
-  function compareSplit(request: Search) {
+  let samples = $state.raw<Attempt['turns'][]>([])
+  function selectPhase(next: Phase | null, at = 0, autoplay = false) {
+    stop()
+    motion = null
+    phase = next
+    cursor = at
+    if (!next) showAll = false
+    if (autoplay) play()
+  }
+  function recentTurns() {
+    const history: Attempt['turns'][] = []
     let remaining = 10000
     for (const record of records) {
       if (!remaining) break
       const sample = record.turns.slice(-remaining)
-      request.history.push(sample)
+      history.push(sample)
       remaining -= sample.length
     }
-    search = $state.snapshot(request)
-    open('compare')
+    return $state.snapshot(history)
   }
   function open(name: string) {
     stop()
@@ -146,7 +160,6 @@
   }
   function close() {
     if (popup === 'pair') cancelScan()
-    search = null
     modal.close()
     popup = ''
   }
@@ -158,6 +171,9 @@
     stop()
     motion = null
     cursor = 0
+    phase = null
+    showAll = false
+    samples = []
     hint = false
     clock = 0
     activeMethod = null
@@ -276,13 +292,15 @@
     if (guided && e.key === 'ArrowLeft') step(cursor - 1)
     if (e.key === 'Escape') expanded = false
   }
-  function showReplay(a: Attempt, choice = 'auto') {
+  function showReplay(a: Attempt, choice = 'auto', selected: Phase | null = null) {
     replayMethod = a.method ?? cfop
     replay = a
     stage = a.stage
     index = a.lesson
     go('Replay')
     frameChoice = choice
+    phase = selected
+    samples = recentTurns()
   }
   let scanning = $state(false)
   let scanId = 0
@@ -622,10 +640,15 @@
           {/each}
         </div>
       {/if}
-      <section class="workspace">
+      <section class="workspace" class:replaying={view === 'Replay'}>
         <div class="visual" class:expanded>
           <div class="topline">
-            <span class="label"><i></i>{physical ? 'Physical cube' : 'Virtual cube'}</span>
+            {#if phase}
+              <button class="label full-solve" onclick={() => selectPhase(null)}>
+                <ArrowLeft size={15} /> Full solve
+              </button>
+            {:else}
+              <span class="label"><i></i>{physical ? 'Physical cube' : 'Virtual cube'}</span>{/if}
             <div class="cluster">
               <button title="Reset view" onclick={home}><RotateCcw size={17} /></button><button
                 title={expanded ? 'Exit full screen' : 'Full screen'}
@@ -641,9 +664,18 @@
             aria-label="Drag to rotate the cube"
             onpointerdown={(e) => (drag = { x: e.clientX, y: e.clientY })}
           >
-            <Cube state={position} {yaw} {pitch} {motion} />
+            <Cube state={position} focus={showAll ? undefined : phase?.focus} {yaw} {pitch} {motion} />
           </div>
-          <div class="under"><Move3d size={16} /> Drag to rotate</div>
+          {#if phase}
+            <div class="phase-caption" class:suggested={phase.suggested}>
+              <b>{phase.name} · {phase.suggested ? 'Suggested' : 'Yours'}</b>
+              <button aria-pressed={!showAll} onclick={() => (showAll = !showAll)}>
+                {#if showAll}<EyeOff size={15} />{:else}<Eye size={15} />{/if} Focus pieces
+              </button>
+            </div>
+          {:else}
+            <div class="under"><Move3d size={16} /> Drag to rotate</div>
+          {/if}
           {#if reviewing}
             <div class="review-controls">
               <div role="status" class:correction={review.undo.length > 0}>
@@ -705,25 +737,35 @@
           {#if view === 'Replay' && replay}
             <div class="eyebrow">{duration(replay)} s · {replay.turns.length} turns</div>
             <h2>{replay.title}</h2>
-            <p>
-              {replay.method ? 'Recorded with ' + replay.method.name + '.' : 'No method was recorded.'} Select
-              a stage to see where it ended.
-            </p>
+            <div class="casebar replay-meta">
+              <p>
+                {replay.method ? 'Recorded with ' + replay.method.name + '.' : 'No method was recorded.'}
+              </p>
+              <button class="link" onclick={() => open('notation')}>
+                <HelpCircle size={15} /> Notation
+              </button>
+            </div>
             <Splits
               bind:choice={frameChoice}
-              compare={compareSplit}
+              onchange={() => selectPhase(null)}
               physical={replay.physical}
               method={replayMethod}
               start={replay.start}
               turns={replay.turns}
-              jump={step}
-              {cursor}
-            />
-            <p>
-              Step through the turns recorded during your {replay.physical
-                ? 'physical solve'
-                : 'virtual drill'}.
-            </p>
+            >
+              {#snippet children(analysis, requests)}
+                <Analysis
+                  {analysis}
+                  {requests}
+                  history={samples}
+                  {phase}
+                  {cursor}
+                  {running}
+                  select={selectPhase}
+                  toggle={play}
+                />
+              {/snippet}
+            </Splits>
           {:else if physical}
             <div class="eyebrow">Timed solve</div>
             <h2>{session.setup.length ? 'Follow the scramble' : 'Solve the cube'}</h2>
@@ -779,7 +821,7 @@
             {#if recorded?.method}
               <Splits
                 bind:choice={frameChoice}
-                compare={compareSplit}
+                compare={(p) => recorded && showReplay(recorded, frameChoice, p)}
                 physical={recorded.physical}
                 method={recorded.method}
                 start={recorded.start}
@@ -835,24 +877,24 @@
               <button class="primary" onclick={() => go('Practice')}>Practise this case</button>
             </div>
           {:else}
-            <div class="moves">
-              <div class="casebar">
-                <h3>{view === 'Replay' ? 'Recorded turns' : 'Move sequence'}</h3>
-                <button class="link" onclick={() => open('notation')}>
-                  <HelpCircle size={15} /> Notation
-                </button>
-              </div>
-              <div class="tokens">
-                {#each moves as m, i}<button
-                    class:current={cursor === i + 1}
-                    title={'Go to move ' + (i + 1)}
-                    onclick={() => step(i + 1)}
-                  >
-                    {m}
-                  </button>{/each}
-              </div>
-            </div>
             {#if view === 'Learn'}
+              <div class="moves">
+                <div class="casebar">
+                  <h3>Move sequence</h3>
+                  <button class="link" onclick={() => open('notation')}>
+                    <HelpCircle size={15} /> Notation
+                  </button>
+                </div>
+                <div class="tokens">
+                  {#each moves as m, i}<button
+                      class:current={cursor === i + 1}
+                      title={'Go to move ' + (i + 1)}
+                      onclick={() => step(i + 1)}
+                    >
+                      {m}
+                    </button>{/each}
+                </div>
+              </div>
               <div class="note">
                 <Lightbulb size={18} />
                 <div>{stages[stage].guide}</div>
@@ -879,9 +921,10 @@
                 ? nextStage && !physical
                   ? `After solving · R retries and U starts ${nextStage}.`
                   : 'Virtual cases · R retries and U advances.'
-                : 'U / U′ step through moves · R starts practice · ' +
-                  (view === 'Learn' ? 'B follows along · ' : '') +
-                  (nextStage && view === 'Learn' ? `L starts ${nextStage}` : 'L skips case')
+                : view === 'Replay'
+                  ? 'U / U′ step through moves · R starts practice'
+                  : 'U / U′ step through moves · R starts practice · B follows along · ' +
+                    (nextStage ? `L starts ${nextStage}` : 'L skips case')
             : practice || reviewing
               ? 'Face keys turn clockwise · Shift reverses direction'
               : 'Use ← and → to step through moves'}
@@ -892,31 +935,22 @@
   {/if}
 </main>
 
-<dialog
-  class:comparison={popup === 'compare'}
-  class:library={popup === 'methods'}
-  bind:this={modal}
-  oncancel={close}
->
+<dialog class:library={popup === 'methods'} bind:this={modal} oncancel={close}>
   <div class="casebar">
     <h2>
-      {popup === 'compare'
-        ? search?.goal.name + ' · Move comparison'
-        : popup === 'methods'
-          ? 'Solve methods'
-          : popup === 'rooms'
-            ? 'Account & rooms'
-            : popup === 'cases'
-              ? 'Case library'
-              : popup === 'pair'
-                ? 'Connect cube'
-                : 'Move notation'}
+      {popup === 'methods'
+        ? 'Solve methods'
+        : popup === 'rooms'
+          ? 'Account & rooms'
+          : popup === 'cases'
+            ? 'Case library'
+            : popup === 'pair'
+              ? 'Connect cube'
+              : 'Move notation'}
     </h2>
     <button title="Close" onclick={close}><X /></button>
   </div>
-  {#if popup === 'compare' && search}
-    <Comparison request={search} />
-  {:else if popup === 'methods'}
+  {#if popup === 'methods'}
     <Methods library={cloud.methods} current={chosen} use={useMethod} replay={view === 'Replay'} />
   {:else if popup === 'rooms'}
     <Rooms

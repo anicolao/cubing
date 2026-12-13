@@ -12,14 +12,17 @@
     type Vec
   } from './cube.ts'
   import { mirrorLayout } from './mirrors.ts'
+  import { visibleTiles } from './phase.ts'
   import { onDestroy } from 'svelte'
   let {
     state: tiles,
+    focus,
     yaw = 45,
     pitch = 30,
     motion = null
   }: {
     state: number[]
+    focus?: Set<number>
     yaw?: number
     pitch?: number
     motion?: { from: number[]; token: string } | null
@@ -44,6 +47,9 @@
   const view = $derived(camera(yaw, pitch))
   const layout = $derived(mirrorLayout(view))
   const colorNames = ['yellow', 'orange', 'green', 'white', 'red', 'blue']
+  const source = $derived(motion && progress < 1 ? motion.from : tiles)
+  const visible = $derived(focus ? visibleTiles(source, focus) : null)
+  const grey = '#505d70'
   const geometry = $derived.by(() => {
     const active = motion && progress < 1 ? motion : null
     const axis = active ? normals[faces.indexOf(active.token[0])] : normals[0]
@@ -60,7 +66,7 @@
         normal: turn(normal),
         right: turn(right),
         down: turn(down),
-        color: colors[(active?.from ?? tiles)[i]]
+        color: visible && !visible[i] ? grey : colors[source[i]]
       }
     })
   })
@@ -100,7 +106,16 @@
         stroke-width=".044"
         fill="#0a0e18"
       />
-      <rect class="sticker" x="-.455" y="-.455" width=".91" height=".91" rx=".12" fill={tile.color} />
+      <rect
+        class="sticker"
+        class:muted={tile.color === grey}
+        x="-.455"
+        y="-.455"
+        width=".91"
+        height=".91"
+        rx=".12"
+        fill={tile.color}
+      />
       {#if !mirror}
         <rect
           x="-.455"
@@ -141,9 +156,9 @@
       role="img"
       aria-label={faceNames[face] +
         ' mirror. Face colours, viewed directly: ' +
-        tiles
+        source
           .slice(face * 9, face * 9 + 9)
-          .map((c) => colorNames[c])
+          .map((c, i) => (visible && !visible[face * 9 + i] ? 'grey' : colorNames[c]))
           .join(', ')}
     >
       <rect

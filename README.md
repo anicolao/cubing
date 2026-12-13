@@ -65,9 +65,13 @@ If another target formed incidentally, choose the intended colours in the split 
 - **Partial** means a drill ended while working on a stage. **Not reached** means there were no turns left to begin the next stage.
 - Time runs from the first timed turn or the last split. TPS counts quarter turns per second. Zero-duration splits show a dash for TPS.
 
-Choose **Review splits** or open a solve in **History**. Select a stage to jump to its final turn. Use **Analyse as** to try another method without rewriting the recording. Older solves open with CFOP as a starting point.
+Choose **Review splits** or open a solve in **History**. **Moves by phase** groups the recorded turns by stage. Tap a turn to jump there in the full replay, or use the skip icon to see the end of a phase. **Analyse as** lets you try another method without changing the recording. Older solves open with CFOP as a starting point.
 
-**Compare moves.** Select **Compare** beside any completed, nonempty split. Step through **Yours** or **Suggested** from the same starting cube, or tap a move to jump ahead. A blue cross needs only the four correctly placed and oriented blue edges. Everything else can change. Each comparison starts from your actual recording, so savings across stages don’t necessarily add up.
+**Compare moves.** Expand a phase or select a bar in **Phase times**. The mint bar shows your actual time. The purple bar estimates how long the suggested route would take at your pace. Both use the same scale. The worker searches completed phases automatically. After practice, **Compare** opens the selected phase directly.
+
+Play **Yours** or **Suggested** from the same recorded starting cube. Tap a move to jump ahead, use the arrow keys or turn U / U′ on a paired cube. Playback stops at the phase boundary. **Focus pieces** keeps the relevant cubies and centres in colour on the cube and in its mirrors. For example, CMLL highlights the four remaining corners while the completed blocks stay grey. Toggle it off to check the other pieces. **Full solve** restores the whole recording.
+
+Each suggested route only needs to reach that phase’s target. A blue cross needs the four correctly placed and oriented blue edges. Everything else can change, so savings across phases don’t necessarily add up.
 
 In the method editor, set **Allowed moves into this stage** separately for each target. For example, choose **R U** to allow both directions and half turns on those two faces. Toggle individual moves to refine the set. Built-in and older methods allow all 18 outer face turns. Your recording keeps every turn, and the comparison flags moves outside your set.
 

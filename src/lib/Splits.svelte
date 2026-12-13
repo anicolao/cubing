@@ -1,14 +1,8 @@
 <script lang="ts">
   import { faces } from './cube.ts'
-  import {
-    analyseInFrame,
-    startsWithBlock,
-    frameChoices,
-    faceColours,
-    splitSearch,
-    type Search,
-    type Method
-  } from './method.ts'
+  import { analyseInFrame, startsWithBlock, frameChoices, faceColours, type Method } from './method.ts'
+  import type { Snippet } from 'svelte'
+  import { phaseRoute, phaseRequests, type Phase, type Breakdown, type Requests } from './phase.ts'
   import type { Turn } from './session.ts'
   let {
     method,
@@ -17,28 +11,29 @@
     choice = $bindable(),
     start,
     turns,
-    jump,
-    cursor
+    children,
+    onchange
   }: {
     method: Method
     physical: boolean
-    compare: (r: Search) => void
+    compare?: (r: Phase) => void
     choice: string
     start: number[]
     turns: Turn[]
-    jump?: (n: number) => void
-    cursor?: number
+    children?: Snippet<[Breakdown, Requests]>
+    onchange?: () => void
   } = $props()
   const choices = $derived(frameChoices(method))
   const colours = (code: string) => [...code].map((face) => faceColours[faces.indexOf(face)]).join(' / ')
   const analysis = $derived(analyseInFrame(method, start, turns, physical ? choice : 'D'))
+  const requests = $derived(phaseRequests(analysis, start, turns))
 </script>
 
-<section class="splits" aria-label="Stage analysis">
+<section class="splits" class:analysis={!!children} aria-label="Stage analysis">
   {#if physical && choices.length}
     <label>
       {startsWithBlock(method) ? 'First block · side / bottom' : 'Cross colour'}
-      <select bind:value={choice}>
+      <select bind:value={choice} {onchange}>
         <option value="auto">
           Auto{choice === 'auto' && Number.isFinite(analysis.at) ? ' · ' + colours(analysis.code) : ''}
         </option>
@@ -48,36 +43,31 @@
       </select>
     </label>
   {/if}
-  <div class="head"><b>{method.name}</b><span>Turns</span><span>Time</span><span>TPS</span></div>
-  {#each analysis.rows as row, i}
-    <div class="split" class:noComparison={row.status !== 'complete'}>
-      <button
-        class="jump"
-        disabled={!jump || row.status === 'pending'}
-        class:here={cursor === row.end && row.count > 0}
-        onclick={() => jump?.(row.end)}
-        title={jump ? 'Go to turn ' + row.end : undefined}
-      >
-        <b>{row.name}{row.status === 'partial' ? ' · partial' : ''}</b>
-        {#if row.count}
-          <span>{row.count}</span><span>{(row.ms / 1000).toFixed(2)} s</span>
-          <span>{row.ms ? ((row.count * 1000) / row.ms).toFixed(1) : '—'}</span>
-        {:else}
-          <span class="status">
-            {row.status === 'start' ? 'At start' : row.status === 'skip' ? 'Skipped' : 'Not reached'}
-          </span>
+  {#if children}
+    {@render children(analysis, requests)}
+  {:else}
+    <div class="head"><b>{method.name}</b><span>Turns</span><span>Time</span><span>TPS</span></div>
+    {#each analysis.rows as row, i}
+      <div class="split" class:noComparison={row.status !== 'complete'}>
+        <div class="jump">
+          <b>{row.name}{row.status === 'partial' ? ' · partial' : ''}</b>
+          {#if row.count}
+            <span>{row.count}</span><span>{(row.ms / 1000).toFixed(2)} s</span>
+            <span>{row.ms ? ((row.count * 1000) / row.ms).toFixed(1) : '—'}</span>
+          {:else}
+            <span class="status">
+              {row.status === 'start' ? 'At start' : row.status === 'skip' ? 'Skipped' : 'Not reached'}
+            </span>
+          {/if}
+        </div>
+        {#if row.status === 'complete'}
+          <button class="compare" onclick={() => compare?.(phaseRoute(analysis, requests, i))}>
+            Compare
+          </button>
         {/if}
-      </button>
-      {#if row.status === 'complete'}
-        <button
-          class="compare"
-          onclick={() => compare(splitSearch(start, turns, row, analysis.method.stages[i], analysis.up))}
-        >
-          Compare
-        </button>
-      {/if}
-    </div>
-  {/each}
+      </div>
+    {/each}
+  {/if}
 </section>
 
 <style>
@@ -86,6 +76,17 @@
     border: 1px solid var(--line);
     border-radius: 12px;
     overflow: hidden;
+  }
+  .analysis {
+    margin: 8px 0 18px;
+    border: none;
+    border-radius: 0;
+    overflow: visible;
+  }
+  .analysis label {
+    padding: 0 0 12px;
+    border: none;
+    color: var(--muted);
   }
   .split,
   label {
@@ -114,6 +115,7 @@
   }
   .jump {
     min-width: 0;
+    font-weight: 550;
   }
 
   .compare {
@@ -144,16 +146,8 @@
     background: #111925;
     color: var(--muted);
   }
-  .head b,
-  .here {
+  .head b {
     color: var(--mint);
-  }
-  .jump {
-    border-radius: 0;
-  }
-  .jump:disabled {
-    opacity: 1;
-    background: none;
   }
   .status {
     grid-column: 2/-1;
