@@ -980,6 +980,38 @@ test('Learn a trigger and locate it in a full algorithm', async ({ page }, info)
   await click(page, 'Learn')
   await title(page, 'CFOP essentials')
   await title(page, 'Chameleon')
+  const sledge = ["R'", 'F', 'R', "F'"]
+  await s.step(
+    'sledgehammer',
+    'Join the sexy move to Sledgehammer in OLL 33',
+    async () => {
+      await page.setViewportSize({ width: 1240, height: 900 })
+      await click(page, 'Triggers')
+      await click(page, 'Sledgehammer')
+      await expect(page.locator('.tokens button')).toHaveText(sledge)
+      await cube(page, apply(inverse(sledge)))
+      await click(page, 'Next example')
+    },
+    async () => {
+      await title(page, 'OLL 33 · T shape')
+      await expect(page.locator('.tokens button')).toHaveText([...sexy, ...sledge])
+      await expect(page.locator('.tokens .highlight')).toHaveText(sledge)
+      await expect(page.getByRole('button', { name: 'Timed practice' })).toHaveCount(0)
+      await cube(page, apply(inverse([...sexy, ...sledge])))
+    }
+  )
+  await emit(page, 'L') // R starts untimed review for a bonus algorithm
+  for (const t of ['L', 'D', "L'", "D'"]) await emit(page, t)
+  await cube(page, apply(inverse(sledge)))
+  for (const t of ["L'", 'F', 'L', "F'"]) await emit(page, t)
+  await expect(page.getByRole('status')).toHaveText('Sequence complete')
+  await cube(page, solved)
+  await emit(page, 'R')
+  await title(page, 'Diagonal corners')
+  await expect(page.locator('.tokens .highlight')).toHaveText(sledge)
+  await click(page, 'Timed practice')
+  await title(page, 'Virtual practice')
+  await cube(page, courses[3][1].start)
   s.finish()
 })
 

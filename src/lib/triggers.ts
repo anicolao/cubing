@@ -1,30 +1,33 @@
 import { apply, inverse } from './cube.ts'
-import { courses, type Lesson } from './lessons.ts'
+import { courses, lesson, type Lesson } from './lessons.ts'
+
+// Supplemental algorithms are untimed and have no saved course ID.
+type Example = [stage: number, index: number, cue: string] | [lesson: Lesson, cue: string]
+
+function resolveExample(example: Example) {
+  if (example.length === 2) return { lesson: example[0], cue: example[1], source: null }
+  const [stage, index, cue] = example
+  return { lesson: courses[stage][index], cue, source: { stage, index } }
+}
 
 // Count whole notation tokens. In particular, U and U2 are different moves.
 export function occurrences(moves: string[], pattern: string[]) {
   return moves.flatMap((_, i) => (pattern.every((m, j) => moves[i + j] === m) ? [i] : []))
 }
 
-function trigger(
-  title: string,
-  alg: string,
-  tip: string,
-  cue: string,
-  examples: [number, number, string][]
-) {
+function trigger(title: string, alg: string, tip: string, cue: string, examples: Example[]) {
   const moves = alg.split(' ')
   const isolation: Lesson = { title, moves, tip, start: apply(inverse(moves)), goal: 'solve' }
   const cases = courses.flat().filter((c) => occurrences(c.moves, moves).length).length
   const steps = [
     { label: 'In isolation', lesson: isolation, cue, source: null, offsets: [] as number[] },
-    ...examples.map(([stage, index, cue], i) => {
-      const lesson = courses[stage][index]
+    ...examples.map((example, i) => {
+      const { lesson, cue, source } = resolveExample(example)
       return {
         label: 'Example ' + (i + 1),
         lesson,
         cue,
-        source: { stage, index },
+        source,
         offsets: occurrences(lesson.moves, moves)
       }
     })
@@ -120,6 +123,28 @@ export const triggers = [
         2,
         6,
         'The first U2 insert ends Sune. A single U′ separates it from the second, which starts Anti-Sune. Play each one and compare the yellow corners.'
+      ]
+    ]
+  ),
+  trigger(
+    'Sledgehammer',
+    "R' F R F'",
+    'Bring the right face down with R′. Turn the front clockwise with your right thumb, lift the right face with R, then undo the front turn with F′.',
+    'Keep green in front. Watch the white sticker at the top right of the green face. The last F′ brings it home to the bottom.',
+    [
+      [
+        lesson(
+          'orient',
+          'OLL 33 · T shape',
+          'Hold the yellow T with its stem pointing left. Look for two yellow stickers facing you on the left of the front row.',
+          "R U R' U' R' F R F'"
+        ),
+        'Start with the sexy move. Pause after U′, then do Sledgehammer to finish the yellow face. Try joining the two groups without changing your grip.'
+      ],
+      [
+        3,
+        1,
+        'The last eight moves of the Y permutation are exactly OLL 33. Find the sexy move after F′, then finish with Sledgehammer to line up the corners.'
       ]
     ]
   )

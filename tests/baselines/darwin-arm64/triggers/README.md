@@ -15,3 +15,7 @@
 ## 4. Compare both U2 inserts in Chameleon on a phone
 
 ![repeat](004-repeat.png)
+
+## 5. Join the sexy move to Sledgehammer in OLL 33
+
+![sledgehammer](005-sledgehammer.png)

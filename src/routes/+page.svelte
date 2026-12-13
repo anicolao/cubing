@@ -904,7 +904,9 @@
               <div class="eyebrow">
                 {unit.source
                   ? stages[unit.source.stage].title + ' · ' + trigger.title
-                  : 'Used in ' + trigger.cases + ' of ' + total + ' cases'}
+                  : unit.offsets.length
+                    ? 'Bonus algorithm · ' + trigger.title
+                    : 'Used in ' + trigger.cases + ' of ' + total + ' cases'}
               </div>
               {#if unit.source}
                 <button class="link" onclick={() => go('Practice')}>
@@ -1028,7 +1030,7 @@
                   </button>
                 </div>
                 {@render lessonSequence()}
-                {#if unit?.source}
+                {#if unit?.offsets.length}
                   <div class="trigger-clips">
                     {#each unit.offsets as at}
                       <button onclick={() => playTrigger(at)}>

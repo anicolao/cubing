@@ -39,7 +39,7 @@ export const goals: Record<Goal, string> = {
   corners: 'Aligned corners',
   solve: 'Solved cube'
 }
-function lesson(goal: Goal, title: string, tip: string, alg: string) {
+export function lesson(goal: Goal, title: string, tip: string, alg: string) {
   const moves = alg.split(' ')
   // Break up irrelevant pieces so finishing the cross does not solve the puzzle.
   const end = goal === 'cross' ? apply("R U R' L' U2 L U F' U' F".split(' ')) : undefined
