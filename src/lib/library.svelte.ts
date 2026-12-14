@@ -50,7 +50,7 @@ export class Library {
       JSON.stringify({ drafts: this.drafts, selected: this.selected, pending: [...this.pending] })
     )
   }
-  open(owner = '', db?: Firestore) {
+  open(owner = '', db?: Firestore, claim = false) {
     this.unsubscribe()
     this.requests.clear()
     this.published = []
@@ -64,14 +64,16 @@ export class Library {
     this.selected = data.selected
     this.pending = new Set(data.pending)
     if (!db || !owner) return
-    const local = load('')
-    for (const m of local.drafts) {
-      this.drafts = [m, ...this.drafts.filter((d) => d.id !== m.id)]
-      this.pending.add(m.id)
+    if (claim) {
+      const local = load('')
+      for (const m of local.drafts) {
+        this.drafts = [m, ...this.drafts.filter((d) => d.id !== m.id)]
+        this.pending.add(m.id)
+      }
+      if (local.drafts.some((m) => m.id === local.selected.id)) this.selected = local.selected
+      this.persist()
+      localStorage.removeItem(key(''))
     }
-    if (local.drafts.some((m) => m.id === local.selected.id)) this.selected = local.selected
-    this.persist()
-    localStorage.removeItem(key(''))
     for (const id of this.pending) this.push(id)
     this.unsubscribe = onSnapshot(
       collection(db, 'users', owner, 'methods'),

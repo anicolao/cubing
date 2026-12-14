@@ -4,15 +4,16 @@ Cubing saves a finished solve locally first. Google sign-in adds a private event
 
 ## Sign-in and local profiles
 
-On desktop, [the native callback](src-tauri/src/signin.rs) opens the default browser with `open` on macOS or `xdg-open` on Linux. A temporary loopback listener serves the [Google sign-in page](src-tauri/src/signin.html) at a random path. After [Firebase popup authentication](https://firebase.google.com/docs/auth/web/google-signin), the page posts the Google credential to that path. The listener checks the host, origin and path and times out after three minutes. The credential stays out of the URL. The trainer uses Firebase Auth with in-memory persistence.
+On desktop, [the native callback](src-tauri/src/signin.rs) opens the default browser with `open` on macOS or `xdg-open` on Linux. A temporary loopback listener serves the [Google sign-in page](src-tauri/src/signin.html) at a random path. After [Firebase popup authentication](https://firebase.google.com/docs/auth/web/google-signin), the page posts the Google credential to that path. The listener checks the host, origin and path and times out after three minutes. The credential stays out of the URL. Firebase Auth starts in memory. On confirmation the client enables [local persistence](https://firebase.google.com/docs/auth/web/auth-state-persistence) and remembers the Firebase app name for that project. The SDK manages session credentials.
 
 | State | History and network behaviour |
 | --- | --- |
-| Signed out | SQLite stores attempts in a local profile. Firebase starts only when the user initiates sign-in. |
+| Signed out | SQLite stores attempts in a local profile. Without a remembered session, Firebase starts only when the user initiates sign-in. |
 | Confirming backup | The user sees the verified account and the number of local solves. Choosing another account leaves the solves unclaimed. |
 | Signed in | Confirmation assigns all unclaimed solves to the Firebase UID in one SQLite transaction. The trainer loads that account’s records and reconciles its cloud history. |
 | Offline during a session | Timed solves still save locally. Backup resumes on reconnect. Reopen or rejoin rooms after a disconnect. |
-| Signed out again or restarted | The trainer returns to the unclaimed profile. Signing back into the same account recovers its local and pending records. |
+| Restarted | Restore the confirmed Firebase session and reopen its local profile and private sync. Do not claim new signed-out attempts or drafts or rejoin a room. |
+| Signed out again | Clear the remembered session and return to the unclaimed profile. Signing back into the same account recovers its local and pending records. |
 
 SQLite partitions profiles within the app. Anyone with access to the local database file can read it. Older builds lack profile filtering. Avoid downgrading a shared installation. Device addresses, pairing material, permissions and raw Bluetooth packets stay on the device.
 
@@ -26,6 +27,8 @@ The [backup client](src/lib/backup.ts) follows the event log pattern in Heaven�
 4. New results stay in local history while pending. The account panel shows backup status. The current client reads the full log each sign-in. Paging is future work.
 
 Version 1 records an `AttemptRecorded` event with its original time when known, server commit time, revision, physical or drill mode, case identifier, title, initial 54 stickers in URFDLB order and ordered quarter turns with millisecond offsets. The rules cap attempts at 10,000 turns. Preserve lesson indices and goals when changing the course catalogue. The rules reserve `PreferenceSet` and `AttemptRemoved` for future controls. The current UI writes completed attempts only.
+
+Spaced repetition uses private drill events with case IDs of the form `sr1.<set>.<lesson>.<run>.<number>.<assisted>`. Sets 0–3 use the existing course indices and set 4 uses isolated triggers. Preserve the order and move sequences for this version. Each run has a random 32-character hexadecimal ID, a problem number from 1 to 20 and a 0 or 1 hint flag. The first offset measures recognition from the reveal. Later offsets add the controller's elapsed turn time. Replaying these records in chronological order reconstructs each set's averages, scheduling and session reviews. They appear in the trainer's own history.
 
 ## Robot health
 
