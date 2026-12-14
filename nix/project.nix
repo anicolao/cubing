@@ -40,6 +40,7 @@ let
         ../tests/relay.test.ts
         ../tests/robot-plan.test.ts
         ../tests/scramble.test.ts
+        ../tests/spaced.test.ts
       ];
     };
     nativeBuildInputs = [

@@ -15,8 +15,8 @@ type Review = ReturnType<typeof newReview>
 
 // The controller sends quarter turns. D2 is reserved for restarting a review.
 // Unlike a timed drill, completing a review means following the exact sequence.
-export function reviewTurn(review: Review, moves: string[], token: string): Review {
-  if (token === review.lastDown) return newReview(review.start)
+export function reviewTurn(review: Review, moves: string[], token: string, allowRestart = true): Review {
+  if (allowRestart && token === review.lastDown) return newReview(review.start)
   const lastDown = token[0] === 'D' ? token : ''
   const expected = moves[review.cursor]
   if (!expected) return { ...review, lastDown }

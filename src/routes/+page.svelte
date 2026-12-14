@@ -44,6 +44,7 @@
   import SequenceResults from '../lib/SequenceResults.svelte'
   import SequencePicker from '../lib/SequencePicker.svelte'
   import RobotSession from '../lib/RobotSession.svelte'
+  import Spaced from '../lib/Spaced.svelte'
   import Cube from '../lib/Cube.svelte'
   import Badge from '../lib/Badge.svelte'
   import { courses, stages, goals } from '../lib/lessons.ts'
@@ -70,13 +71,15 @@
   import Splits from '../lib/Splits.svelte'
   import { analyseInFrame, cfop, type Method } from '../lib/method.ts'
   import './style.css'
-  type View = 'Learn' | 'Review' | 'Practice' | 'History' | 'Replay' | 'Robot'
+  type View = 'Learn' | 'Review' | 'Practice' | 'History' | 'Replay' | 'Robot' | 'Spaced'
   const pages = [
     { label: 'Learn', icon: BookOpen },
     { label: 'Practice', icon: Timer },
     { label: 'History', icon: History }
   ] as const
   let robotOpen = $state(false)
+  let trainer = $state<Spaced>()
+  let initialSet = $state(0)
   let view = $state<View>('Learn'),
     stage = $state(0),
     index = $state(0),
@@ -179,8 +182,31 @@
   let timer: ReturnType<typeof setInterval>, ticker: ReturnType<typeof setInterval>
   let interrupted = $state(false),
     ready = $state(false)
-  let completed = $derived(new Set(records.filter((r) => !r.physical).map((r) => r.title)))
-  let lastDevice = $state<Device | null>(null)
+  let solves = $derived(records.filter((r) => !r.spaced))
+  let completed = $derived(new Set(solves.filter((r) => !r.physical).map((r) => r.title)))
+  let remembered = $state.raw<Device[]>([])
+  function loadDevices() {
+    try {
+      const previous = localStorage.getItem('device')
+      const saved = JSON.parse(localStorage.getItem('cubes:v1') ?? '[]')
+      if (previous) saved.unshift(JSON.parse(previous))
+      const known = new Map<string, Device>()
+      for (const d of saved) {
+        if (typeof d?.id === 'string' && d.id && typeof d.name === 'string' && !known.has(d.id))
+          known.set(d.id, d)
+      }
+      remembered = [...known.values()]
+      if (previous) rememberDevices(remembered)
+    } catch {
+      // Corrupt preferences must never authorize a connection.
+      remembered = []
+    }
+  }
+  function rememberDevices(devices: Device[]) {
+    remembered = devices
+    localStorage.setItem('cubes:v1', JSON.stringify(devices))
+    localStorage.removeItem('device')
+  }
   let practice = $derived(view === 'Practice'),
     guided = $derived(view === 'Learn' || view === 'Replay')
   let replayMethod = $state.raw<Method>(cfop)
@@ -241,6 +267,7 @@
   }
   function open(name: string) {
     stop()
+    if (name === 'pair' && quietScan) cancelScan()
     popup = name
     modal.showModal()
   }
@@ -396,6 +423,10 @@
       if (bluetooth) interrupted = true
       return
     }
+    if (view === 'Spaced') {
+      if (bluetooth || !device) trainer?.turn(token, time)
+      return
+    }
     if (reviewing) {
       if (device && !bluetooth) return
       if (unit && bluetooth && review.cursor === moves.length && token === 'L') return advance(1)
@@ -436,7 +467,7 @@
     if (e.target instanceof HTMLSelectElement) return
     if (popup || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
     const face = e.key.toUpperCase()
-    if ((practice || reviewing || cloud.onBoard) && faces.includes(face))
+    if ((practice || reviewing || view === 'Spaced' || cloud.onBoard) && faces.includes(face))
       turn(face + (e.shiftKey ? "'" : ''), performance.now())
     if (cloud.onBoard) return
     if (guided && e.key === 'ArrowRight') step(cursor + 1)
@@ -454,32 +485,57 @@
     samples = recentTurns()
   }
   let scanning = $state(false)
+  let quietScan = $state(false)
+  let nextScan = 0
+  const retryAfter = new Map<string, number>()
+  // Only one scan can own the native adapter. Yield to the pairing dialog
+  // and robot session, and request a fresh advertisement after every failure.
+  $effect(() => {
+    if (!native || !ready || device || busy || scanning || robotOpen || popup === 'pair') return
+    const timer = setTimeout(() => void discover(null, true), Math.max(0, nextScan - Date.now()))
+    return () => clearTimeout(timer)
+  })
   let scanId = 0
   function cancelScan() {
     if (!scanning) return
+    const silent = quietScan
     scanning = false
+    quietScan = false
     scanId++
-    void stopScan().catch((e) => (problem = String(e)))
+    void stopScan().catch((e) => {
+      if (!silent) problem = String(e)
+    })
   }
-  async function discover(target: Device | null = null, retry = false) {
+  async function discover(target: Device | null = null, silent = false) {
+    if (scanning || device || busy || robotOpen || (silent && popup === 'pair')) return
     const id = ++scanId
     devices = []
     scanning = true
-    problem = ''
+    quietScan = silent
+    if (!silent) problem = ''
     try {
       await scan((d) => {
-        if (id !== scanId) return
+        if (id !== scanId || !scanning) return
+        if (silent) {
+          if (remembered.some((c) => c.id === d.id) && Date.now() >= (retryAfter.get(d.id) ?? 0))
+            void pair(d, true)
+          return
+        }
         if (!devices.some((item) => item.id === d.id)) devices.push(d)
-        if (target?.id === d.id) void pair(d, retry)
+        if (target?.id === d.id) void pair(d)
       })
-      if (id === scanId && (target || !devices.length))
+      if (!silent && id === scanId && (target || !devices.length))
         problem = target
           ? `Could not find ${target.name}. Turn the cube and try again.`
           : 'No cubes found in 15 seconds. Turn the cube during the scan and disconnect other cube apps.'
     } catch (e) {
-      if (id === scanId) problem = String(e)
+      if (id === scanId && !silent) problem = String(e)
     } finally {
-      if (id === scanId) scanning = false
+      if (id === scanId) {
+        if (silent) nextScan = Date.now() + 1500
+        scanning = false
+        quietScan = false
+      }
     }
   }
   let connection = 0
@@ -489,13 +545,14 @@
     'Blue indicates cube data. Mint indicates a turn.' +
       (lastTurn ? ' Last turn received: ' + lastTurn.token : ' No turns received yet.')
   )
-  async function pair(d: Device, retry = false) {
+  async function pair(d: Device, automatic = false) {
+    if (device || busy || robotOpen) return
     cancelScan()
     devices = []
     const id = ++connection
     busy = 'Connecting to ' + d.name + '…'
-    problem = ''
-    const savedAddress = address || localStorage.getItem('address:' + d.id) || ''
+    if (!automatic) problem = ''
+    const savedAddress = (!automatic && address) || localStorage.getItem('address:' + d.id) || ''
     try {
       await connect(d, savedAddress, (update) => {
         if (id !== connection) return
@@ -504,10 +561,22 @@
           busy = ''
           lastTurn = null
           device = d
-          lastDevice = d
-          localStorage.setItem('device', JSON.stringify(d))
+          problem = ''
+          retryAfter.delete(d.id)
+          rememberDevices([d, ...remembered.filter((c) => c.id !== d.id)])
           if (savedAddress) localStorage.setItem('address:' + d.id, savedAddress)
-          if (practice) reset()
+          address = ''
+          if (practice && !automatic) reset()
+          if (
+            practice &&
+            automatic &&
+            !session.done &&
+            (session.turns.length || (physical && session.state !== solved))
+          ) {
+            interrupted = true
+            began = 0
+            clock = 0
+          }
           if (popup === 'pair') close()
         } else if (device && update.kind === 'activity') {
           cloud.signal('activity')
@@ -522,12 +591,12 @@
       })
     } catch (e) {
       if (id !== connection) return
-      // Retry startup once, using a new advertisement for the same cube.
-      // A dropped live session must remain interrupted until a deliberate retry.
-      if (retry && !device) void discover(d)
-      else problem = String(e)
+      if (device || !automatic) problem = String(e)
     } finally {
       if (id === connection) {
+        nextScan = Date.now() + (device ? 1500 : 3000)
+        // Allow one prompt retry, then give other remembered cubes a window.
+        if (!device) retryAfter.set(d.id, retryAfter.has(d.id) ? Date.now() + 10000 : nextScan)
         if (device) cloud.signal('disconnected')
         if (device && practice && !session.done) {
           interrupted = true
@@ -542,18 +611,18 @@
   async function detach(forget: boolean) {
     cloud.signal('disconnected')
     connection++
+    const current = device
     busy = 'Disconnecting…'
     device = null
-    if (forget) {
-      if (lastDevice) localStorage.removeItem('address:' + lastDevice.id)
-      lastDevice = null
-      localStorage.removeItem('device')
+    if (forget && current) {
+      localStorage.removeItem('address:' + current.id)
+      rememberDevices(remembered.filter((d) => d.id !== current.id))
       address = ''
-      if (practice && !session.done) {
-        interrupted = true
-        began = 0
-        clock = 0
-      }
+    }
+    if (current && practice && !session.done) {
+      interrupted = true
+      began = 0
+      clock = 0
     }
     try {
       await disconnect()
@@ -569,12 +638,15 @@
     if (!broadcasting) return
     let previous = ''
     const publish = () => {
-      const hidden = view === 'History' || view === 'Replay'
+      const hidden = view === 'History' || view === 'Replay' || view === 'Spaced'
       const frame = hidden
         ? {
             stickers: solved.join(''),
             title: 'Sharing paused',
-            status: 'The host is viewing private history.',
+            status:
+              view === 'Spaced'
+                ? 'The host is training privately.'
+                : 'The host is viewing private history.',
             count: 0
           }
         : {
@@ -603,10 +675,13 @@
     return () => clearInterval(interval)
   })
   onMount(async () => {
+    loadDevices()
     try {
-      cloud.methods.open()
-      records = await history()
-      cloud.openPositions(records)
+      if (!(await cloud.restore())) {
+        cloud.methods.open()
+        records = await history()
+        cloud.openPositions(records)
+      }
       ready = true
     } catch (e) {
       storageError = 'Could not read practice history. ' + String(e)
@@ -614,10 +689,9 @@
     ticker = setInterval(() => {
       if (began) clock = (performance.now() - began) / 1000
     }, 40)
-    lastDevice = JSON.parse(localStorage.getItem('device') ?? 'null')
-    if (native && lastDevice) void discover(lastDevice, true)
   })
   onDestroy(() => {
+    cancelScan()
     queue.close()
     void cloud.dispose()
     stop()
@@ -649,7 +723,7 @@
             class:active={view === p.label ||
               (view === 'Robot' && p.label === 'Practice') ||
               (view === 'Replay' && p.label === 'History') ||
-              (reviewing && p.label === 'Learn')}
+              ((reviewing || view === 'Spaced') && p.label === 'Learn')}
             onclick={() => go(p.label)}
           >
             <p.icon size={17} />{p.label}
@@ -668,7 +742,13 @@
       title={device ? signalHelp : undefined}
     >
       <Bluetooth size={17} />{device?.name ??
-        (busy ? 'Connecting…' : scanning ? 'Scanning…' : robotOpen ? 'Robot session' : 'Connect cube')}
+        (busy
+          ? 'Connecting…'
+          : scanning && !quietScan
+            ? 'Scanning…'
+            : robotOpen
+              ? 'Robot session'
+              : 'Connect cube')}
       {#if device}
         <span class="signal" aria-hidden="true">
           <span class="light">
@@ -737,34 +817,54 @@
               : 'FRIDRICH METHOD'}
         </div>
         <h1>
-          {trigger
-            ? 'CFOP triggers'
-            : view === 'Learn'
-              ? 'CFOP essentials'
-              : reviewing
-                ? 'Review lesson'
-                : view === 'History'
-                  ? 'Solve history'
-                  : view === 'Replay'
-                    ? 'Solve replay'
-                    : physical
-                      ? 'Physical solve'
-                      : 'Virtual practice'}
+          {view === 'Spaced'
+            ? 'Spaced repetition'
+            : trigger
+              ? 'CFOP triggers'
+              : view === 'Learn'
+                ? 'CFOP essentials'
+                : reviewing
+                  ? 'Review lesson'
+                  : view === 'History'
+                    ? 'Solve history'
+                    : view === 'Replay'
+                      ? 'Solve replay'
+                      : physical
+                        ? 'Physical solve'
+                        : 'Virtual practice'}
         </h1>
       </div>
-      {#if view === 'Learn' || trigger}
+      {#if view === 'Learn' || view === 'Spaced' || trigger}
         <div class="toggle learn-mode" role="group" aria-label="Training section">
-          <button class:active={!trigger} aria-pressed={!trigger} onclick={() => choose(stage, index)}>
+          <button
+            class:active={!trigger && view !== 'Spaced'}
+            aria-pressed={!trigger && view !== 'Spaced'}
+            onclick={() => (view === 'Spaced' ? go('Learn') : choose(stage, index))}
+          >
             <Layers size={16} />Cases
           </button>
           <button
             class:active={!!trigger}
             aria-pressed={!!trigger}
             onclick={() => {
+              if (view === 'Spaced') go('Learn')
               if (!trigger) selectTrigger(0)
             }}
           >
             <Zap size={16} />Triggers
+          </button>
+          <button
+            class:active={view === 'Spaced'}
+            aria-pressed={view === 'Spaced'}
+            aria-label="Spaced repetition"
+            onclick={() => {
+              if (view !== 'Spaced') {
+                initialSet = trigger ? courses.length : stage
+                go('Spaced')
+              }
+            }}
+          >
+            <Repeat2 size={16} /> Spaced
           </button>
         </div>
       {/if}
@@ -808,9 +908,20 @@
             </button>{/if}
         </div>{/if}
     </div>
-    {#if view === 'History'}
+    {#if view === 'Spaced'}
+      {#key cloud.owner}
+        <Spaced
+          bind:this={trainer}
+          initial={initialSet}
+          {records}
+          paired={!!device}
+          blocked={!ready || !!popup}
+          save={saveAttempt}
+        />
+      {/key}
+    {:else if view === 'History'}
       <section class="records">
-        {#each records as a}
+        {#each solves as a}
           <button class="record" onclick={() => showReplay(a)}>
             <Badge stage={a.stage} /><span>
               <b>{a.title}</b><small>
@@ -1343,7 +1454,9 @@
         Use the Cubing desktop app for Bluetooth. In this preview you can practise with the on-screen
         turns or keyboard.
       </div>
-    {:else if device}<button class="outline" onclick={() => detach(true)}>
+    {:else if device}
+      <button class="primary" onclick={() => detach(false)}>Switch cube</button>
+      <button class="outline" onclick={() => detach(true)}>
         Disconnect {device.name} and forget
       </button>
     {:else}
@@ -1369,11 +1482,11 @@
           />
         </details>
         {#if scanning}<button class="outline" onclick={cancelScan}>Stop scanning</button>{:else}
-          {#if lastDevice}
-            <button class="outline" onclick={() => discover(lastDevice)}>
-              Reconnect {lastDevice.name}
+          {#each remembered as cube}
+            <button class="outline" onclick={() => discover(cube)}>
+              Reconnect {cube.name}
             </button>
-          {/if}
+          {/each}
           <button class="primary" onclick={() => discover()}>
             <RefreshCw size={16} /> Scan for cubes
           </button>{/if}

@@ -7,6 +7,7 @@ import {
   signOut,
   connectAuthEmulator,
   inMemoryPersistence,
+  browserLocalPersistence,
   browserPopupRedirectResolver,
   type Auth
 } from '@firebase/auth'
@@ -67,6 +68,7 @@ import {
 
 export const demo =
   import.meta.env.VITE_FIREBASE_EMULATORS === 'true' && location.hostname === '127.0.0.1'
+const sessionKey = 'firebase-session:' + (demo ? 'demo-cubing' : config.projectId)
 const description = (e: unknown) => (e instanceof Error ? e.message : String(e))
 const fresh = (at: number) => Date.now() - at < 45000
 const validId = (id: string) => /^[0-9a-f]{32}$/.test(id)
@@ -200,20 +202,45 @@ export class Cloud {
       this.busy = ''
     }
   }
-  async login(email: string) {
-    await this.dispose()
+  private initAuth(name: string, restoring = false) {
     const local = {
       projectId: 'demo-cubing',
       apiKey: 'demo',
       databaseURL: 'https://demo-cubing-default-rtdb.firebaseio.com'
     }
-    const app = (this.app = initializeApp(demo ? local : config, uid()))
+    const app = (this.app = initializeApp(demo ? local : config, name))
     const auth = (this.auth = initializeAuth(app, {
-      persistence: inMemoryPersistence,
+      persistence: restoring ? browserLocalPersistence : inMemoryPersistence,
       ...(native || demo ? {} : { popupRedirectResolver: browserPopupRedirectResolver })
     }))
+    if (demo) connectAuthEmulator(auth, 'http://127.0.0.1:19312', { disableWarnings: true })
+    return auth
+  }
+  async restore() {
+    const name = localStorage.getItem(sessionKey)
+    if (!name || !validId(name)) return false
+    try {
+      const auth = this.initAuth(name, true)
+      await auth.authStateReady()
+      const user = auth.currentUser
+      if (!user?.email || !user.emailVerified) {
+        localStorage.removeItem(sessionKey)
+        await this.dispose()
+        return false
+      }
+      this.email = user.email.toLowerCase()
+      await this.openProfile(false)
+      return true
+    } catch (e) {
+      await this.dispose()
+      this.error = 'Could not restore your account. ' + description(e)
+      return false
+    }
+  }
+  async login(email: string) {
+    await this.dispose()
+    const auth = this.initAuth(uid())
     if (demo) {
-      connectAuthEmulator(auth, 'http://127.0.0.1:19312', { disableWarnings: true })
       const token = JSON.stringify({ sub: email, email, email_verified: true })
       await signInWithCredential(auth, GoogleAuthProvider.credential(token))
     } else if (native) {
@@ -225,8 +252,14 @@ export class Cloud {
     this.email = user.email.toLowerCase()
   }
   async confirm() {
+    // Persist only a confirmed session. The SDK owns credential storage.
+    await this.auth!.setPersistence(browserLocalPersistence)
+    localStorage.setItem(sessionKey, this.app!.name)
+    await this.openProfile(true)
+  }
+  private async openProfile(claim: boolean) {
     const user = this.auth!.currentUser!
-    const rows = await history(undefined, user.uid, true)
+    const rows = await history(undefined, user.uid, claim)
     this.db = initializeFirestore(this.app!, { experimentalForceLongPolling: true })
     this.live = getDatabase(this.app!)
     if (demo) {
@@ -236,7 +269,7 @@ export class Cloud {
     this.owner = user.uid
     this.openPositions(rows)
     const positionsReady = this.watchPositions()
-    this.methods.open(user.uid, this.db)
+    this.methods.open(user.uid, this.db, claim)
     this.render(rows)
     this.status = 'Checking backup…'
     this.sync = backup(this.db, user.uid, rows, (all, status) => {
@@ -286,7 +319,7 @@ export class Cloud {
       }
     }, 10000)
     this.unsub.push(() => clearInterval(sweep))
-    await positionsReady
+    if (claim) await positionsReady
   }
   private report = (e: unknown) => {
     if (this.owner) this.error = description(e)
@@ -530,7 +563,7 @@ export class Cloud {
     if (this.connected && this.hosting && this.room?.kind === 'watch')
       void set(ref(this.live, 'rooms/' + this.roomId + '/screen'), frame).catch(this.report)
   }
-  async dispose() {
+  async dispose(signingOut = false) {
     await this.leave()
     this.sync?.close()
     this.methods.open()
@@ -544,7 +577,7 @@ export class Cloud {
     this.email = ''
     this.listings = []
     this.status = ''
-    if (this.auth) await signOut(this.auth)
+    if (signingOut && this.auth) await signOut(this.auth)
     if (this.app && this.db) await terminate(this.db)
     if (this.app) await deleteApp(this.app)
     this.app = undefined
@@ -553,7 +586,8 @@ export class Cloud {
     this.live = undefined!
   }
   async logout() {
-    await this.dispose()
+    localStorage.removeItem(sessionKey)
+    await this.dispose(true)
     const rows = await history()
     this.openPositions(rows)
     this.render(rows)

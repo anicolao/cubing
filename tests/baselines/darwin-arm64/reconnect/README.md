@@ -1,6 +1,6 @@
 # Reconnect a remembered Monster Go
 
-## 1. Retry startup once and discard expired scan results
+## 1. Retry a silent failure manually and discard expired scan results
 
 ![timeout](001-timeout.png)
 

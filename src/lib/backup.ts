@@ -13,6 +13,7 @@ import { readMethod } from './method.ts'
 import { history } from './native.ts'
 import type { Attempt } from './session.ts'
 import { apply, reached } from './cube.ts'
+import { algorithmSets, drillId, readDrillId } from './spaced.ts'
 import { courses } from './lessons.ts'
 
 function encode(a: Attempt) {
@@ -23,7 +24,11 @@ function encode(a: Attempt) {
     body: {
       ...(a.method ? { method: readMethod(a.method) } : {}),
       mode: a.physical ? 'physical' : 'drill',
-      caseId: a.physical ? (a.sequence ?? '') : a.stage + '-' + a.lesson,
+      caseId: a.spaced
+        ? drillId(a, a.spaced)
+        : a.physical
+          ? (a.sequence ?? '')
+          : a.stage + '-' + a.lesson,
       title: a.title,
       start: a.start.join(''),
       turns: a.turns.map(({ token, time }) => ({ token, time }))
@@ -33,8 +38,17 @@ function encode(a: Attempt) {
 function decode(id: string, e: ReturnType<typeof encode>): Attempt {
   const b = e.body
   const physical = b.mode === 'physical'
-  const [stage, lesson] = physical ? [0, 0] : b.caseId.split('-').map(Number)
-  const goal = physical ? 'solve' : courses[stage]?.[lesson]?.goal
+  const drill = !physical && b.caseId.startsWith('sr1.') ? readDrillId(b.caseId) : undefined
+  const [stage, lesson] = physical
+    ? [0, 0]
+    : drill
+      ? [drill.stage, drill.lesson]
+      : b.caseId.split('-').map(Number)
+  const goal = physical
+    ? 'solve'
+    : drill
+      ? algorithmSets[stage].cases[lesson].goal
+      : courses[stage]?.[lesson]?.goal
   const start = Array.from(b.start, Number)
   if (
     !goal ||
@@ -59,6 +73,7 @@ function decode(id: string, e: ReturnType<typeof encode>): Attempt {
   return {
     id,
     physical,
+    ...(drill && { spaced: drill.spaced }),
     ...(physical && b.caseId?.startsWith('v1.') ? { sequence: sequenceId(parseId(b.caseId)) } : {}),
     ...(b.method ? { method: readMethod(b.method) } : {}),
     stage,

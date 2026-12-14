@@ -1,0 +1,76 @@
+{
+  "browser": "160.0.8195.19",
+  "environment": "darwin-arm64",
+  "entries": [
+    {
+      "id": "sets",
+      "caption": "Select Basic F2L with the cube",
+      "image": {
+        "blobDigest": "sha256:d664cb110d13246d4992fb04a94d1e093c9a032df2f596389c72d897c95718e9",
+        "byteLength": 110656,
+        "width": 1240,
+        "height": 920
+      }
+    },
+    {
+      "id": "ready",
+      "caption": "Start with R and ignore a turn during the countdown",
+      "image": {
+        "blobDigest": "sha256:489b0584b5024cc651fa2004c81cdb4377f3caafb591bfeb6bfa2d0990ec1d05",
+        "byteLength": 195774,
+        "width": 1240,
+        "height": 920
+      }
+    },
+    {
+      "id": "recognize",
+      "caption": "Reveal the case without a name or solution",
+      "image": {
+        "blobDigest": "sha256:e6b15036dd6c484fa18847130bf1abd0822bc6955ea00d492797b209056caf02",
+        "byteLength": 242024,
+        "width": 1240,
+        "height": 920
+      }
+    },
+    {
+      "id": "solved",
+      "caption": "See the time to first turn and the time between turns",
+      "image": {
+        "blobDigest": "sha256:6d58dcb52eb9db8aec74217a38dfc82b08e120edb3a3fe5ad32fa2fc5a553a0a",
+        "byteLength": 210274,
+        "width": 1240,
+        "height": 920
+      }
+    },
+    {
+      "id": "correct",
+      "caption": "Undo a wrong move and keep the failure",
+      "image": {
+        "blobDigest": "sha256:84b030fcf44109c63305c7a5d6bc72eebb5dc52142af514c0d9740faca72e772",
+        "byteLength": 242282,
+        "width": 1240,
+        "height": 920
+      }
+    },
+    {
+      "id": "review",
+      "caption": "Inspect all 20 results and the moves for a missed case",
+      "image": {
+        "blobDigest": "sha256:4a46447a8ecb4af7f85d5eb8681b3f354783ebf293baa99f8eb0c94585e9c75b",
+        "byteLength": 222991,
+        "width": 1240,
+        "height": 2343
+      }
+    },
+    {
+      "id": "cumulative",
+      "caption": "Restore the set and inspect its running averages on a phone",
+      "image": {
+        "blobDigest": "sha256:96380c81f96a7c60aa6121748edd8a949c0d11e8703433f2491de11be6b84998",
+        "byteLength": 131976,
+        "width": 390,
+        "height": 1653
+      }
+    }
+  ]
+}

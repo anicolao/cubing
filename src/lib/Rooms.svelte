@@ -55,7 +55,7 @@
   {:else}
     <p>
       Sign in to back up your solves, practise together or watch a friend. Your history stays private.
-      Signing in lasts until you quit or sign out.
+      After you confirm, Cubing remembers this account until you sign out.
     </p>
     {#if demo}<input
         aria-label="Emulator account"

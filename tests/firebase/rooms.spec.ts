@@ -287,3 +287,75 @@ test('An account resumes skipped and named scrambles independently on another de
   await expect(page.locator('article .eyebrow').first()).toHaveText('cubing · #2')
   await second.close()
 })
+
+test('Restore a spaced trigger session on another device', async ({ page, browser }, info) => {
+  const account = randomUUID() + '@example.test'
+  const other = await browser.newPage({ baseURL: info.project.use.baseURL })
+  await page.goto('/')
+  await click(page, 'Triggers')
+  await click(page, 'Spaced repetition')
+  await click(page, 'Start 20 problems')
+  await expect(page.locator('[data-state]')).toBeVisible()
+  await click(page, 'Hint · counts as failure')
+  for (let i = 0; i < 4; i++) {
+    const token = await page.locator('.helper b').innerText()
+    await click(page, token)
+    if (await page.getByText('Solved!').isVisible()) break
+  }
+  await expect(page.getByText('Solved!')).toBeVisible()
+  await click(page, 'End session')
+  await login(page, account)
+  await other.goto('/')
+  await login(other, account)
+  await click(other, 'Close')
+  await click(other, 'Triggers')
+  await click(other, 'Spaced repetition')
+  await expect(other.getByText('All sessions · 1 problem')).toBeVisible()
+  await other.getByRole('button', { name: /1 \/ 20 problems/ }).click()
+  await expect(other.getByText('Assisted', { exact: true })).toBeVisible()
+  await click(other, 'Rooms')
+  await click(other, 'Sign out')
+  await click(other, 'Learn')
+  await click(other, 'Triggers')
+  await click(other, 'Spaced repetition')
+  await expect(other.getByText('All sessions · 0 problems')).toBeVisible()
+  await other.close()
+})
+
+test('Only a confirmed Google session survives restart, and explicit sign-out clears it', async ({
+  page
+}) => {
+  const account = randomUUID() + '@example.test'
+  await page.goto('/')
+  await click(page, 'Sign in')
+  await page.getByLabel('Emulator account').fill(account)
+  await click(page, 'Sign in with Google')
+  await expect(page.getByRole('button', { name: 'Back up and continue' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeEnabled()
+  await click(page, 'Practice')
+  for (const t of ['U', 'F', 'F']) await click(page, t)
+  await login(page, account)
+  await click(page, 'Close')
+  await page.evaluate(() => {
+    const [a] = JSON.parse(
+      localStorage.getItem(Object.keys(localStorage).find((k) => k.startsWith('attempts:'))!)!
+    )
+    localStorage.setItem('attempts', JSON.stringify([{ ...a, id: '0'.repeat(32), title: 'Local only' }]))
+  })
+  await page.reload()
+  await click(page, 'Rooms')
+  await expect(page.getByText(account, { exact: true })).toBeVisible()
+  await expect(page.getByText(/Backed up/)).toBeVisible()
+  await click(page, 'Close')
+  await click(page, 'History')
+  await expect(page.locator('.record')).toHaveCount(1)
+  await expect(page.locator('.record')).toContainText('Align a white edge')
+  await click(page, 'Rooms')
+  await click(page, 'Sign out')
+  await page.reload()
+  await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeEnabled()
+  await click(page, 'History')
+  await expect(page.locator('.record')).toHaveCount(1)
+  await expect(page.locator('.record')).toContainText('Local only')
+})

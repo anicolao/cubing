@@ -117,11 +117,13 @@ async function simulateRadio(page: Page, reconnect = false) {
             return Promise.resolve(localStorage.getItem('db') || '[]')
           }
           if (command === 'scan') {
+            sessionStorage.setItem('scans', String(Number(sessionStorage.getItem('scans')) + 1))
             const found = send
             queueMicrotask(() => found({ index: 0, message: { name: 'GAN iCarry', id: 'test' } }))
             const later = () =>
               found({ index: 1, message: { name: 'MG3iXXX [MG3iabc]', id: 'monster' } })
             window.addEventListener('wake-monster', later, { once: true })
+            window.addEventListener('scan-ended', () => stopScan(), { once: true })
             return new Promise<void>(
               (resolve) =>
                 (stopScan = () => {
@@ -135,6 +137,10 @@ async function simulateRadio(page: Page, reconnect = false) {
             return Promise.resolve()
           }
           if (command === 'connect') {
+            sessionStorage.setItem(
+              'connections',
+              String(Number(sessionStorage.getItem('connections')) + 1)
+            )
             if (reconnect) {
               if (args.id !== 'monster' || args.address !== 'AA:BB:CC:DD:EE:FF')
                 throw Error('Wrong cube or address')
@@ -434,16 +440,22 @@ test('Advance from OLL to PLL with the cube', async ({ page }, info) => {
 test('Recover a saved cube after a timeout', async ({ page }, info) => {
   const s = story(page, info, 'reconnect', 'Reconnect a remembered Monster Go')
   await simulateRadio(page, true)
+  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') })
+  await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'))
   const wake = () => page.evaluate(() => window.dispatchEvent(new Event('wake-monster')))
   const retry = 'Reconnect MG3iXXX [MG3iabc]'
   await s.step(
     'timeout',
-    'Retry startup once and discard expired scan results',
+    'Retry a silent failure manually and discard expired scan results',
     async () => {
       await page.goto('/')
-      await click(page, 'Scanning…')
-      await expect(page.getByRole('button', { name: 'GAN iCarry' })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Sign in' })).toBeEnabled()
+      await page.clock.runFor(50)
       await wake()
+      await expect.poll(() => page.evaluate(() => sessionStorage.getItem('connections'))).toBe('1')
+      await expect(page.getByText('Connection timed out.')).toHaveCount(0)
+      await click(page, 'Connect cube')
+      await click(page, retry)
       await expect(page.getByRole('status')).toContainText('Turn your cube')
       await expect(page.getByRole('button', { name: 'GAN iCarry' })).toBeVisible()
       await wake()
@@ -1156,4 +1168,214 @@ test('Default to cubing and resume each seed independently across switches and r
   await click(page, 'Sequence')
   await click(page, 'Resume private at #1')
   await expectPosition('private', 1)
+})
+
+test('Spaced repetition on a smart cube', async ({ page }, info) => {
+  const s = story(page, info, 'spaced', 'Train a set and review recognition and execution')
+  await simulateRadio(page)
+  await page.addInitScript(() => {
+    Math.random = () => 0.5
+  })
+  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') })
+  await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'))
+  await page.goto('/')
+  await click(page, 'Connect cube')
+  await click(page, 'Scan for cubes')
+  await click(page, 'GAN iCarry')
+  await click(page, 'Spaced repetition')
+  await s.step(
+    'sets',
+    'Select Basic F2L with the cube',
+    () => emit(page, 'D'),
+    () => title(page, 'Basic F2L')
+  )
+  await s.step(
+    'ready',
+    'Start with R and ignore a turn during the countdown',
+    async () => {
+      await emit(page, 'L')
+      await emit(page, 'B')
+    },
+    async () => {
+      await expect(page.getByRole('status')).toContainText('Get ready')
+      await expect(page.locator('[data-state]')).toHaveCount(0)
+    }
+  )
+  let deviceTime = 20000
+  for (let i = 0; i < 20; i++) {
+    if (i) await page.clock.runFor(1400)
+    if (i === 0) {
+      await s.step(
+        'recognize',
+        'Reveal the case without a name or solution',
+        () => page.clock.runFor(3000),
+        async () => {
+          await cube(page, courses[1][0].start)
+          await expect(page.getByText('Insert on the right')).toHaveCount(0)
+        }
+      )
+    } else await page.clock.runFor(3000)
+    const facelets = await page.locator('[data-state]').getAttribute('data-state')
+    const c = courses[1].find((c) => c.start.join('') === facelets)!
+    expect(c).toBeDefined()
+    await page.clock.runFor(i === 1 ? 1600 : 700)
+    if (i === 2) {
+      await s.step(
+        'correct',
+        'Undo a wrong move and keep the failure',
+        () => emit(page, 'B', (deviceTime += 120)),
+        () => expect(page.getByRole('status')).toContainText("Undo with B'")
+      )
+      await emit(page, "B'", (deviceTime += 120))
+    }
+    if (i === 4) await click(page, 'Hint · counts as failure')
+    for (const t of quarters(c.moves))
+      await emit(page, 'DLFURB'[faces.indexOf(t[0])] + t.slice(1), (deviceTime += i === 3 ? 550 : 120))
+    if (!i)
+      await s.step(
+        'solved',
+        'See the time to first turn and the time between turns',
+        () => emit(page, 'F'),
+        async () => {
+          await expect(page.getByRole('status')).toContainText('Solved!')
+          await expect(page.getByRole('status')).toContainText('0.70 s recognition · 0.24 s execution')
+        }
+      )
+    else await expect(page.getByRole('status')).toContainText('Solved!')
+  }
+  await s.step(
+    'review',
+    'Inspect all 20 results and the moves for a missed case',
+    async () => {
+      await page.clock.runFor(1400)
+      await page.getByText('Wrong moves').click()
+    },
+    async () => {
+      const rows = page.locator('.columns section').first().locator('details')
+      await expect(rows).toHaveCount(20)
+      await expect(rows.nth(1)).toContainText('Slow recognition')
+      await expect(rows.nth(2)).toContainText("Yours B B'")
+      await expect(rows.nth(3)).toContainText('Slow execution')
+      await expect(rows.nth(4)).toContainText('Assisted')
+      await expect(page.getByText('18 / 20', { exact: true })).toBeVisible()
+    }
+  )
+  await s.step(
+    'cumulative',
+    'Restore the set and inspect its running averages on a phone',
+    async () => {
+      await page.setViewportSize({ width: 390, height: 844 })
+      await page.reload()
+      await click(page, 'Spaced repetition')
+      await page.getByRole('button', { name: /Basic F2L/ }).click()
+      await page.locator('.columns summary').first().click()
+    },
+    async () => {
+      await expect(page.getByText('All sessions · 20 problems')).toBeVisible()
+      await expect(page.getByText('Past sessions')).toBeVisible()
+    }
+  )
+  await page.getByRole('button', { name: /20 \/ 20 problems/ }).click()
+  await expect(page.getByText('Session review · 20 / 20')).toBeVisible()
+  await expect(page.getByText('Wrong moves')).toBeVisible()
+  s.finish()
+})
+
+test('Spaced repetition pauses on disconnect and restarts only the current problem', async ({
+  page
+}) => {
+  await simulateRadio(page)
+  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') })
+  await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'))
+  await page.goto('/')
+  await click(page, 'Connect cube')
+  await click(page, 'Scan for cubes')
+  await click(page, 'GAN iCarry')
+  await click(page, 'Spaced repetition')
+  await click(page, 'Start 20 problems')
+  await page.clock.runFor(3000)
+  const before = await page.locator('[data-state]').getAttribute('data-state')
+  await emit(page, 'B', 9000)
+  await emit(page, 'drop')
+  await title(page, 'Session paused')
+  await page.clock.runFor(4000)
+  await expect(page.locator('.connected')).toHaveAccessibleName('GAN iCarry')
+  await expect(page.getByRole('button', { name: 'Restart problem · R' })).toBeVisible()
+  await emit(page, 'L')
+  await page.clock.runFor(3000)
+  await expect(page.locator('[data-state]')).toHaveAttribute('data-state', before!)
+  await click(page, 'End session')
+  await expect(page.getByText('All sessions · 0 problems')).toBeVisible()
+})
+
+test('Quiet scanning recognizes only paired IDs across empty windows, failures and disconnections', async ({
+  page
+}) => {
+  await simulateRadio(page, true)
+  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') })
+  await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'))
+  const wake = () => page.evaluate(() => window.dispatchEvent(new Event('wake-monster')))
+  const scans = () => page.evaluate(() => Number(sessionStorage.getItem('scans')))
+  const attempts = () => page.evaluate(() => Number(sessionStorage.getItem('connections')))
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: 'Sign in' })).toBeEnabled()
+  await page.clock.runFor(50)
+  expect(await scans()).toBe(1)
+  expect(await attempts()).toBe(0)
+  await page.evaluate(() => window.dispatchEvent(new Event('scan-ended')))
+  await page.clock.runFor(1600)
+  expect(await scans()).toBe(2)
+  await expect(page.getByRole('button', { name: 'Connect cube' })).toBeVisible()
+  await expect(page.locator('.warning')).toHaveCount(0)
+  await wake()
+  expect(await attempts()).toBe(1)
+  await page.clock.runFor(3100)
+  await wake()
+  expect(await attempts()).toBe(2)
+  await expect(page.locator('.warning')).toHaveCount(0)
+  await page.clock.runFor(11000)
+  await wake()
+  await click(page, 'Connecting…')
+  await click(page, 'Cancel connection')
+  await click(page, 'Close')
+  await page.clock.runFor(50)
+  await wake()
+  await expect(page.locator('.connected')).toHaveAccessibleName('MG3iXXX [MG3iabc]')
+  const connectedAt = await scans()
+  await page.clock.runFor(20000)
+  expect(await scans()).toBe(connectedAt)
+  await click(page, 'Practice')
+  await emit(page, 'D', 800)
+  await emit(page, 'drop')
+  await page.clock.runFor(1600)
+  await wake()
+  await expect(page.locator('.connected')).toHaveAccessibleName('MG3iXXX [MG3iabc]')
+  await emit(page, 'F', 1500)
+  await expect(page.getByText(/Attempt interrupted/)).toBeVisible()
+  await expect(page.locator('.stats')).toContainText('1 turn')
+})
+
+test('Switching remembers both paired cubes and forgetting removes just that ID', async ({ page }) => {
+  await simulateRadio(page)
+  await page.goto('/')
+  await click(page, 'Connect cube')
+  await click(page, 'Scan for cubes')
+  await click(page, 'GAN iCarry')
+  await page.locator('.connected').click()
+  await click(page, 'Switch cube')
+  await click(page, 'Scan for cubes')
+  await page.evaluate(() => window.dispatchEvent(new Event('wake-monster')))
+  await click(page, 'MG3iXXX [MG3iabc]')
+  await page.reload()
+  await expect(page.locator('.connected')).toHaveAccessibleName('GAN iCarry')
+  await page.locator('.connected').click()
+  await click(page, 'Disconnect GAN iCarry and forget')
+  await expect(page.getByRole('button', { name: 'Reconnect MG3iXXX [MG3iabc]' })).toBeVisible()
+  await click(page, 'Close')
+  await page.evaluate(() => sessionStorage.removeItem('scans'))
+  await page.reload()
+  await expect.poll(() => page.evaluate(() => sessionStorage.getItem('scans'))).toBe('1')
+  await expect(page.getByRole('button', { name: 'Connect cube' })).toBeVisible()
+  await page.evaluate(() => window.dispatchEvent(new Event('wake-monster')))
+  await expect(page.locator('.connected')).toHaveAccessibleName('MG3iXXX [MG3iabc]')
 })

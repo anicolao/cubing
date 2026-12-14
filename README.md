@@ -19,7 +19,9 @@ The flake targets Apple Silicon Macs and Linux desktops on x86-64 and ARM64. The
 
 Watch the light beside the connected cube’s name. It flashes mint for each turn and blue for other incoming data, such as gyro readings. The last turn stays visible even when it has no action in the current mode. For example, F leaves the demo in place in **Learn**. Choose **Follow along** to perform the algorithm yourself. A grey light means the link is quiet.
 
-Cubing looks for your saved cube on startup and retries once if the connection fails. If the cube was asleep, open **Connect cube**, choose **Reconnect** and turn a face during the scan. **Cancel connection** keeps the saved cube and its address. To switch cubes, choose **Scan for cubes**.
+When no cube is connected, the desktop app scans quietly in the background. Wake a previously paired cube by turning a face. Cubing recognizes saved Bluetooth IDs and reconnects automatically, including after a dropped connection. The previous version remembered only your most recent cube. Pair any others once to add them to the list.
+
+Open the Bluetooth pill and choose **Switch cube** to keep the current pairing and select another cube. **Disconnect and forget** removes that cube and its saved address. The pairing dialog and robot sessions take priority over background scanning. A lost connection interrupts a timed attempt. Reset the attempt after reconnecting.
 
 On macOS, quit the previous build before launching a different copy of Cubing. If a scan receives no Bluetooth traffic, quit all copies with ⌘Q, reopen one and scan again. The iCarry may appear as `GANicXXX` with its live name in brackets. Select it while it is awake.
 
@@ -59,6 +61,20 @@ Open **Practice → Physical → Sequence**. Select a saved sequence to resume, 
 - Sign in with Google and choose **Share result** to post one time per scramble under a chosen alias. Signed-in solvers with the seed can compare times, turn counts and time differences. Use **Unshare result** to remove your entry. Sharing leaves your move history and email private. A memorable seed may be easy to guess.
 
 The [generator](src/lib/scramble.ts) samples legal random 3×3 positions, excluding solved and single-move positions. It solves the target in two phases, reverses the solution and verifies all 54 labelled stickers. The scramble length varies. The app keeps lucky crosses and skips in the sequence. Official competitions require an approved scramble program.
+
+## Train with spaced repetition
+
+Open **Learn → Spaced** and choose Basic cross, Basic F2L, 2-look OLL, 2-look PLL or Triggers. Each session presents 20 virtual problems. With a connected cube, turn U to change sets and R to start. Keep yellow on top and green in front. The physical cube can be in any state.
+
+Wait for the three-second countdown. Recognize the case from the cube and perform the lesson algorithm. After **Solved!**, the next countdown starts automatically. Turns during a countdown or celebration are ignored. A disconnect pauses the current problem. Reconnect and turn R to restart it.
+
+- **Recognition** measures the time from the reveal to the first turn. **Execution** measures the first turn to the last, so a single-turn case has zero execution time.
+- **Wrong moves** count as a failure even if you undo them or solve the case another way. Either direction works for a half turn. **Hint** guides you through the moves and marks the attempt as assisted, which also counts as a failure.
+- A correct response is slow if either time exceeds the corresponding average for the selected set before that attempt. The first correct answer sets the initial pace. Each subsequent correct answer contributes 20% to the new exponential moving average.
+
+Spacing counts problems in the same set across sessions. After one intervening problem a failure is due again. A slow case is due after two. On-pace cases earn progressively longer intervals. The trainer prioritizes due failures, then slow cases, and brings forward overdue cases to keep the whole set in rotation.
+
+Expand a problem in **Session review** to see your turns, the expected algorithm and the earlier pace. **All sessions** shows per-case averages and failure counts. Reopen completed or partial sessions from **Past sessions** in the selected set. Results stay local when signed out and use private backup when signed in.
 
 ## Learn CFOP triggers
 
@@ -157,7 +173,7 @@ The shortest sequence counts a half turn as one move. The split table still coun
 
 ## Back up and practise together
 
-Choose **Sign in → Sign in with Google**, continue in your browser and return to Cubing. Check the email and local solve count before choosing **Back up and continue**. This attaches your local solves and method drafts to that account and restores its private history. Sign-in lasts until you sign out or quit. Signed-out practice stays on this device in a separate profile.
+Choose **Sign in → Sign in with Google**, continue in your browser and return to Cubing. Check the email and local solve count before choosing **Back up and continue**. This attaches your local solves and method drafts to that account and restores its private history. Cubing remembers the confirmed account across restarts. Use **Rooms → Sign out** on a shared device. Signed-out practice stays on this device in a separate profile.
 
 Open **Rooms** and choose how others can find you. **By email** lets signed-in users enter your exact Google email under **Find room**. **Public** lists your room for all signed-in users. Use a name you are comfortable sharing. Anyone signed in who knows an unlisted room’s address or room ID can join.
 
