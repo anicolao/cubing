@@ -18,6 +18,18 @@
     $props()
   const { state, phase, home, selectPhase } = $derived(player)
   const { pitch, yaw, cursor, showAll, expanded, motion } = $derived(state)
+  function rotate(dx: number, dy: number) {
+    state.yaw += dx * 0.5
+    state.pitch = Math.max(-89, Math.min(89, pitch + dy * 0.5))
+  }
+  function sharedCamera(scene: HTMLElement) {
+    const drag = (e: Event) => {
+      const [dx, dy] = (e as CustomEvent<[number, number]>).detail
+      rotate(dx, dy)
+    }
+    scene.addEventListener('cube-rotate', drag)
+    return { destroy: () => scene.removeEventListener('cube-rotate', drag) }
+  }
   let drag: { x: number; y: number } | null = null
   const grip = $derived(
     (phase ? replayAnalysis?.rows[phase.index] : replayAnalysis?.rows.find((row) => cursor <= row.end))
@@ -32,8 +44,7 @@
   onpointerup={() => (drag = null)}
   onpointermove={(e) => {
     if (drag) {
-      state.yaw += (e.clientX - drag.x) * 0.5
-      state.pitch = Math.max(-89, Math.min(89, pitch + (e.clientY - drag.y) * 0.5))
+      rotate(e.clientX - drag.x, e.clientY - drag.y)
       drag = { x: e.clientX, y: e.clientY }
     }
   }}
@@ -57,6 +68,7 @@
   </div>
   <div
     class="scene"
+    use:sharedCamera
     role="application"
     aria-label="Drag to rotate the cube"
     onpointerdown={(e) => (drag = { x: e.clientX, y: e.clientY })}

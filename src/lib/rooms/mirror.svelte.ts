@@ -167,10 +167,11 @@ export function mirror(
     desired.set(el, el.scrollTop)
   }
   let drag: { x: number; y: number } | null = null
+  let sceneId: number | undefined
   let dx = 0,
     dy = 0
   function flush() {
-    if (dx || dy) link.send(['rotate', dx, dy])
+    if (dx || dy) link.send(['rotate', sceneId, [dx, dy]])
     dx = dy = 0
   }
   const timer = setInterval(flush, 45)
@@ -220,7 +221,10 @@ export function mirror(
     root.addEventListener(
       'pointerdown',
       (e) => {
-        if ((e.target as Element).closest('.scene')) {
+        const scene = (e.target as Element).closest('.scene')
+        if (scene) {
+          flush()
+          sceneId = ids.get(scene)
           drag = { x: e.clientX, y: e.clientY }
           root.setPointerCapture(e.pointerId)
         }

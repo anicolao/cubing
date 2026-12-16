@@ -95,6 +95,9 @@ export function lessonClips(s: Step, index = 0) {
     ? insertionClips(startingMoves(s), s.moves, s.route.clips)
     : []
 }
+export function f2lLesson(s: Step, method: Method) {
+  return isF2L(s.goal, s.stage === undefined ? undefined : method.stages[s.stage])
+}
 export function defaultDisplay(s: Step, method: Method) {
   const target = s.stage === undefined ? undefined : method.stages[s.stage]
   const group = recognitionFocus(s.goal, target)

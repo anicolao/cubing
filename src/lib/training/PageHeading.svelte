@@ -31,12 +31,12 @@
   }: Props = $props()
   const total = $derived(course.content.courses.flat().length)
   const triggerTotal = $derived(course.content.triggers.flatMap((t) => t.steps).length)
-  const practice = $derived(view === 'Practice')
+  const practice = $derived(view === 'Train')
   const trigger = $derived(course.trigger)
   const titles = $derived({
     Learn: course.content.book.title,
-    Review: 'Review lesson',
-    Practice: physical ? 'Physical solve' : 'Virtual practice',
+    Practice: 'Guided practice',
+    Train: physical ? 'Physical solve' : 'Timed drill',
     Replay: 'Solve replay',
     History: 'Solve history',
     Spaced: 'Spaced repetition',
@@ -113,9 +113,12 @@
       </button>
       {#if practice}
         <div class="toggle">
-          <button class:active={!physical} onclick={() => go('Practice')}>Virtual</button><button
+          {#if course.content.sets.length}<button aria-label="Spaced repetition" onclick={spaced}>
+              <Repeat2 size={15} />Spaced
+            </button>{/if}
+          <button class:active={!physical} onclick={() => go('Train')}>Virtual</button><button
             class:active={physical}
-            onclick={() => go('Practice', true)}
+            onclick={() => go('Train', true)}
           >
             Physical
           </button>

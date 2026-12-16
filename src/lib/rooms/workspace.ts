@@ -6,14 +6,13 @@ export type Link = ReturnType<LiveRooms['workspaceLink']>
 export type Frame = Record<string, string>
 export type Children = (string | number)[]
 export type Attrs = Record<string, string>
-export type Page = 'Learn' | 'Practice' | 'History'
+export type Page = 'Learn' | 'Practice' | 'Train' | 'Algorithms' | 'History'
 export type Controls = {
   page: () => Page
   popup: () => string
   navigate: (page: Page) => void
   turn: (token: string, bluetooth: boolean) => void
   step: (by: number) => void
-  rotate: (dx: number, dy: number) => void
   escape: () => void
 }
 const html = new Set(
@@ -145,7 +144,9 @@ export function share(link: Link, main: HTMLElement, dialog: HTMLDialogElement, 
         if (child.hasAttribute('data-owner')) {
           a.disabled = ''
           a.title = 'Only the host can confirm this action'
-        } else if (child.matches('button,select,input,textarea,summary,form,.rail,.sequence-moves'))
+        } else if (
+          child.matches('button,select,input,textarea,summary,form,.rail,.sequence-moves,.scene')
+        )
           targets.set(id, child)
         if (child.matches('.rail,.sequence-moves') && (child.scrollTop || child.scrollLeft))
           a.offset = child.scrollTop + ',' + child.scrollLeft
@@ -186,17 +187,35 @@ export function share(link: Link, main: HTMLElement, dialog: HTMLDialogElement, 
     }
     if (kind === 'escape') return controls.escape()
     if (kind === 'scroll') return setScroll(popup ? dialog : document.documentElement, id)
+    // A delayed dialog turn must never reach the timer behind it.
+    if (kind === 'turn') {
+      if (
+        (command[3] ?? '') === popup &&
+        (!popup || popup === 'courses' || popup === 'notation') &&
+        typeof id === 'string' &&
+        isQuarterTurn(id)
+      )
+        controls.turn(id, value === true)
+      return
+    }
     if (!popup) {
-      if (kind === 'page' && ['Learn', 'Practice', 'History'].includes(id)) return controls.navigate(id)
-      if (kind === 'turn' && typeof id === 'string' && isQuarterTurn(id))
-        return controls.turn(id, value === true)
+      if (kind === 'page' && ['Learn', 'Practice', 'Train', 'Algorithms', 'History'].includes(id))
+        return controls.navigate(id)
       if (kind === 'step' && (id === 1 || id === -1)) return controls.step(id)
-      if (kind === 'rotate' && [id, value].every((v) => Number.isFinite(v) && Math.abs(v) <= 4096))
-        return controls.rotate(id, value)
     }
     const el = targets.get(id)
     if (!el || !(popup ? dialog : main).contains(el) || el.matches(':disabled,[readonly],[data-owner]'))
       return
+    if (
+      kind === 'rotate' &&
+      el.matches('.scene') &&
+      Array.isArray(value) &&
+      value.length === 2 &&
+      value.every((v) => Number.isFinite(v) && Math.abs(v) <= 4096)
+    ) {
+      el.dispatchEvent(new CustomEvent('cube-rotate', { detail: value }))
+      return
+    }
     if (
       kind === 'preview' &&
       grid?.contains(el) &&

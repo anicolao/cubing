@@ -8,6 +8,8 @@ import {
   suggestedFocus,
   focusSet,
   mixedLabels,
+  openSlots,
+  firstTwoLayers,
   names,
   paint,
   presets,
@@ -191,8 +193,12 @@ test('F2L keeps exactly the cross, centres and current pair throughout each less
       const plan = lessonClips(s)
       const mask = lessonFocus(s, b.method)
       const look = appearance(mask, 'masked', plan)
-      const shuffled = appearance(mask, 'scrambled', plan)
+      const shuffled = appearance(mask, 'scrambled', plan, true)
       let state = apply(startingMoves(s))
+      for (const answer of [s.moves, ...(s.alternatives ?? [])]) {
+        const end = paint(apply(answer, state), shuffled.background)
+        assert.deepEqual(openSlots(end), [], s.title)
+      }
       if (s.route) {
         routes++
         assert.deepEqual(
@@ -319,4 +325,26 @@ test('Recognition follows the lesson goal across the catalog, copies and stage t
       }
     }
   }
+})
+
+test('Every F2L library insert protects all four slots even with a custom visibility mask', () => {
+  const entries = algorithms.filter((a) => a.category === 'F2L')
+  assert.equal(entries.length, 47)
+  for (const a of entries) {
+    const answer = a.notation.split(' ')
+    const start = apply(inverse(answer))
+    assert.deepEqual(openSlots(start), ['FR'], a.title)
+    for (const mask of [a.focus!, presets['Front right pair']]) {
+      const { background } = appearance(mask, 'scrambled', [], true)
+      assert.ok(background)
+      const painted = paint(start, background)
+      assert.deepEqual(openSlots(painted), ['FR'])
+      const end = apply(answer, painted)
+      assert.deepEqual(openSlots(end), [])
+      for (const [i, slot] of slots.entries())
+        if (firstTwoLayers[i] === '1') for (const j of slot) assert.equal(end[j], solved[j])
+    }
+  }
+  assert.deepEqual(openSlots(apply(["L'", 'U', 'L'])), ['FL'])
+  assert.ok(openSlots(apply(['D'])).includes('Cross'))
 })

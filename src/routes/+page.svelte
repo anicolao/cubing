@@ -20,6 +20,8 @@
   import {
     X,
     BookOpen,
+    LayoutGrid,
+    GraduationCap,
     History,
     Timer,
     ChevronRight,
@@ -41,13 +43,14 @@
   import SequencePicker from '../lib/solves/SequencePicker.svelte'
   import RobotSession from '../lib/robot/RobotSession.svelte'
   import Spaced from '../lib/training/Spaced.svelte'
-  import { atMove, appearance, type DisplayMode } from '../lib/focus.ts'
+  import { atMove, openSlots, appearance, type DisplayMode } from '../lib/focus.ts'
   import PracticeDisplay from '../lib/ui/PracticeDisplay.svelte'
   import SequencePreview from '../lib/methods/SequencePreview.svelte'
   import {
     startingMoves,
     lessonClips,
     defaultDisplay,
+    f2lLesson,
     lessonFocus,
     goals,
     courseProgress,
@@ -78,13 +81,16 @@
   import { Course, type View } from '../lib/training/course.svelte.ts'
   const pages = [
     { label: 'Learn', icon: BookOpen },
-    { label: 'Practice', icon: Timer },
+    { label: 'Practice', icon: GraduationCap },
+    { label: 'Train', icon: Timer },
+    { label: 'Algorithms', icon: LayoutGrid },
     { label: 'History', icon: History }
   ] as const
   let workspace = $state<HTMLDivElement>()
   let remote = $state<HTMLDivElement>()
   let remoteDialog = $state<HTMLDialogElement>()
   let remotePage = $state('')
+  let notationPreview = $state<SequencePreview>()
   let remotePopup = $state('')
   let channel: Link | undefined
   let robotOpen = $state(false)
@@ -106,9 +112,10 @@
   let practiceClip = $state(0)
   const mask = $derived(lessonFocus(lesson, course.content.book.method, 0, clips))
   const displayMode = $derived(choice ?? defaultDisplay(lesson, course.content.book.method))
+  const f2l = $derived(f2lLesson(lesson,course.content.book.method))
   const look = $derived.by(() => {
     variation
-    return appearance(mask, displayMode, clips)
+    return appearance(mask, displayMode, clips, f2l)
   })
   function chooseMode(next: DisplayMode) {
     choice = next
@@ -194,7 +201,7 @@
   function selectSequence(seq: Sequence) {
     close()
     if (robotOpen) progress.remember(seq)
-    else go('Practice', true, seq)
+    else go('Train', true, seq)
   }
   function nextScramble() {
     timed.skip()
@@ -206,7 +213,7 @@
     open('results')
   }
   let review = $state.raw(newReview(solved))
-  let reviewing = $derived(view === 'Review')
+  let reviewing = $derived(view === 'Practice')
   let physical = $state(false),
     hint = $state(false)
   let moves = $derived(
@@ -214,7 +221,7 @@
   )
   let start = $derived(phase?.start ?? (view === 'Replay' && replay ? replay.start : lesson.start))
   let position = $derived(
-    reviewing ? review.state : view === 'Practice' ? session.state : apply(moves.slice(0, cursor), start)
+    reviewing ? review.state : view === 'Train' ? session.state : apply(moves.slice(0, cursor), start)
   )
   const dialogTitles: Record<string, string> = {
     courses: 'Course library',
@@ -275,7 +282,7 @@
       ? courses.flat().find((l) => l.id === lesson.requires)
       : undefined
   )
-  let practice = $derived(view === 'Practice'),
+  let practice = $derived(view === 'Train'),
     guided = $derived(view === 'Learn' || view === 'Replay')
   const locked = $derived(
     robotOpen ||
@@ -305,7 +312,10 @@
       : undefined
   )
   let samples = $state.raw<Attempt['turns'][]>([])
+  let gridShortcut = $state(false)
   function open(name: string) {
+    gridShortcut=name==='algorithms'
+    if(gridShortcut)name='courses'
     stop()
     if (name === 'rooms' && practice && solving) interrupt()
     if (name === 'pair' && quietScan) cancelScan()
@@ -337,7 +347,7 @@
     timed.reset(lesson, physical, selected)
   }
   function go(dest: View, full = false, selected?: Sequence) {
-    if (dest !== 'Learn' && dest !== 'Review') course.leave(dest === 'Practice')
+    if (dest !== 'Learn' && dest !== 'Practice') course.leave(dest === 'Train')
     if (robotOpen && dest !== 'History' && dest !== 'Replay') dest = 'Robot'
     view = dest
     physical = full
@@ -352,7 +362,7 @@
   async function enterRobot() {
     cancelScan()
     if (device || busy) await detach(false)
-    if (view === 'Practice' && physical) {
+    if (view === 'Train' && physical) {
       radio.state.problem = ''
       robotOpen = true
       go('Robot')
@@ -360,7 +370,8 @@
   }
   function turn(token: string, time: number, bluetooth = false) {
     if (guest) {
-      if (!popup && !remotePopup && (bluetooth || !device)) channel?.send(['turn', token, bluetooth])
+      if (!popup && (!remotePopup || remotePopup==='courses' || remotePopup==='notation') && (bluetooth || !device || remotePopup))
+        channel?.send(['turn', token, bluetooth,remotePopup])
       return
     }
     // One monotonic timebase for mixed input from different Bluetooth clocks.
@@ -369,7 +380,11 @@
       if (!popup && rooms.room?.kind === 'practice' && (bluetooth || !device)) rooms.act({ turn: token })
       return
     }
-    if (popup === 'courses' && bluetooth) {
+    if (popup === 'notation') {
+      notationPreview?.turn(token)
+      return
+    }
+    if (popup === 'courses') {
       if (practice && physical && !session.done) interrupt()
       catalog?.record(token)
       return
@@ -416,9 +431,9 @@
       if (token === 'U') step(cursor + 1)
       if (token === "U'") step(cursor - 1)
       if (token === 'R' && (view !== 'Replay' || replayLesson))
-        go(unit && !unit.source ? 'Review' : 'Practice')
+        go(unit && !unit.source ? 'Practice' : 'Train')
       if (token === 'L' && view === 'Learn') advance(1)
-      if (token === 'B' && view === 'Learn') go('Review')
+      if (token === 'B' && view === 'Learn') go('Practice')
       return
     }
     if (!practice || (!bluetooth && device && !rooms.collaborating)) return
@@ -454,8 +469,12 @@
     if (!ready) return
     if (e.target instanceof HTMLTextAreaElement) return
     if (e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement) return
-    if (popup || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
     const face = e.key.toUpperCase()
+    if(popup){
+      if ((popup==='courses'||popup==='notation') && faces.includes(face)) turn(face+(e.shiftKey?"'":''),performance.now())
+      return
+    }
     if ((practice || reviewing || view === 'Spaced' || rooms.onBoard) && faces.includes(face))
       turn(face + (e.shiftKey ? "'" : ''), performance.now())
     if (guest && !remotePopup) {
@@ -490,10 +509,11 @@
   }
   function navigate(page: Page) {
     if (guest) channel?.send(['page', page])
+    else if(page==='Algorithms') open('algorithms')
     else go(page)
   }
   const navPage = $derived(
-    guest ? remotePage : reviewing || view === 'Spaced' ? 'Learn' : view === 'Replay' ? 'History' : view
+    guest ? remotePage : popup==='courses' && gridShortcut ? 'Algorithms' : view === 'Spaced' || view==='Robot' ? 'Train' : view === 'Replay' ? 'History' : view
   )
   $effect(() => {
     const id = rooms.roomId
@@ -510,10 +530,6 @@
           popup: () => popup,
           navigate,
           turn: (token, bluetooth) => turn(token, performance.now(), bluetooth),
-          rotate: (x, y) => {
-            player.state.yaw += x / 2
-            player.state.pitch = Math.max(-89, Math.min(89, player.state.pitch + y / 2))
-          },
           step: (by) => {
             if (guided) step(cursor + by)
           },
@@ -565,7 +581,7 @@
                     ? 'Solved · ' + duration(session) + ' s'
                     : solveTime + ' s'
               : reviewing
-                ? 'Review lesson'
+                ? 'Guided practice'
                 : 'Learn',
             count: practice ? session.turns.length : reviewing ? review.cursor : cursor
           }
@@ -607,8 +623,9 @@
       {#if !rooms.onBoard || (guest && rooms.approved)}
         {#each pages as p}
           <button
-            disabled={robotOpen && p.label === 'Learn'}
-            class:active={navPage === p.label || (view === 'Robot' && p.label === 'Practice')}
+            disabled={robotOpen && p.label !== 'Train' && p.label !== 'History'}
+            class:active={navPage === p.label}
+            aria-current={navPage===p.label?'page':undefined}
             onclick={() => navigate(p.label)}
           >
             <p.icon size={17} />{p.label}
@@ -683,7 +700,7 @@
       review={showReplay}
       exit={() => {
         robotOpen = false
-        go('Practice', true)
+        go('Train', true)
       }}
     />
   {/if}
@@ -739,7 +756,7 @@
           />
         {/key}
       {:else if view === 'History'}
-        <SolveHistory {records} {showReplay} start={() => go('Practice')} {robotOpen} />
+        <SolveHistory {records} {showReplay} start={() => go('Train')} {robotOpen} />
       {:else}
         {#if !physical && view !== 'Replay'}<LessonPicker {course} {completed} />{/if}
         <section class="workspace" class:replaying={view === 'Replay'}>
@@ -780,7 +797,7 @@
                     restart: 'App closed',
                     disconnect: 'Cube disconnected',
                     reset: 'Attempt reset',
-                    paused: 'Practice paused',
+                    paused: 'Training paused',
                     gap: 'Missing Bluetooth turns'
                   }[replay.interrupted]}. Partial replay only.
                 </p>
@@ -803,7 +820,7 @@
                 history={samples}
               />
             {:else if unit}
-              <TriggerIntro {course} practice={() => go('Practice')} />
+              <TriggerIntro {course} practice={() => go('Train')} />
             {:else if physical}
               <div class="casebar">
                 <div class="eyebrow">
@@ -881,7 +898,7 @@
               {/if}
               {#if requirement}
                 <p>
-                  Free practice · Complete <button
+                  Free training · Complete <button
                     class="link"
                     onclick={() => choose(...course.address(requirement?.id))}
                   >
@@ -892,7 +909,7 @@
                 <p>
                   {lesson.optional ? 'Optional · ' : ''}{{
                     solve: 'Reach the goal',
-                    follow: 'Follow along',
+                    follow: 'Guided practice',
                     exact: 'Exact algorithm',
                     unaided: 'Without hints'
                   }[lesson.grade ?? 'solve']} · {counts.get(skill(lesson)) ?? 0} / {lesson.count ?? 1}
@@ -950,6 +967,9 @@
                 </button>
                 {#if hint}<MoveTokens {moves} />{/if}
               {/if}
+              {#if f2l && !physical && !session.done && !interrupted}
+                <small class="slot-status">To finish · {openSlots(session.state).join(' · ')}</small>
+              {/if}
               <SolveStats time={solveTime} count={session.turns.length} />
               {#if recorded?.method}
                 <Splits
@@ -979,9 +999,9 @@
                   </button>
                 {:else if !physical}<button
                     class="primary"
-                    onclick={() => (session.done ? advance(1) : go('Review'))}
+                    onclick={() => (session.done ? advance(1) : go('Practice'))}
                   >
-                    {session.done ? nextLabel : 'Review lesson'}<ArrowRight size={17} />
+                    {session.done ? nextLabel : 'Practice with guidance'}<ArrowRight size={17} />
                   </button>{/if}
               </div>
             {:else if reviewing || view === 'Learn'}
@@ -998,7 +1018,7 @@
                 class="primary wide"
                 onclick={() =>
                   replay?.physical || replayLesson || robotOpen
-                    ? go('Practice', !!replay?.physical)
+                    ? go('Train', !!replay?.physical)
                     : go('History')}
               >
                 {robotOpen
@@ -1006,7 +1026,7 @@
                   : replay?.physical
                     ? 'New physical solve'
                     : replayLesson
-                      ? 'Practise this case'
+                      ? 'Train this case'
                       : 'Back to history'}
                 <ArrowRight size={18} />
               </button>
@@ -1020,7 +1040,7 @@
                 ? reviewing
                   ? 'D2 restarts · L advances after completing the sequence'
                   : 'U / U′ step through moves · L advances · ' +
-                    (unit.source ? 'B follows along · R starts practice' : 'B or R follows along')
+                    (unit.source ? 'B starts practice · R starts training' : 'B or R starts practice')
                 : reviewing
                   ? moves.includes('D2')
                     ? 'Follow the written D2 · select Reset to start for another try'
@@ -1030,8 +1050,8 @@
                       ? `After solving · R retries and U starts ${nextStage}.`
                       : 'Virtual cases · R retries and U advances.'
                     : view === 'Replay'
-                      ? 'U / U′ step through moves · R starts practice'
-                      : 'U / U′ step through moves · R starts practice · B follows along · ' +
+                      ? 'U / U′ step through moves · R starts training'
+                      : 'U / U′ step through moves · R starts training · B starts practice · ' +
                         (nextStage ? `L starts ${nextStage}` : 'L skips case')
               : practice || reviewing
                 ? 'Face keys turn clockwise · Shift reverses direction'
@@ -1068,7 +1088,7 @@
   oncancel={close}
 >
   <div class="casebar">
-    <h2>{dialogTitles[popup] ?? 'Move notation'}</h2>
+    <h2>{popup==='courses' && gridShortcut ? 'Algorithms' : dialogTitles[popup] ?? 'Move notation'}</h2>
     <button title="Close" onclick={close}><X /></button>
   </div>
   {#if popup === 'results' && comparing}
@@ -1085,6 +1105,7 @@
     <CourseLibrary
       bind:mode={() => displayMode, chooseMode}
       bind:this={catalog}
+      bind:gridShortcut
       {cloud}
       current={book}
       use={install}
@@ -1129,7 +1150,7 @@
     {#if popup === 'notation' && view === 'Learn'}
       <h3>{displayed.cue(lesson.title)}</h3>
       <PracticeDisplay {mask} bind:mode={() => displayMode, chooseMode} shuffle={() => variation++} />
-      <SequencePreview setup={startingMoves(lesson)} answer={lesson.moves} appearance={look}>
+      <SequencePreview bind:this={notationPreview} setup={startingMoves(lesson)} answer={lesson.moves} appearance={look}>
         <small>
           {lesson.route
             ? 'The scramble includes the cross.'
