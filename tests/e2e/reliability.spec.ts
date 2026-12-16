@@ -218,3 +218,14 @@ test('A large profile loads only requested pages and resumes review statistics e
     'reviews:22'
   ])
 })
+
+test('Profile restore finishes before navigation can open a training set', async ({ page }) => {
+  await simulateRadio(page, false, true)
+  await page.goto('/')
+  await expect(page.getByRole('status')).toHaveText('Opening practice history…')
+  await expect(page.getByRole('button', { name: 'Spaced repetition' })).toHaveCount(0)
+  await page.evaluate(() => window.dispatchEvent(new Event('resume-history')))
+  await click(page, 'Spaced repetition')
+  await page.getByRole('button', { name: /Basic F2L/ }).click()
+  await expect(page.getByRole('heading', { name: 'Basic F2L' })).toBeVisible()
+})
