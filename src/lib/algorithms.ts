@@ -27,12 +27,17 @@ export function validAlgorithm(a: Algorithm) {
     a.notation.split(' ').every((m) => moveNames.includes(m))
   )
 }
-export function findAlgorithms(rows: Algorithm[], search: string, category: string) {
+export function findAlgorithms(
+  rows: Algorithm[],
+  search: string,
+  category: string,
+  display = (title: string) => title
+) {
   const query = search.trim().replace(/[’′]/g, "'").replace(/\s+/g, ' ').toLowerCase()
   return rows.filter(
     (a) =>
       (!category || a.category === category) &&
-      ([a.title, a.category, a.credit].some((v) => v.toLowerCase().includes(query)) ||
+      ([a.title, display(a.title), a.category, a.credit].some((v) => v.toLowerCase().includes(query)) ||
         a.notation.toLowerCase().replaceAll(' ', '').includes(query.replaceAll(' ', '')))
   )
 }

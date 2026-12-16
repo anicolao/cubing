@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { orientation } from '../ui/orientation.ts'
+  const facing = orientation()
   import { Lightbulb, Play, ArrowRight } from '@lucide/svelte'
   import type { Playback } from '../ui/playback.svelte.ts'
   import type { Snippet } from 'svelte'
@@ -96,10 +98,10 @@
         {:else}D2 restarts.{/if}
       {:else}Play a block to study just those moves.{/if}
     {:else if !reviewing}
-      {unit?.cue ?? course.lesson.guide ?? stages[stage].guide}
-    {:else if unit}{unit.cue} Hold yellow up and green in front. D2 restarts.
-    {:else}Follow the highlighted move with yellow up and green in front. Turn the bottom twice in the
-      same direction (D2) to restart at any time.
+      {facing().cue(unit?.cue ?? course.lesson.guide ?? stages[stage].guide)}
+    {:else if unit}{facing().cue(unit.cue)} Hold {facing().hold}. D2 restarts.
+    {:else}Follow the highlighted move with {facing().hold}. Turn the bottom twice in the same direction
+      (D2) to restart at any time.
     {/if}
   </div>
 </div>

@@ -62,9 +62,16 @@ pub struct Device {
 #[derive(Clone, Serialize)]
 #[serde(tag = "kind", rename_all = "lowercase")]
 pub enum Update {
-    Ready,
+    Ready {
+        position: [u8; 20],
+        solved: [u8; 20],
+    },
     Activity,
-    Turn { token: String, time: u64 },
+    Turn {
+        token: String,
+        time: u64,
+        position: [u8; 20],
+    },
 }
 
 const SCAN_WINDOW: Duration = Duration::from_secs(15);
@@ -331,6 +338,7 @@ async fn stream(p: &Peripheral, address: String, channel: Channel<Update>) -> Re
     let mut time = 0;
     let mut last = None;
     let mut activity = ActivityLight::default();
+    let mut position = gan::SOLVED;
     let mut health = tokio::time::interval(Duration::from_secs(1));
     loop {
         tokio::select! {
@@ -344,12 +352,19 @@ async fn stream(p: &Peripheral, address: String, channel: Channel<Update>) -> Re
                 let Some(msg) = packet else { break };
                 let waiting = protocol.counter.is_none();
                 let turns = match msg.try_into() {
-                    Ok(data) => protocol.decode(protocol.decrypt(data))?,
+                    Ok(data) => {
+                        let packet = protocol.decrypt(data);
+                        let moves = protocol.decode(packet)?;
+                        if waiting && protocol.counter.is_some() {
+                            position = gan::position(packet);
+                        }
+                        moves
+                    },
                     Err(_) => Vec::new(),
                 };
                 if protocol.counter.is_none() { continue; }
                 if waiting {
-                    channel.send(Update::Ready).map_err(error)?;
+                    channel.send(Update::Ready {position, solved: gan::SOLVED}).map_err(error)?;
                 } else if turns.is_empty() && activity.due(Instant::now()) {
                     channel.send(Update::Activity).map_err(error)?;
                 }
@@ -357,7 +372,8 @@ async fn stream(p: &Peripheral, address: String, channel: Channel<Update>) -> Re
                     let now = start.elapsed().as_millis() as u64;
                     time += if elapsed > 0 { elapsed as u64 } else { now - last.unwrap_or(now) };
                     last = Some(now);
-                    channel.send(Update::Turn {token,time}).map_err(error)?;
+                    position = gan::after(position, &token);
+                    channel.send(Update::Turn {token,time,position}).map_err(error)?;
                 }
             }
         }

@@ -32,6 +32,7 @@ export function mirror(
     let motion = ''
     const props = $state({
       state: [] as number[],
+      palette: undefined as number[] | undefined,
       thumbnail: false,
       yaw: 45,
       pitch: 30,
@@ -44,6 +45,7 @@ export function mirror(
       update(a: Attrs) {
         if (!/^[0-5]{54}$/.test(a.state)) throw Error('Invalid cube')
         props.state = Array.from(a.state, Number)
+        props.palette = /^[0-5]{6}$/.test(a.palette) ? Array.from(a.palette, Number) : undefined
         if (motion !== a.motion) {
           motion = a.motion ?? ''
           props.motion = /^[0-5]{54}[URFDLB][2']?$/.test(motion)

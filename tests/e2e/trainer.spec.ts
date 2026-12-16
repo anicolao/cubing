@@ -299,7 +299,10 @@ test('Follow a lesson on a Bluetooth cube and start again', async ({ page }, inf
     async () => {
       await progress(7)
       await expect(status).toHaveText('Sequence complete')
-      expect(await page.evaluate(() => localStorage.getItem('db'))).toBeNull()
+      // Only the single F in the earlier timed attempt was recorded.
+      const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('db') ?? '[]'))
+      expect(saved).toHaveLength(1)
+      expect(saved[0]).toMatchObject({ interrupted: 'reset', turns: [{ token: 'F' }] })
     }
   )
   await s.step(

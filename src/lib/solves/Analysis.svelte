@@ -15,12 +15,13 @@
 
   import type { Playback } from '../ui/playback.svelte.ts'
   interface Props {
+    physicalView?: number[]
     analysis: Breakdown
     requests: Requests
     history: Turn[][]
     player: Playback
   }
-  let { analysis, requests, history, player }: Props = $props()
+  let { analysis, physicalView, requests, history, player }: Props = $props()
   const { phase, selectPhase: select, play: toggle } = $derived(player)
   const { cursor, running } = $derived(player.state)
   const rows = $derived(analysis.rows)
@@ -113,7 +114,7 @@
     </div>
     <div class="sequence-moves">
       {#each moves as token, j}
-        {@const m = viewTurn(token, rows[i].view)}
+        {@const m = viewTurn(token, rows[i].view ?? physicalView)}
         <button
           aria-label={label + ' move ' + (j + 1) + ' ' + m}
           aria-pressed={selected && cursor === j + 1}
@@ -230,7 +231,7 @@
           {/if}
           {#if result?.outside.length}<div class="outside">
               Outside this stage’s move set · {result.outside
-                .map((t) => viewTurn(t, row.view))
+                .map((t) => viewTurn(t, row.view ?? physicalView))
                 .join(' ')}
             </div>{/if}
           <details>
@@ -238,7 +239,7 @@
             Allowed · {(request.goal.allowed ?? allMoves) === allMoves
               ? 'All face turns'
               : allowedMoves(request.goal)
-                  .map((t) => viewTurn(t, row.view))
+                  .map((t) => viewTurn(t, row.view ?? physicalView))
                   .join(' ')}. Half turns count once. The shortest route starts from your recorded
             position and only needs to meet this target.
             {#if result?.estimate != null}
@@ -256,7 +257,7 @@
                 title={'Go to move ' + (begin + j + 1)}
                 onclick={() => select(null, begin + j + 1)}
               >
-                {viewTurn(t.token, row.view)}
+                {viewTurn(t.token, row.view ?? physicalView)}
               </button>
             {/each}
           </div>

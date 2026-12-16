@@ -295,11 +295,17 @@ export function evidence(
     ...(set ? { set } : {})
   }
 }
-export function achievements(content: Content, records: { learning?: Evidence }[]) {
+export function achievements(
+  content: Content,
+  records: { learning?: Evidence; interrupted?: string }[]
+) {
   const counts = new Map<string, number>()
-  for (const { learning: e } of records)
-    if (e?.course === content.book.id && e.kind !== 'review' && e.passed)
+  for (const { learning: e, interrupted } of records)
+    if (!interrupted && e?.course === content.book.id && e.kind !== 'review' && e.passed)
       counts.set(e.skill, (counts.get(e.skill) ?? 0) + 1)
+  return courseProgress(content, counts)
+}
+export function courseProgress(content: Content, counts = new Map<string, number>()) {
   const done = new Set<string>()
   for (const step of content.courses.flat())
     if ((counts.get(skill(step)) ?? 0) >= (step.count ?? 1)) done.add(step.id)

@@ -1,6 +1,7 @@
 import { onDestroy } from 'svelte'
 import { robotRoute, prepareRobot } from '../platform/native.ts'
-import { attempt, type Attempt } from '../session.ts'
+import type { Recording } from '../platform/recording.ts'
+import { type Attempt } from '../session.ts'
 import { solveClock } from '../ui/solveClock.svelte.ts'
 import { initial, receive, other, type Round, type Slot, type RobotEvent } from '../relay.ts'
 import { apply } from '../cube.ts'
@@ -14,7 +15,7 @@ interface Options {
   sequence: Sequence
   positions: Map<string, number>
   method: Method
-  save: (attempt: Attempt) => void
+  journal: Recording
   queue: ReturnType<typeof scrambleQueue>
   enabled: string
   authorized: boolean
@@ -96,7 +97,9 @@ export function robotRun(read: () => Options) {
   }
   function route(mount: string, done: (data: Plan) => void, fail: (e: unknown) => void) {
     try {
-      worker ??= new Worker(new URL('../workers/robotPlan.worker.ts', import.meta.url), { type: 'module' })
+      worker ??= new Worker(new URL('../workers/robotPlan.worker.ts', import.meta.url), {
+        type: 'module'
+      })
       worker.onmessage = ({ data }: MessageEvent<Plan | string>) => {
         if (typeof data === 'string') return fail(data)
         done(data)
@@ -150,28 +153,33 @@ export function robotRun(read: () => Options) {
       }
     }
     if (!round.current?.turns.length && result.round.current?.turns.length) clock.start()
-    if (result.finished) {
+    const solve = result.finished ?? result.round.current
+    if (solve?.turns.length && solve.turns !== round.current?.turns) {
       const active = round.active
-      const solve = result.finished
-      clock.reset()
-      const record = attempt({
-        sequence: sequenceId(assigned[active]!),
-        title: 'Robot session · ' + label(active),
-        method: options.method,
-        start: solve.target,
-        turns: solve.turns,
-        physical: true,
-        stage: 0,
-        lesson: 0
-      })
-      assigned = { ...assigned, [active]: undefined }
-      times = [...times, record]
-      options.save(record)
+      const record = options.journal.track(
+        {
+          sequence: sequenceId(assigned[active]!),
+          title: 'Robot session · ' + label(active),
+          method: options.method,
+          start: solve.target,
+          turns: solve.turns,
+          physical: true,
+          stage: 0,
+          lesson: 0
+        },
+        !!result.finished
+      )
+      if (record) {
+        clock.reset()
+        assigned = { ...assigned, [active]: undefined }
+        times = [...times, record]
+      }
     }
     transition(result.round)
   }
 
   function reset(session = '') {
+    if (round.current?.turns.length) options.journal.finish('disconnect')
     generation++
     key = session
     worker?.terminate()

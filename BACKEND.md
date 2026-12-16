@@ -1,6 +1,6 @@
 # Private history and shared rooms
 
-Cubing saves a finished solve locally first. Google sign-in adds a private event log in Cloud Firestore. Realtime Database carries temporary Bluetooth activity and room state. The host times collaborative solves on receipt of each turn. A late room update cannot change a recorded result.
+Cubing journals timed turns locally and saves both completed and interrupted attempts. Google sign-in adds a private event log in Cloud Firestore. Realtime Database carries temporary Bluetooth activity and room state. The host times collaborative solves on receipt of each turn. A late room update cannot change a recorded result.
 
 ## Sign-in and local profiles
 
@@ -21,14 +21,29 @@ SQLite partitions profiles within the app. Anyone with access to the local datab
 
 The [backup client](src/lib/account/backup.ts) follows the event log pattern in Heaven’s Gate. Each account owns a head at `users/{uid}` and immutable records at `users/{uid}/events/{eventId}`. [Firestore rules](firestore.rules) require Google authentication, UID ownership and a matching atomic head advance for each new event.
 
-1. The [SQLite store](src-tauri/src/history.rs) gives old and new attempts stable random identifiers. Local account rows also serve as the upload queue. The browser preview uses local storage.
-2. The client reads server-confirmed events in revision order and restores missing solves. It checks the version, contiguous revisions, turn notation, time order and goal reached by replay. A gap or conflicting record pauses backup.
-3. For each remaining local ID a [transaction](https://firebase.google.com/docs/firestore/manage-data/transactions) checks whether the attempt already exists. Matching records acknowledge an earlier write. Otherwise the client creates the event and advances the head by one. Concurrent devices retry against the latest head.
-4. New results stay in local history while pending. The account panel shows backup status. The current client reads the full log each sign-in. Paging is future work.
+### Recording and recovery
 
-Version 1 records an `AttemptRecorded` event with its original time when known, server commit time, revision, physical or drill mode, case identifier, title, initial 54 stickers in URFDLB order and ordered quarter turns with millisecond offsets. The rules cap attempts at 10,000 turns. Preserve lesson indices and goals when changing the course catalogue. The rules reserve `PreferenceSet` and `AttemptRemoved` for future controls. The current UI writes completed attempts only.
+The [recorder](src/lib/platform/recording.ts) assigns an ID on the first timed turn and journals the current attempt to profile-specific local storage after each turn. A completed or interrupted recording keeps the ID. The client clears the journal entry only after writing to [SQLite](src-tauri/src/history.rs) on desktop or browser storage in preview. On restart it replays remaining journal entries. Duplicate delivery across a crash between those writes leaves one history row.
 
-Spaced repetition uses private drill events with case IDs of the form `sr1.<set>.<lesson>.<run>.<number>.<assisted>`. Sets 0–3 use the existing course indices and set 4 uses isolated triggers. Preserve the order and move sequences for this version. Each run has a random 32-character hexadecimal ID, a problem number from 1 to 20 and a 0 or 1 hint flag. The first offset measures recognition from the reveal. Later offsets add the controller's elapsed turn time. Replaying these records in chronological order reconstructs each set's averages, scheduling and session reviews. They appear in the trainer's own history.
+Version 1 `AttemptRecorded` includes occurrence time when known, server commit time, revision, mode, case ID, title, initial 54 stickers in URFDLB order and ordered quarter turns with millisecond offsets. Rules cap a recording at 10,000 turns. On restore, the client checks the start, notation and timing and replays completed recordings to check the goal. A partial recording carries `body.interrupted` with a reason of `disconnect`, `gap`, `paused`, `reset` or `restart`. It can stop short of the goal. Older clients that require a completed goal may pause backup upon encountering it.
+
+For drills, `body.training` encodes a JSON array of learning evidence, stage index, lesson index and optional spaced practice details. The first spaced offset measures recognition from reveal. Subsequent offsets add elapsed turn time. The trainer projects completed evidence in chronological order, extending the deck on append and rebuilding when older evidence changes.
+
+### Orientation and position
+
+A signed-in grip change appends a private `PreferenceSet` event with body `{"key":"grip","value":"DF"}` for white up and green front. The two letters name adjacent centre colours in the canonical URFDLB frame (yellow, orange, green, white, red, blue). The default is `UF`. Signed-out choices stay local. Pending choices stay visible offline and the last committed revision wins across devices. An attempt keeps its own `body.grip` so a later preference change leaves replay intact.
+
+GAN position checks start with the device report at connection. The trainer follows subsequent turn reports and watches the move counter for gaps. A user can establish a solved reference for this connection after checking the stickers. The electronics cannot independently verify physical alignment. Robot mounting and personal grip remain separate.
+
+### Synchronization and history
+
+1. Local account rows missing from the confirmed event index form the attempt upload queue. Grip changes have their own durable queue per account.
+2. A listener watches the server-confirmed head. The client reads newer revisions in pages of 100 and checks the revision sequence and event identity. Each page commits its recordings, aggregate changes and last confirmed revision together in IndexedDB. Losing the profile checkpoint rebuilds local counts and resumes server replay from revision one.
+3. A [transaction](https://firebase.google.com/docs/firestore/manage-data/transactions) checks the next queued ID. Matching events acknowledge a retry. New events advance the head by one. Concurrent devices retry against the latest head. A conflicting ID or gap pauses sync. Open **Rooms** to see pending work or retry. Reconnecting also resumes sync.
+4. The [history index](src/lib/platform/history.ts) stores recordings by owner and event ID. Browser preview uses IndexedDB as its local store. Desktop keeps the SQLite archive and imports only rows beyond its durable cursor, 100 at a time. Warm startup reads counters, skill credits, sequence positions and sync metadata. History fetches 50 recordings per request. Replay requests at most 10,000 recent turns for pace estimates.
+5. [Spaced practice](src/lib/platform/decks.ts) projects only the chosen set, in chronological batches of 100. The stored averages, card schedule, session reports and cursor advance together. The first view loads 20 reports. Late records, removals or a changed skill list trigger a rebuild of the affected set. Other sets keep their checkpoints.
+
+The [audit](FEATURE_AUDIT_1.md#design-review) records the broader decision to make every user action replayable. Drafts, room state and other settings still use their existing stores.
 
 ## Robot health
 
@@ -129,7 +144,26 @@ To reproduce the provider configuration with an authorized CLI session, supply t
 
 The deployed default Firestore database is in Toronto. The default Realtime Database is in Iowa. The [web configuration](src-tauri/firebase-config.json) identifies the project. Keep service-account credentials out of the client. Firebase Authentication authorizes `localhost` for the desktop callback.
 
-Run the [emulator suite](E2E_GUIDE.md#firebase-rules) before deploying rules. An authorized operator can deploy both rule sets from the Firebase shell with `firebase deploy --only firestore:rules,database --project cubing-anicolao`.
+## Production release verification
+
+Run the [emulator suite](E2E_GUIDE.md#firebase-rules) first. For each PR changing rules, deploy the tested targets to `cubing-anicolao` so the PR works against the live backend. Use the authenticated Firebase CLI outside CI. Keep billing disabled and production credentials out of pull requests. For a Firestore-only change run the following commands.
+
+```sh
+nix develop .#firebase -c firebase deploy --only firestore:rules --project cubing-anicolao --non-interactive
+nix develop .#firebase -c node scripts/release.mjs --verify
+```
+
+Use `--only database` for Realtime Database alone or `--only firestore:rules,database` for both. Verification reads back the active Firestore source and Realtime Database rules, then compares each bundled catalogue entry, immutable course release and the system algorithm library with production. It exits with an error on any difference.
+
+For an intentional system content release, bump the version of each changed course, review the mismatches reported by verification and run the installer with an authorized account.
+
+```sh
+nix develop .#firebase -c node scripts/release.mjs --install
+nix develop .#firebase -c node scripts/release.mjs --verify
+```
+
+The [installer](scripts/release.mjs) verifies rules first. It uses a single commit with document preconditions and reads the results back. It refuses to overwrite immutable releases, replace community entries or rewind course versions. Running it again with the same content performs no writes. Emulator seeding uses the same [content checks and writes](scripts/content.mjs) through a separate loopback-only client.
+
 
 ## Scramble sequences and shared times
 

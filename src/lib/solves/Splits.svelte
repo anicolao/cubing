@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { grip } from '../grip.ts'
   import { faces } from '../cube.ts'
   import { analyseInFrame, startsWithBlock, frameChoices, faceColours, type Method } from '../method.ts'
   import Analysis from './Analysis.svelte'
@@ -48,7 +49,13 @@
     </label>
   {/if}
   {#if player}
-    <Analysis {player} {analysis} {requests} {history} />
+    <Analysis
+      physicalView={physical ? grip(attempt.grip).view : undefined}
+      {player}
+      {analysis}
+      {requests}
+      {history}
+    />
   {:else}
     <div class="head"><b>{method.name}</b><span>Turns</span><span>Time</span><span>TPS</span></div>
     {#each analysis.rows as row, i}

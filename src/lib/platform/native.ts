@@ -1,4 +1,3 @@
-import { uid } from '../ids.ts'
 import type { RobotEvent, Slot } from '../relay.ts'
 import { isTauri, invoke, Channel } from '@tauri-apps/api/core'
 import type { Attempt, Turn } from '../session.ts'
@@ -17,7 +16,10 @@ export function scan(receive: (device: Device) => void, robots = false) {
 export function stopScan() {
   return invoke<void>('stop_scan')
 }
-type CubeUpdate = { kind: 'ready' } | { kind: 'activity' } | ({ kind: 'turn' } & Turn)
+type CubeUpdate =
+  | { kind: 'ready'; position: number[]; solved: number[] }
+  | { kind: 'activity' }
+  | ({ kind: 'turn'; position: number[] } & Turn)
 export function connect(device: Device, address: string, receive: (update: CubeUpdate) => void) {
   const channel = new Channel<CubeUpdate>(receive)
   return invoke<void>('connect', { id: device.id, address, channel })
@@ -25,24 +27,18 @@ export function connect(device: Device, address: string, receive: (update: CubeU
 export function disconnect() {
   return invoke('disconnect')
 }
-export async function history(record?: Attempt, owner = '', claim = false): Promise<Attempt[]> {
-  if (native)
-    return JSON.parse(
-      await invoke<string>('history', { value: record ? JSON.stringify(record) : null, owner, claim })
-    )
-  const key = owner ? 'attempts:' + owner : 'attempts'
-  let rows: Attempt[] = JSON.parse(localStorage.getItem(key) ?? '[]')
-  if (claim && owner) {
-    const local = await history()
-    rows = [...local.filter((a) => !rows.some((b) => b.id === a.id)), ...rows]
-  }
-  if (record && !rows.some((a) => a.id === record.id)) rows.unshift(record)
-  if (record || claim || rows.some((a) => !a.id)) {
-    for (const a of rows) a.id ??= uid()
-    localStorage.setItem(key, JSON.stringify(rows))
-    if (claim && owner) localStorage.removeItem('attempts')
-  }
-  return rows
+export async function archive(owner: string, value: Attempt): Promise<number[]> {
+  if (!native) return []
+  return JSON.parse(
+    await invoke<string>('history', { owner, claim: false, value: JSON.stringify(value) })
+  )
+}
+export async function archived(
+  owner: string,
+  after: number,
+  claim: boolean
+): Promise<(Attempt & { _cursor?: number })[]> {
+  return JSON.parse(await invoke<string>('history', { owner, after, claim }))
 }
 
 export function connectRobot(

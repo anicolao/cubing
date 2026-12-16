@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { orientation } from '../ui/orientation.ts'
+  const facing = orientation()
   import { BookOpen, Radio, Trash2, Check } from '@lucide/svelte'
   import MaskEditor from './MaskEditor.svelte'
   import PracticeDisplay from '../ui/PracticeDisplay.svelte'
@@ -150,7 +152,7 @@
 {:else if step.setup}
   <MoveField label="Scramble from solved" moves={setup} change={custom} readonly={recording} />
   <small>
-    This scramble stays fixed when you change the solution. Start with yellow up and green in front.
+    This scramble stays fixed when you change the solution. Start with {facing().hold}.
   </small>
 {:else}
   <small>

@@ -217,7 +217,7 @@ export function frameChoices(method: Method) {
 
 const permutations = new Map<string, number[]>()
 // Maps each recorded sticker position to its index in a left/down grip.
-function positions(down: string, left?: string) {
+export function positions(down: string, left?: string) {
   const up = opposite(down)
   const code = (left ?? '') + down
   let from = permutations.get(code)

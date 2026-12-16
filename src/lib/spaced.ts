@@ -49,35 +49,49 @@ function update(old: Times | undefined, sample: Times): Times {
   }
 }
 
-export function buildDeck(records: Attempt[], stage: number, set: Deck = algorithmSets[stage]) {
-  const cards: Card[] = set.cases.map(() => ({
-    count: 0,
-    failures: 0,
-    slowRecognition: 0,
-    slowExecution: 0,
-    interval: 0,
-    due: 0,
-    last: -1
-  }))
-  let average: Times | undefined
-  const runs = new Map<string, Result[]>()
+export type Stats = {
+  cards: Card[]
+  average: Times | undefined
+  runs: Map<string, Result[]>
+  count: number
+  last?: Drill
+}
+function compare(a: Drill, b: Drill) {
+  return (
+    a.occurredAtMs! - b.occurredAtMs! ||
+    a.spaced.run.localeCompare(b.spaced.run) ||
+    a.spaced.number - b.spaced.number
+  )
+}
+export function updateDeck(records: Attempt[], set: Deck, previous?: Stats): Stats | undefined {
+  const cards: Card[] =
+    previous?.cards.map((card) => ({ ...card })) ??
+    set.cases.map(() => ({
+      count: 0,
+      failures: 0,
+      slowRecognition: 0,
+      slowExecution: 0,
+      interval: 0,
+      due: 0,
+      last: -1
+    }))
+  let average = previous?.average
+  const runs = new Map<string, Result[]>(previous?.runs)
   const bySkill = new Map(set.cases.map((l, i) => [skill(l), i]))
   const attempts = records
     .flatMap((a): Drill[] => {
-      if (!a.spaced) return []
+      if (a.interrupted || !a.spaced) return []
       const e = a.learning
       if (!e) return []
       const lesson = bySkill.get(e.skill)
       if (e.course !== set.course || e.set !== set.id || lesson === undefined) return []
       return [{ ...a, lesson, spaced: a.spaced }]
     })
-    .sort(
-      (a, b) =>
-        a.occurredAtMs! - b.occurredAtMs! ||
-        a.spaced.run.localeCompare(b.spaced.run) ||
-        a.spaced.number - b.spaced.number
-    )
-  for (const [i, attempt] of attempts.entries()) {
+    .sort(compare)
+  if (previous?.last && attempts.length && compare(previous.last, attempts[0]) > 0) return
+  const count = previous?.count ?? 0
+  for (const [offset, attempt] of attempts.entries()) {
+    const i = count + offset
     const { lesson, turns, spaced } = attempt
     const card = cards[lesson]
     const recognition = turns[0].time
@@ -94,8 +108,7 @@ export function buildDeck(records: Attempt[], stage: number, set: Deck = algorit
       slowExecution,
       prior: average
     }
-    if (!runs.has(spaced.run)) runs.set(spaced.run, [])
-    runs.get(spaced.run)!.push(result)
+    runs.set(spaced.run, [...(runs.get(spaced.run) ?? []), result])
     card.last = i
     card.count++
     if (failed) card.failures++
@@ -113,7 +126,17 @@ export function buildDeck(records: Attempt[], stage: number, set: Deck = algorit
         : Math.min(cards.length * 4, Math.max(cards.length, card.interval * 2))
     card.due = i + 1 + card.interval
   }
-  return { cards, average, runs, count: attempts.length }
+  return {
+    cards,
+    average,
+    runs,
+    count: count + attempts.length,
+    last: attempts.at(-1) ?? previous?.last
+  }
+}
+
+export function buildDeck(records: Attempt[], stage: number, set: Deck = algorithmSets[stage]) {
+  return updateDeck(records, set)!
 }
 
 export function chooseProblem({ cards, count }: ReturnType<typeof buildDeck>, random = Math.random) {

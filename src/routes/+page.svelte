@@ -1,4 +1,9 @@
 <script lang="ts">
+  import { recording } from '../lib/platform/recording.ts'
+  import { grip } from '../lib/grip.ts'
+  import { provideOrientation } from '../lib/ui/orientation.ts'
+  import { viewState } from '../lib/phase.ts'
+  import Orientation from '../lib/pairing/Orientation.svelte'
   import LessonPanel from '../lib/training/LessonPanel.svelte'
   import TriggerIntro from '../lib/training/TriggerIntro.svelte'
   import LessonPicker from '../lib/training/LessonPicker.svelte'
@@ -45,7 +50,7 @@
     defaultDisplay,
     lessonFocus,
     goals,
-    achievements,
+    courseProgress,
     evidence,
     skill,
     reviewIndex,
@@ -54,7 +59,7 @@
   import { matches as exact } from '../lib/spaced.ts'
   import { attempt as makeAttempt } from '../lib/session.ts'
   import CourseLibrary from '../lib/methods/CourseLibrary.svelte'
-  import { faces, faceNames, faceColours, apply, solved } from '../lib/cube.ts'
+  import { faces, faceNames, apply, solved } from '../lib/cube.ts'
   import { duration, type Attempt } from '../lib/session.ts'
   import { newReview, reviewTurn } from '../lib/review.ts'
   import { native } from '../lib/platform/native.ts'
@@ -65,7 +70,7 @@
   import Rooms from '../lib/rooms/Rooms.svelte'
   import SharedBoard from '../lib/rooms/SharedBoard.svelte'
   import Methods from '../lib/methods/Methods.svelte'
-  import { recentTurns } from '../lib/pace.ts'
+  import { emptyHistory, paceSample } from '../lib/platform/history.ts'
   import type { Phase } from '../lib/phase.ts'
   import Splits from '../lib/solves/Splits.svelte'
   import { analyseInFrame, cfop, type Method } from '../lib/method.ts'
@@ -147,9 +152,9 @@
       })
     }
   })
-  let records = $state<Attempt[]>([]),
+  let records = $state.raw(emptyHistory()),
     replay = $state<Attempt | null>(null)
-  const cloud = new Cloud((rows) => (records = rows.filter((a) => a.physical || a.learning)))
+  const cloud = new Cloud((rows) => (records = rows))
   const { rooms, progress } = cloud
   const guest = $derived(rooms.collaborating && !rooms.hosting)
   const timed = timedPractice(progress)
@@ -164,7 +169,28 @@
     time: solveTime,
     running: solving
   } = $derived(timed.display)
-  const { queue, interrupt } = timed
+  const { queue } = timed
+  let pinned = $state(cloud.facing)
+  $effect(() => {
+    if (!locked) pinned = cloud.facing
+  })
+  const facing = $derived(grip(pinned))
+  const displayed = $derived(view === 'Replay' && replay ? grip(replay.grip) : facing)
+  provideOrientation(() => (popup === 'pair' ? facing : displayed))
+  const makeJournal = () =>
+    recording(() => ({
+      owner: cloud.owner,
+      grip: pinned,
+      save: saveAttempt,
+      error: (e) => (storageError = 'Recovery unavailable. ' + String(e))
+    }))
+  const ordinary = makeJournal(),
+    spacedJournal = makeJournal(),
+    robotJournal = makeJournal()
+  function interrupt(reason: Attempt['interrupted'] = 'paused') {
+    ordinary.finish(reason)
+    timed.interrupt()
+  }
   function selectSequence(seq: Sequence) {
     close()
     if (robotOpen) progress.remember(seq)
@@ -203,6 +229,7 @@
     modal: HTMLDialogElement
   let storageError = $state('')
   const radio = cubeRadio({
+    relative: (token) => facing.relative(token),
     enabled: () => ready,
     robotOpen: () => robotOpen,
     pairing: () => popup === 'pair',
@@ -220,19 +247,29 @@
       if (popup === 'pair') close()
     },
     lost() {
-      if (practice && !session.done) interrupt()
+      if (practice && !session.done)
+        interrupt(radio.state.problem.includes('Lost turns') ? 'gap' : 'disconnect')
+      if (view === 'Spaced') spacedJournal.finish('disconnect')
     }
   })
   const { cancelScan, loadDevices, detach } = radio
   const { device, busy, problem, quietScan } = $derived(radio.state)
+  const checkStart = $derived(
+    physical &&
+      !!device &&
+      !interrupted &&
+      !session.done &&
+      session.state === solved &&
+      !session.turns.length &&
+      radio.state.position !== radio.state.reference
+  )
   let ready = $state(false)
-  let solves = $derived(records.filter((r) => !r.spaced && r.learning?.kind !== 'follow'))
   const {
     done: completed,
     counts,
     complete,
     next: recommended
-  } = $derived(achievements(course.content, records))
+  } = $derived(courseProgress(course.content, records.credits.get(book.id)))
   const requirement = $derived(
     lesson.requires && !completed.has(lesson.requires)
       ? courses.flat().find((l) => l.id === lesson.requires)
@@ -240,6 +277,15 @@
   )
   let practice = $derived(view === 'Practice'),
     guided = $derived(view === 'Learn' || view === 'Replay')
+  const locked = $derived(
+    robotOpen ||
+      (view === 'Spaced' && !!trainer?.active()) ||
+      (practice &&
+        !interrupted &&
+        !session.done &&
+        (solving || (physical && session.state !== solved))) ||
+      (reviewing && review.cursor > 0 && review.cursor < lesson.moves.length)
+  )
   let replayMethod = $state.raw<Method>(cfop)
   let chosen = $derived(
     view === 'Replay' ? replayMethod : (!session.done && activeMethod) || cloud.methods.selected
@@ -261,6 +307,7 @@
   let samples = $state.raw<Attempt['turns'][]>([])
   function open(name: string) {
     stop()
+    if (name === 'rooms' && practice && solving) interrupt()
     if (name === 'pair' && quietScan) cancelScan()
     popup = name
     modal.showModal()
@@ -277,6 +324,7 @@
     review = newReview(lesson.start)
   }
   function reset(selected?: Sequence) {
+    ordinary.finish('reset')
     selectPhase(null)
     samples = []
     hint = false
@@ -297,8 +345,8 @@
     reset(selected)
   }
   function saveAttempt(attempt: Attempt) {
-    if (attempt.sequence) progress.advanceSequence(parseId(attempt.sequence))
-    records = [attempt, ...records]
+    attempt.grip ??= pinned
+    if (!attempt.interrupted && attempt.sequence) progress.advanceSequence(parseId(attempt.sequence))
     cloud.save(attempt).catch((e) => (storageError = 'Save failed. ' + String(e)))
   }
   async function enterRobot() {
@@ -322,13 +370,14 @@
       return
     }
     if (popup === 'courses' && bluetooth) {
+      if (practice && physical && !session.done) interrupt()
       catalog?.record(token)
       return
     }
     if (popup && practice && physical && bluetooth && !session.done) {
       interrupt()
     }
-    if (popup || !ready || interrupted || generationError) return
+    if (popup || !ready || interrupted || generationError || checkStart) return
     if (generating) {
       if (bluetooth) interrupt()
       return
@@ -378,6 +427,7 @@
       if (token === 'R' && !physical) reset()
       return
     }
+    if (physical) token = facing.absolute(token)
     player.state.motion = { from: session.state, token }
     const result = timed.takeTurn(token, time, cloud.methods.selected, course)
     if (
@@ -396,7 +446,8 @@
               : lesson.grade !== 'follow'
         result.learning = evidence(book, stages[stage].title, lesson, 'solve', !requirement && pass)
       }
-      saveAttempt(result)
+      const saved = ordinary.track(result, timed.display.session.done)
+      if (saved) timed.complete(saved)
     }
   }
   function key(e: KeyboardEvent) {
@@ -428,7 +479,13 @@
     go('Replay')
     frameChoice = choice
     selectPhase(selected)
-    samples = $state.snapshot(recentTurns(records))
+    const owner = cloud.owner
+    const id = a.id
+    void paceSample(owner)
+      .then((sample) => {
+        if (owner === cloud.owner && view === 'Replay' && replay?.id === id) samples = sample
+      })
+      .catch((e) => (storageError = 'Pace history unavailable. ' + String(e)))
   }
   function navigate(page: Page) {
     if (guest) channel?.send(['page', page])
@@ -493,7 +550,10 @@
             count: 0
           }
         : {
-            stickers: position.join(''),
+            stickers: (physical
+              ? viewState(position, facing.view)
+              : position.map((c) => facing.palette[c])
+            ).join(''),
             title: physical ? 'Physical solve' : lesson.title,
             status: practice
               ? interrupted
@@ -606,7 +666,7 @@
       switchSequence={() => open('sequence')}
       {cloud}
       method={cloud.methods.selected}
-      save={saveAttempt}
+      journal={robotJournal}
       background={view !== 'Robot'}
       resume={() => go('Robot')}
       review={showReplay}
@@ -664,11 +724,11 @@
             paired={!!device && !rooms.collaborating}
             shared={rooms.collaborating}
             blocked={!ready || !!popup}
-            save={saveAttempt}
+            journal={spacedJournal}
           />
         {/key}
       {:else if view === 'History'}
-        <SolveHistory {solves} {showReplay} start={() => go('Practice')} {robotOpen} />
+        <SolveHistory {records} {showReplay} start={() => go('Practice')} {robotOpen} />
       {:else}
         {#if !physical && view !== 'Replay'}<LessonPicker {course} {completed} />{/if}
         <section class="workspace" class:replaying={view === 'Replay'}>
@@ -677,6 +737,9 @@
             {position}
             {physical}
             {replayAnalysis}
+            physicalView={physical || (view === 'Replay' && replay?.physical)
+              ? displayed.view
+              : undefined}
             appearance={physical || view === 'Replay'
               ? undefined
               : atMove(
@@ -692,13 +755,25 @@
               device={rooms.collaborating ? null : device}
               {restartReview}
               {turn}
-              disabled={!reviewing && (session.done || interrupted || generating || !!generationError)}
+              disabled={!reviewing &&
+                (session.done || interrupted || generating || !!generationError || checkStart)}
             />
           </CubeViewport>
           <article>
             {#if view === 'Replay' && replay}
               <div class="eyebrow">{duration(replay)} s · {replay.turns.length} turns</div>
-              <h2>{replay.title}</h2>
+              <h2>{displayed.cue(replay.title)}</h2>
+              {#if replay.interrupted}
+                <p class="warning">
+                  Interrupted · {{
+                    restart: 'App closed',
+                    disconnect: 'Cube disconnected',
+                    reset: 'Attempt reset',
+                    paused: 'Practice paused',
+                    gap: 'Missing Bluetooth turns'
+                  }[replay.interrupted]}. Partial replay only.
+                </p>
+              {/if}
               {@render comparisonLink(replay)}
               <div class="casebar replay-meta">
                 <p>
@@ -734,10 +809,36 @@
                       ? 'Follow the scramble'
                       : 'Solve the cube'}
               </h2>
+              {#if checkStart}
+                <div class="warning" role="alert">
+                  The cube reports an unsolved position. Solve it before scrambling. If all six faces are
+                  already one colour each, confirm the solved position for this connection.
+                  <button
+                    data-owner
+                    class="outline"
+                    onclick={() => {
+                      if (checkStart) {
+                        radio.state.reference = radio.state.position
+                        radio.state.calibrated = true
+                      }
+                    }}
+                  >
+                    Use this position as solved
+                  </button>
+                </div>
+              {:else if device && !interrupted && !session.done && session.state === solved}
+                <small>
+                  {!radio.state.position
+                    ? 'No position report · Check all six faces.'
+                    : radio.state.calibrated
+                      ? 'Solved reference confirmed for this connection'
+                      : 'Cube reports solved'}
+                </small>
+              {/if}
               {#if generationError}<p class="warning">{generationError}</p>{/if}
               <p>
-                Begin with a solved cube. Hold yellow up and green in front. The first turn after the
-                scramble starts the timer. A wrong setup turn adds its correction to the front.
+                Begin with a solved cube. Hold {facing.hold}. The first turn after the scramble starts
+                the timer. A wrong setup turn adds its correction to the front.
               </p>
             {:else}
               <div class="casebar">
@@ -761,10 +862,10 @@
                   </button>
                 </div>
               </div>
-              <h2>{lesson.title}</h2>
+              <h2>{displayed.cue(lesson.title)}</h2>
               {#if !practice && !reviewing && completed.has(lesson.id) && recommended}
                 <button class="link" onclick={() => choose(...course.address(recommended?.id))}>
-                  Continue · {recommended.title}<ChevronRight size={15} />
+                  Continue · {displayed.cue(recommended.title)}<ChevronRight size={15} />
                 </button>
               {/if}
               {#if requirement}
@@ -773,7 +874,7 @@
                     class="link"
                     onclick={() => choose(...course.address(requirement?.id))}
                   >
-                    {requirement.title}
+                    {displayed.cue(requirement.title)}
                   </button> first to earn credit.
                 </p>
               {:else if lesson.grade || lesson.count || lesson.optional}
@@ -798,9 +899,9 @@
                   {/each}
                 </select>
               {/if}
-              {#if !practice || hint}<p>{lesson.tip}</p>
+              {#if !practice || hint}<p>{facing.cue(lesson.tip)}</p>
               {:else if !session.done}<p>
-                  Goal · {lesson.target?.name ?? goals[lesson.goal]}. Hold yellow up and green in front.
+                  Goal · {facing.cue(lesson.target?.name ?? goals[lesson.goal])}. Hold {facing.hold}.
                   Follow the screen, regardless of your cube’s colours.
                 </p>{/if}
             {/if}
@@ -823,8 +924,9 @@
                       ? 'Solved · No lesson credit'
                       : 'Case complete'}
                 </div>
+              {:else if checkStart}<p>Waiting for a solved cube.</p>
               {:else if session.setup.length}
-                <MoveTokens moves={session.setup} current={0} />
+                <MoveTokens moves={session.setup.map(facing.relative)} current={0} />
               {:else if !physical}
                 <button
                   class="link"
@@ -850,7 +952,11 @@
                   Review splits <ChevronRight size={15} />
                 </button>
               {/if}
-              <MoveTokens moves={session.turns.slice(-10).map((t) => t.token)} />
+              <MoveTokens
+                moves={session.turns
+                  .slice(-10)
+                  .map((t) => (physical ? facing.relative(t.token) : t.token))}
+              />
               <div class="actions">
                 <button class="outline" onclick={physical ? nextScramble : () => reset()}>
                   <Repeat2 size={17} />
@@ -934,7 +1040,7 @@
 {/snippet}
 
 {#snippet comparisonLink(attempt: Attempt)}
-  {#if attempt.sequence}
+  {#if attempt.sequence && !attempt.interrupted}
     <button class="link" onclick={() => compareTimes(attempt)}>
       Compare results · #{parseId(attempt.sequence).number}
     </button>
@@ -977,7 +1083,7 @@
     <Rooms
       {book}
       {cloud}
-      count={records.length}
+      count={records.count}
       {close}
       {stage}
       {index}
@@ -988,6 +1094,7 @@
     />
   {:else if popup === 'pair'}
     <Pairing {radio} />
+    <Orientation code={cloud.facing} locked={locked || !ready} set={(code) => cloud.setGrip(code)} />
   {:else if popup === 'cases'}
     {#each courses as list, s}
       <h3>{stages[s].title}</h3>
@@ -1000,13 +1107,15 @@
             close()
           }}
         >
-          {c.title}{#if completed.has(c.id)}<Check size={16} />{:else}<ChevronRight size={16} />{/if}
+          {displayed.cue(c.title)}{#if completed.has(c.id)}<Check size={16} />{:else}<ChevronRight
+              size={16}
+            />{/if}
         </button>
       {/each}
     {/each}
   {:else}
     {#if popup === 'notation' && view === 'Learn'}
-      <h3>{lesson.title}</h3>
+      <h3>{displayed.cue(lesson.title)}</h3>
       <PracticeDisplay {mask} bind:mode={() => displayMode, chooseMode} shuffle={() => variation++} />
       <SequencePreview setup={startingMoves(lesson)} answer={lesson.moves} appearance={look}>
         <small>
@@ -1023,10 +1132,10 @@
       </SequencePreview>
     {/if}
     <p>
-      Keep yellow on top and green facing you. Each letter names a face. Turn it clockwise as if looking
-      straight at that face.
+      Keep {displayed.hold}. Each letter names a face. Turn it clockwise as if looking straight at that
+      face.
     </p>
-    {#each faceNames as name, i}<div class="row">{faces[i]} · {name} · {faceColours[i]}</div>{/each}
+    {#each faceNames as name, i}<div class="row">{faces[i]} · {name} · {displayed.name(i)}</div>{/each}
     <p>
       R means a quarter turn. R′ means counterclockwise. R2 means a half turn in either direction. Two
       physical quarter turns count as two recorded turns.

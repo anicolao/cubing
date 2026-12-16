@@ -1,6 +1,6 @@
 import { solved } from '../cube.ts'
 import { courses, type Lesson } from '../lessons.ts'
-import { newSession, nextTurn, duration, attempt, type Attempt } from '../session.ts'
+import { newSession, nextTurn, duration, type Attempt } from '../session.ts'
 import { solveClock } from '../ui/solveClock.svelte.ts'
 import { sequenceId, type Sequence } from '../sequence.ts'
 import type { Method } from '../method.ts'
@@ -63,9 +63,9 @@ export function timedPractice(progress: Progress) {
       activeMethod = method
       clock.start()
     }
-    if (!session.done) return
-    clock.reset()
-    recorded = attempt({
+    if (!session.turns.length) return
+    if (session.done) clock.reset()
+    const result: Attempt = {
       ...(active ? { sequence: sequenceId(active) } : {}),
       method: activeMethod ?? method,
       title: active ? 'Physical solve' : course.lesson.title,
@@ -74,8 +74,8 @@ export function timedPractice(progress: Progress) {
       physical: !!active,
       stage: course.stage,
       lesson: course.index
-    })
-    return recorded
+    }
+    return result
   }
   const display = $derived({
     active,
@@ -85,7 +85,7 @@ export function timedPractice(progress: Progress) {
     interrupted,
     generating,
     generationError,
-    running: !session.done && session.turns.length > 0,
+    running: !interrupted && !session.done && session.turns.length > 0,
     time: session.done ? duration(session) : clock.text
   })
   return {
@@ -94,6 +94,9 @@ export function timedPractice(progress: Progress) {
     skip,
     interrupt,
     takeTurn,
+    complete(a: Attempt) {
+      recorded = a
+    },
     get display() {
       return display
     }

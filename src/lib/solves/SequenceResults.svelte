@@ -6,7 +6,7 @@
   import { elapsedMs, seconds, type Attempt } from '../session.ts'
   interface Props {
     cloud: Profile
-    records: Attempt[]
+    records: HistoryState
     attempt: Attempt
     robot: boolean
     start: (s: Sequence) => void
@@ -14,10 +14,26 @@
   let { cloud, records, attempt, robot, start }: Props = $props()
   const seq = $derived(parseId(attempt.sequence!))
   const mine = $derived(elapsedMs(attempt))
+  import { listAttempts, type HistoryState } from '../platform/history.ts'
+  let tries = $state.raw<Attempt[]>([])
+  $effect(() => {
+    let current = true
+    listAttempts(records.owner, 'sequence', 0, undefined, attempt.sequence)
+      .then((page) => {
+        if (current) tries = page.items
+      })
+      .catch((e) => (task.error = String(e)))
+    return () => {
+      current = false
+    }
+  })
   const local = $derived(
-    records.filter(
+    tries.filter(
       (r) =>
-        r.sequence === attempt.sequence && r.id !== attempt.id && r.start.join() === attempt.start.join()
+        !r.interrupted &&
+        r.sequence === attempt.sequence &&
+        r.id !== attempt.id &&
+        r.start.join() === attempt.start.join()
     )
   )
   let shared = $state.raw<ResultRow[]>([])
@@ -79,7 +95,8 @@
     Share one result per scramble with signed-in solvers who know the seed. They can see your alias, time
     and turn count. Your replay stays private.
   </p>
-  <form data-owner
+  <form
+    data-owner
     onsubmit={(e) => {
       e.preventDefault()
       publish(alias.trim())
@@ -110,7 +127,10 @@
     </button>{/if}
 {/if}
 
-<style> .casebar { margin-top: 20px; }
+<style>
+  .casebar {
+    margin-top: 20px;
+  }
   code {
     display: block;
     color: var(--muted);
@@ -131,7 +151,10 @@
     border-bottom: 1px solid var(--line);
     white-space: nowrap;
   }
-  th { color: var(--muted); font-weight: 500; }
+  th {
+    color: var(--muted);
+    font-weight: 500;
+  }
   th:first-child,
   td:first-child {
     max-width: 110px;
@@ -139,5 +162,8 @@
     white-space: normal;
     overflow-wrap: anywhere;
   }
-  .you { color: var(--mint); font-weight: 650; }
+  .you {
+    color: var(--mint);
+    font-weight: 650;
+  }
 </style>

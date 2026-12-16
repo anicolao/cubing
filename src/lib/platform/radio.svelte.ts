@@ -11,6 +11,7 @@ import {
 import { ganTurn } from '../cube.ts'
 
 interface Events {
+  relative(token: string): string
   enabled(): boolean
   robotOpen(): boolean
   pairing(): boolean
@@ -28,6 +29,9 @@ export function cubeRadio(events: Events) {
     scanning: false,
     quietScan: false,
     activity: 0,
+    position: '',
+    reference: '',
+    calibrated: false,
     lastTurn: null as { token: string } | null,
     device: null as Device | null,
     devices: [] as Device[],
@@ -140,6 +144,9 @@ export function cubeRadio(events: Events) {
           events.signal('ready')
           state.busy = ''
           state.lastTurn = null
+          state.position = update.position?.join(',') ?? ''
+          state.reference = update.solved?.join(',') ?? ''
+          state.calibrated = false
           state.device = d
           state.problem = ''
           retryAfter.delete(d.id)
@@ -152,10 +159,11 @@ export function cubeRadio(events: Events) {
           state.activity++
         } else if (state.device && update.kind === 'turn') {
           // Show every received turn, even if this mode has no action for it.
-          const token = ganTurn(update.token)
+          const token = events.relative(ganTurn(update.token))
           events.signal('turn', token)
           state.lastTurn = { token }
           events.turn(token, update.time)
+          state.position = update.position?.join(',') ?? ''
         }
       })
     } catch (e) {

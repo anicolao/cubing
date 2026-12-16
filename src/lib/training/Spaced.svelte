@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { orientation } from '../ui/orientation.ts'
+  const facing = orientation()
   import { atMove, appearance, type DisplayMode } from '../focus.ts'
   import { lessonClips, defaultDisplay, lessonFocus } from '../book.ts'
   import TurnPad from '../ui/TurnPad.svelte'
@@ -6,31 +8,51 @@
   import { ArrowLeft, ChevronRight, CircleCheck, Play, Sparkles, Zap } from '@lucide/svelte'
   import Badge from '../ui/Badge.svelte'
   import Cube from '../ui/Cube.svelte'
+  import type { Recording } from '../platform/recording.ts'
   import { drill } from './drill.svelte.ts'
-  import { seconds, type Attempt } from '../session.ts'
+  import type { HistoryState } from '../platform/history.ts'
+  import { seconds } from '../session.ts'
   import type { Content } from '../book.ts'
   import { type Result } from '../spaced.ts'
   interface Props {
     mode?: DisplayMode
     content: Content
-    records: Attempt[]
+    records: HistoryState
     initial: number
     paired: boolean
     shared?: boolean
     blocked: boolean
-    save: (a: Attempt) => void
+    journal: Recording
   }
-  let { mode, content, records, initial, paired, shared = false, blocked, save }: Props = $props()
+  let { mode, content, records, initial, paired, shared = false, blocked, journal }: Props = $props()
   const algorithmSets = $derived(content.sets)
   const session = drill(
     untrack(() => initial),
     untrack(() => content),
-    () => ({ records, paired: shared || paired, blocked, save })
+    () => ({ records, paired: shared || paired, blocked, journal })
   )
   const { start, prepare, showReport, end, pause, back, hint } = session
   export const turn = session.turn
-  const { stage, set, deck, phase, results, last, item, review, motion, turns, assisted, countdown } =
-    $derived(session.display)
+  export function active() {
+    return phase === 'active' || phase === 'countdown'
+  }
+  const {
+    stage,
+    set,
+    deck,
+    loading,
+    error,
+    more,
+    phase,
+    results,
+    last,
+    item,
+    review,
+    motion,
+    turns,
+    assisted,
+    countdown
+  } = $derived(session.display)
   const problemStart = $derived(review.start)
   const look = $derived.by(() => {
     // A problem gets a fresh legal background, held still through every turn.
@@ -84,7 +106,7 @@
       {#each deck.cards as card, i}
         <details>
           <summary class="grid">
-            <strong>{set.cases[i].title}</strong>
+            <strong>{facing().cue(set.cases[i].title)}</strong>
             <span class:error={card.failures > 0}>{card.failures}/{card.count}</span>
             <span>{seconds(card.average?.recognition)}</span>
             <span>{seconds(card.average?.execution)}</span>
@@ -103,7 +125,7 @@
       <p>Each case starts fresh. Your first correct solve sets the pace for this set.</p>
       {#each set.cases as c}
         <details>
-          <summary>{c.title}</summary>
+          <summary>{facing().cue(c.title)}</summary>
           <div class="detail">{c.moves.join(' ')}</div>
         </details>
       {/each}
@@ -112,6 +134,7 @@
 {/snippet}
 
 {#if phase === 'setup'}
+  {#if error}<p role="alert">{error}</p>{/if}
   <div class="sets" role="group" aria-label="Algorithm set">
     {#each algorithmSets as s, i}
       <button style:--accent={s.color} aria-pressed={stage === i} onclick={() => session.select(i)}>
@@ -139,8 +162,7 @@
         <div class="eyebrow">Virtual cube · {sessionSize} problems</div>
         <h2>Recognize the case</h2>
         <p>
-          Wait for the countdown, then perform the algorithm from the lesson. Keep yellow up and green in
-          front.
+          Wait for the countdown, then perform the algorithm from the lesson. Keep {facing().hold}.
         </p>
         <p>
           <b>Recognition</b> runs until your first turn. <b>Execution</b> runs from your first turn to your
@@ -150,7 +172,7 @@
           Wrong moves and hints count as failures. Those cases return first, followed by cases where
           either time was slower than your set average.
         </p>
-        <button class="primary" disabled={blocked} onclick={start}>
+        <button class="primary" disabled={blocked || loading} onclick={start}>
           <Play size={16} /> Start {sessionSize} problems
         </button>
         {#if paired}<p>U changes set · R starts</p>{/if}
@@ -164,6 +186,7 @@
               {row.filter((r) => !r.failed).length} correct <ChevronRight size={15} />
             </button>
           {/each}
+          {#if more}<button onclick={session.older}>Show older sessions</button>{/if}
         </section>
       {/if}
     </div>
@@ -172,7 +195,9 @@
 {:else if phase === 'report'}
   <div class="barline casebar">
     <button class="outline" onclick={back}><ArrowLeft size={16} /> Choose set</button>
-    <button class="primary" disabled={blocked} onclick={start}>Train again {paired ? '· R' : ''}</button>
+    <button class="primary" disabled={blocked || loading} onclick={start}>
+      Train again {paired ? '· R' : ''}
+    </button>
   </div>
   <div class="columns">
     <section class="panel">
@@ -197,7 +222,7 @@
         <details>
           <summary class="grid">
             <strong>
-              {r.attempt.spaced.number} · {r.attempt.title}
+              {r.attempt.spaced.number} · {facing().cue(r.attempt.title)}
               <small class:error={r.failed} class:slow={r.slowRecognition || r.slowExecution}>
                 {outcome(r)}
               </small>
@@ -258,7 +283,7 @@
           <div class="celebrate casebar"><Sparkles /><CircleCheck size={60} /><Sparkles /></div>
           <h2>Solved!</h2>
           <strong>
-            {item.title} ·
+            {facing().cue(item.title)} ·
             <span class:error={last.failed} class:slow={last.slowRecognition || last.slowExecution}>
               {outcome(last)}
             </span>
@@ -274,7 +299,8 @@
         {#if assisted || review.undo.length}
           <span role="status" class:error={review.undo.length > 0}>
             {#if review.undo.length}Undo with <b>{review.undo.at(-1)}</b>
-            {:else}{item.title} · Next <b>{review.half || item.moves[review.cursor]}</b>{/if}
+            {:else}{facing().cue(item.title)} · Next
+              <b>{review.half || item.moves[review.cursor]}</b>{/if}
           </span>
         {:else}
           <span>{turns.length ? turns.map((t) => t.token).join(' ') : 'Find the algorithm'}</span>

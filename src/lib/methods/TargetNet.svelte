@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { orientation } from '../ui/orientation.ts'
+  const facing = orientation()
   import { faces, colors, faceNames } from '../cube.ts'
   import { slots, names } from '../focus.ts'
   import { toggleBit } from '../method.ts'
@@ -32,7 +34,7 @@
             ? names[bit] + ' cubie on ' + faceNames[face]
             : faceNames[face] + ' sticker ' + (j + 1)}
           aria-pressed={on}
-          style:background={on || j === 4 ? colors[face] : '#293447'}
+          style:background={on || j === 4 ? colors[facing().palette[face]] : '#293447'}
           onclick={() => (mask = toggleBit(mask, bit))}
         >
           {j === 4 ? f : ''}

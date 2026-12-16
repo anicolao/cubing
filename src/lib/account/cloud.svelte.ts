@@ -6,8 +6,11 @@ import * as rt from '@firebase/database'
 import { invoke } from '@tauri-apps/api/core'
 import config from '../../../src-tauri/firebase-config.json'
 import { uid, validId } from '../ids.ts'
-import { history, native } from '../platform/native.ts'
+import { openHistory, type HistoryState } from '../platform/history.ts'
+import { native } from '../platform/native.ts'
 import { Library } from './library.svelte.ts'
+import { defaultGrip, validGrip } from '../grip.ts'
+import { commit, recover } from '../platform/recording.ts'
 import { backup } from './backup.ts'
 import type { Attempt } from '../session.ts'
 import { work, description } from '../task.ts'
@@ -22,12 +25,23 @@ export class Cloud extends Profile {
   progress = new Progress(this)
   methods = new Library()
   algorithms = new Algorithms()
+  facing = $state(defaultGrip)
+  private loadGrip(owner: string) {
+    const code = localStorage.getItem('grip:' + owner)
+    this.facing = validGrip(code) ? code : defaultGrip
+  }
+  setGrip(code: string, remote = false) {
+    if (!validGrip(code) || code === this.facing) return
+    this.facing = code
+    localStorage.setItem('grip:' + this.owner, code)
+    if (!remote) this.sync?.setGrip(code)
+  }
   busy = $state('')
   status = $state('')
   private app?: FirebaseApp
   private auth?: authSDK.Auth
-  private render: (rows: Attempt[]) => void
-  constructor(render: (rows: Attempt[]) => void) {
+  private render: (rows: HistoryState) => void
+  constructor(render: (rows: HistoryState) => void) {
     super()
     this.render = render
   }
@@ -95,7 +109,10 @@ export class Cloud extends Profile {
   }
   private async openProfile(claim: boolean) {
     const user = this.auth!.currentUser!
-    const rows = await history(undefined, user.uid, claim)
+    if (claim) await recover('')
+    await recover(user.uid)
+    const rows = await openHistory(user.uid, claim)
+    this.loadGrip(user.uid)
     this.db = store.initializeFirestore(this.app!, { experimentalForceLongPolling: true })
     const live = rt.getDatabase(this.app!)
     if (demo) {
@@ -103,26 +120,39 @@ export class Cloud extends Profile {
       rt.connectDatabaseEmulator(live, '127.0.0.1', 19012)
     }
     this.owner = user.uid
-    this.progress.openPositions(rows)
+    this.progress.openPositions(rows.positions)
     const positionsReady = this.progress.watchPositions()
     this.methods.open(user.uid, this.db, claim)
     this.algorithms.open(user.uid, this.db, claim)
     this.books.open(user.uid, this.db, claim)
     this.render(rows)
     this.status = 'Checking backup…'
-    this.sync = backup(this.db, user.uid, rows, (all, status) => {
-      if (this.owner !== user.uid) return
-      this.progress.restoreAttempts(all)
-      this.render(all)
-      this.status = status
-    })
+    let previous = rows
+    this.sync = backup(
+      this.db,
+      user.uid,
+      rows,
+      (all, status) => {
+        if (this.owner !== user.uid) return
+        if (previous !== all) {
+          this.progress.restoreAttempts(all.positions)
+          this.render(all)
+          previous = all
+        }
+        this.status = status
+      },
+      (code) => {
+        if (this.owner === user.uid) this.setGrip(code, true)
+      }
+    )
     this.rooms.open(live)
     if (claim) await positionsReady
   }
   async save(a: Attempt) {
     const sync = this.sync
-    await history(a, this.owner)
-    sync?.add(a)
+    const state = await commit(a, this.owner)
+    if (sync) sync.add(state)
+    else if (!this.owner) this.render(state)
   }
   async dispose(signingOut = false) {
     await this.rooms.leave()
@@ -149,8 +179,10 @@ export class Cloud extends Profile {
     await this.openLocal()
   }
   private async openLocal() {
-    const rows = await history()
-    this.progress.openPositions(rows)
+    this.loadGrip('')
+    await recover('')
+    const rows = await openHistory()
+    this.progress.openPositions(rows.positions)
     this.render(rows)
   }
 }

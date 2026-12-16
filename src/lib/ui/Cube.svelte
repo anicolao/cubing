@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { orientation } from '../ui/orientation.ts'
+  const facing = orientation()
   import {
     stickers,
     colors,
@@ -18,6 +20,7 @@
   import { onDestroy } from 'svelte'
   const clip = $props.id()
   interface Props {
+    palette?: number[]
     state: number[]
     thumbnail?: boolean
     focus?: Set<number>
@@ -28,6 +31,7 @@
   }
   let {
     state: raw,
+    palette = undefined,
     thumbnail = false,
     background,
     focus,
@@ -35,6 +39,7 @@
     pitch = 30,
     motion = null
   }: Props = $props()
+  const pigments = $derived(palette ?? facing().palette)
   const tiles = $derived(paint(raw, background))
   let progress = $state(1)
   let frame = 0
@@ -75,7 +80,7 @@
         normal: turn(normal),
         right: turn(right),
         down: turn(down),
-        color: visible && !visible[i] ? grey : colors[source[i]]
+        color: visible && !visible[i] ? grey : colors[pigments[source[i]]]
       }
     })
   })
@@ -152,6 +157,7 @@
   aria-label={thumbnail ? 'Starting cube' : 'Virtual cube with mirrored faces'}
   data-thumbnail={thumbnail ? '1' : undefined}
   role="group"
+  data-palette={pigments.join('')}
   data-state={tiles.join('')}
   data-yaw={yaw}
   data-pitch={pitch}
@@ -172,7 +178,7 @@
         ' mirror. Face colours, viewed directly: ' +
         source
           .slice(face * 9, face * 9 + 9)
-          .map((c, i) => (visible && !visible[face * 9 + i] ? 'grey' : colorNames[c]))
+          .map((c, i) => (visible && !visible[face * 9 + i] ? 'grey' : colorNames[pigments[c]]))
           .join(', ')}
     >
       <rect

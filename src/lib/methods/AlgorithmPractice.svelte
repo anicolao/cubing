@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { orientation } from '../ui/orientation.ts'
+  const facing = orientation()
   import { untrack } from 'svelte'
   import { apply } from '../cube.ts'
   import { newReview, reviewTurn } from '../review.ts'
@@ -46,7 +48,7 @@
   </CubeViewport>
   <div class="tools">
     <p>
-      Follow the algorithm with your connected cube or the buttons. Keep yellow up and green in front.
+      Follow the algorithm with your connected cube or the buttons. Keep {facing().hold}.
     </p>
     <TurnPad rows {turn} disabled={done} />
     <button class="link" onclick={() => (hints = !hints)}>

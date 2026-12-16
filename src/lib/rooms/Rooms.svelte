@@ -75,6 +75,9 @@
       ? 'Rooms online'
       : 'Connecting to rooms…'}
   </p>
+  {#if cloud.status.includes('paused') || cloud.status.includes('pending') || cloud.status.includes('Waiting')}
+    <button class="outline" onclick={() => cloud.sync?.retry()}>Retry backup</button>
+  {/if}
   {#if rooms.room}
     <h3>{rooms.room.label}</h3>
     <button

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { orientation } from '../ui/orientation.ts'
+  const facing = orientation()
   import { Check } from '@lucide/svelte'
   import Badge from '../ui/Badge.svelte'
 
@@ -12,8 +14,12 @@
 {#if trigger}
   <div class="stages trigger-picker">
     {#each triggers as item, n}
-      <button aria-label={item.title} aria-pressed={n === triggerIndex} onclick={() => selectTrigger(n)}>
-        <span><small>0{n + 1} · {item.moves.join(' ')}</small><b>{item.title}</b></span>
+      <button
+        aria-label={facing().cue(item.title)}
+        aria-pressed={n === triggerIndex}
+        onclick={() => selectTrigger(n)}
+      >
+        <span><small>0{n + 1} · {item.moves.join(' ')}</small><b>{facing().cue(item.title)}</b></span>
         {#if item.steps.every((s) => rehearsed.includes(s))}
           <Check size={17} />
         {/if}
@@ -27,7 +33,7 @@
     onchange={(e) => selectTrigger(Number(e.currentTarget.value))}
   >
     {#each triggers as item, n}
-      <option value={n}>0{n + 1} · {item.title} · {item.moves.join(' ')}</option>
+      <option value={n}>0{n + 1} · {facing().cue(item.title)} · {item.moves.join(' ')}</option>
     {/each}
   </select>
 {:else}
@@ -38,7 +44,7 @@
           stage={s}
           target={course.content.book.method.id === 'cfop' ? undefined : courses[s][0].target}
         /><span>
-          <small>STAGE {String(s + 1).padStart(2, '0')}</small><b>{item.title}</b>
+          <small>STAGE {String(s + 1).padStart(2, '0')}</small><b>{facing().cue(item.title)}</b>
         </span>
         {#if courses[s].every((c) => completed.has(c.id))}
           <span title="All cases practised"><Check size={17} /></span>
@@ -67,7 +73,7 @@
           <optgroup label={group.name}>
             {#each group.cases as item}
               <option value={courses[stage].indexOf(item)}>
-                {completed.has(item.id) ? '✓ ' : ''}{item.title}
+                {completed.has(item.id) ? '✓ ' : ''}{facing().cue(item.title)}
               </option>
             {/each}
           </optgroup>

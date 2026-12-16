@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { orientation } from '../ui/orientation.ts'
+  const facing = orientation()
   import { Check, Timer } from '@lucide/svelte'
 
   import { type Course } from './course.svelte.ts'
@@ -38,6 +40,6 @@
       </button>
     {/if}
   </div>
-  <h2>{lesson.title}</h2>
-  <p>{lesson.tip}</p>
+  <h2>{facing().cue(lesson.title)}</h2>
+  <p>{facing().cue(lesson.tip)}</p>
 {/if}

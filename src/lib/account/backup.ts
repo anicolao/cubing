@@ -4,6 +4,9 @@ import {
   collection,
   query,
   orderBy,
+  startAfter,
+  limit,
+  getDocsFromServer,
   onSnapshot,
   runTransaction,
   serverTimestamp,
@@ -11,16 +14,21 @@ import {
 } from '@firebase/firestore'
 import { parseId, sequenceId } from '../sequence.ts'
 import { readMethod } from '../method.ts'
-import { history } from '../platform/native.ts'
+import { uid } from '../ids.ts'
+import { validGrip } from '../grip.ts'
+import { archive } from '../platform/native.ts'
+import { applyEvents, pendingAttempt, type Entry, type HistoryState } from '../platform/history.ts'
 import type { Attempt } from '../session.ts'
 import { satisfies } from '../book.ts'
 import { apply, isQuarterTurn } from '../cube.ts'
-function encode(a: Attempt) {
+export function encode(a: Attempt) {
   return {
     version: 1,
     kind: 'AttemptRecorded',
     occurredAtMs: a.occurredAtMs ?? null,
     body: {
+      ...(a.interrupted ? { interrupted: a.interrupted } : {}),
+      ...(a.grip ? { grip: a.grip } : {}),
       ...(a.method ? { method: readMethod(a.method) } : {}),
       mode: a.physical ? 'physical' : 'drill',
       ...(a.learning ? { training: JSON.stringify([a.learning, a.stage, a.lesson, a.spaced]) } : {}),
@@ -31,7 +39,7 @@ function encode(a: Attempt) {
     }
   }
 }
-function decode(id: string, e: ReturnType<typeof encode>): Attempt {
+export function decode(id: string, e: ReturnType<typeof encode>): Attempt {
   const b = e.body
   const physical = b.mode === 'physical'
   const saved = b.training
@@ -42,6 +50,9 @@ function decode(id: string, e: ReturnType<typeof encode>): Attempt {
   const goal = physical ? 'solve' : learning?.goal
   const start = Array.from(b.start, Number)
   if (
+    (b.grip !== undefined && !validGrip(b.grip)) ||
+    (b.interrupted !== undefined &&
+      !['gap', 'paused', 'disconnect', 'restart', 'reset'].includes(b.interrupted)) ||
     !goal ||
     !/^[0-5]{54}$/.test(b.start) ||
     !b.turns.length ||
@@ -49,18 +60,21 @@ function decode(id: string, e: ReturnType<typeof encode>): Attempt {
       (t, i) =>
         !t || !isQuarterTurn(t.token) || !Number.isFinite(t.time) || t.time < (b.turns[i - 1]?.time ?? 0)
     ) ||
-    !satisfies(
-      apply(
-        b.turns.map((t) => t.token),
-        start
-      ),
-      goal
-    )
+    (!b.interrupted &&
+      !satisfies(
+        apply(
+          b.turns.map((t) => t.token),
+          start
+        ),
+        goal
+      ))
   )
     throw Error('Invalid saved replay')
   return {
     id,
     physical,
+    ...(b.grip ? { grip: b.grip } : {}),
+    ...(b.interrupted ? { interrupted: b.interrupted } : {}),
     ...(learning ? { learning } : {}),
     ...(saved?.[3] ? { spaced: saved[3] } : {}),
 
@@ -75,143 +89,199 @@ function decode(id: string, e: ReturnType<typeof encode>): Attempt {
   }
 }
 
-// Local attempts are the durable outbox. A server-confirmed event ID retires a row.
+type Preference = { id: string; value: string; time: number }
 export function backup(
   db: Firestore,
   owner: string,
-  initial: Attempt[],
-  render: (rows: Attempt[], status: string) => void
+  initial: HistoryState,
+  render: (rows: HistoryState, status: string) => void,
+  orient: (code: string) => void
 ) {
-  let closed = false,
-    online = false,
-    writing = false,
-    revision = 0,
-    failure = '',
-    retry: ReturnType<typeof setTimeout> | undefined
-  const rows = new Map(initial.filter((a) => a.physical || a.learning).map((a) => [a.id!, a]))
-  const order = new Map<string, number>()
-  const removed = new Set<string>()
+  let checkpoint = initial
+  const pageSize = 100
+  const key = 'pending-grips:' + owner
+  let preferences: Preference[] = JSON.parse(localStorage.getItem(key) ?? '[]')
   const events = collection(db, 'users', owner, 'events')
   const head = doc(db, 'users', owner)
-  let refresh = Promise.resolve()
+  let online = false,
+    closed = false,
+    working = false,
+    failure = '',
+    target = 0
+  let timer: ReturnType<typeof setTimeout> | undefined
+  let off = () => {}
   function display() {
     if (closed) return
-    const all = [...rows.values()].filter((a) => !removed.has(a.id!))
-    all.sort((a, b) => (order.get(b.id!) ?? Infinity) - (order.get(a.id!) ?? Infinity))
-    const count = all.filter((a) => !order.has(a.id!)).length
-    render(all, failure || (!online ? 'Waiting for network' : count ? count + ' pending' : 'Backed up'))
+    const count = checkpoint.pending + preferences.length
+    const status = count ? count + ' pending' : ''
+    render(
+      checkpoint,
+      failure ||
+        (!online
+          ? 'Waiting for network' + (count ? ' · ' + status : '')
+          : status || (target > checkpoint.revision ? 'Restoring history…' : 'Backed up'))
+    )
+    const selected = preferences.at(-1)?.value ?? checkpoint.grip
+    if (selected) orient(selected)
   }
   function fail(e: unknown) {
     if (closed) return
     failure = 'Backup paused · ' + description(e)
     display()
-    clearTimeout(retry)
-    retry = setTimeout(() => {
-      failure = ''
-      listen()
-    }, 15000)
+    clearTimeout(timer)
+    timer = setTimeout(listen, 15000)
   }
-  async function flush() {
-    if (closed || writing || !online || failure) return
-    writing = true
+  function conflict(a: Attempt, b: Attempt) {
+    if (JSON.stringify(encode(a)) !== JSON.stringify(encode(b))) throw Error('Conflicting attempt ID')
+  }
+  async function restore() {
+    const page = await getDocsFromServer(
+      query(events, orderBy('revision'), startAfter(checkpoint.revision), limit(pageSize))
+    )
+    if (closed) return
+    if (page.empty) throw Error('Missing backup revision')
+    const changes: Entry[] = []
+    const after = checkpoint.revision
+    for (const row of page.docs) {
+      if (closed) return
+      const e = row.data(),
+        id = row.id
+      if (e.version !== 1 || e.revision !== after + changes.length + 1)
+        throw Error('Unexpected backup revision')
+      const entry: Entry = { id }
+      if (e.kind === 'AttemptRecorded') {
+        if (e.body.mode !== 'drill' || e.body.training) {
+          entry.attempt = decode(id, e as ReturnType<typeof encode>)
+          entry.cursor = await archive(owner, entry.attempt)
+        }
+      } else if (e.kind === 'AttemptRemoved') {
+        entry.removed = e.body.attemptId
+      } else if (e.kind === 'PreferenceSet') {
+        if (e.body.key === 'grip') {
+          if (!validGrip(e.body.value)) throw Error('Invalid saved grip')
+          entry.grip = e.body.value
+        }
+      } else throw Error('Unknown event')
+      changes.push(entry)
+    }
+    checkpoint = await applyEvents(owner, after, changes, conflict)
+    preferences = preferences.filter((p) => !changes.some((e) => e.id === p.id && e.grip === p.value))
+    localStorage.setItem(key, JSON.stringify(preferences))
+  }
+  async function append() {
+    const pref = preferences[0]
+    const row = pref ? undefined : await pendingAttempt(owner)
+    if (!pref && !row) throw Error('Missing pending attempt')
+    const id = pref?.id ?? row!.id!
+    if (closed) return
+    const data = pref
+      ? {
+          version: 1,
+          kind: 'PreferenceSet',
+          occurredAtMs: pref.time,
+          body: { key: 'grip', value: pref.value }
+        }
+      : encode(row!)
+    if (!pref) decode(id, data as ReturnType<typeof encode>)
+    const event = doc(events, id)
+    const revision = await runTransaction(db, async (tx) => {
+      const existing = (await tx.get(event)).data()
+      if (existing) {
+        if (pref) {
+          if (
+            existing.kind !== 'PreferenceSet' ||
+            existing.body.key !== 'grip' ||
+            existing.body.value !== pref.value
+          )
+            throw Error('Conflicting preference ID')
+        } else conflict(row!, decode(id, existing as ReturnType<typeof encode>))
+        return existing.revision as number
+      }
+      const revision = ((await tx.get(head)).data()?.revision ?? 0) + 1
+      if (closed) throw Error('Signed out')
+      tx.set(event, { ...data, revision, committedAt: serverTimestamp() })
+      tx.set(head, { version: 1, revision, lastEventId: id })
+      return revision
+    })
+    if (closed) return
+    // A retry may discover a preference that was committed before a crash.
+    if (revision <= checkpoint.revision) {
+      if (!pref) throw Error('Local index differs from backup')
+      preferences = preferences.filter((p) => p.id !== id)
+      localStorage.setItem(key, JSON.stringify(preferences))
+    }
+    target = Math.max(target, revision)
+  }
+  async function sync() {
+    if (working || closed) return
+    working = true
     try {
-      for (const a of [...rows.values()].reverse()) {
-        if (closed || !online) break
-        const id = a.id!
-        if (order.has(id)) continue
-        const event = doc(events, id),
-          data = encode(a)
-        decode(id, data)
-        const n = await runTransaction(db, async (tx) => {
-          const prior = await tx.get(event)
-          if (prior.exists()) {
-            if (JSON.stringify(encode(decode(id, prior.data() as typeof data))) !== JSON.stringify(data))
-              throw Error('Conflicting attempt ID')
-            return prior.data().revision as number
-          }
-          const next = ((await tx.get(head)).data()?.revision ?? 0) + 1
-          if (closed) throw Error('Signed out')
-          tx.set(event, { ...data, revision: next, committedAt: serverTimestamp() })
-          tx.set(head, { version: 1, revision: next, lastEventId: id })
-          return next
-        })
-        order.set(id, n)
+      while (!closed && online && !failure) {
+        if (checkpoint.revision < target) await restore()
+        else if (preferences.length || checkpoint.pending) await append()
+        else break
         display()
       }
     } catch (e) {
       fail(e)
     } finally {
-      writing = false
+      working = false
     }
-    if (!failure && online && !closed && [...rows.keys()].some((id) => !order.has(id))) void flush()
   }
-  let off = () => {}
   function listen() {
     if (closed) return
+    clearTimeout(timer)
     off()
+    failure = ''
+    online = false
+    display()
     off = onSnapshot(
-      query(events, orderBy('revision')),
+      head,
       { includeMetadataChanges: true },
       (snap) => {
-        if (snap.metadata.hasPendingWrites) return
-        if (snap.metadata.fromCache) {
-          online = false
-          display()
-          return
+        if (closed || snap.metadata.hasPendingWrites) return
+        online = !snap.metadata.fromCache
+        if (online) {
+          const data = snap.data()
+          const revision = data?.revision ?? 0
+          if (
+            revision < checkpoint.revision ||
+            (revision && revision === checkpoint.revision && data?.lastEventId !== checkpoint.last)
+          )
+            return fail(Error('Backup head differs from local index'))
+          target = Math.max(target, revision)
         }
-        refresh = refresh
-          .then(async () => {
-            if (closed) return
-            for (let i = revision; i < snap.docs.length; i++) {
-              const entry = snap.docs[i],
-                e = entry.data()
-              if (closed) return
-              if (e.version !== 1 || e.revision !== i + 1) throw Error('Unexpected backup revision')
-              if (e.kind === 'AttemptRecorded') {
-                if (e.body.mode === 'drill' && !e.body.training) {
-                  revision = i + 1
-                  continue
-                }
-                const restored = decode(entry.id, e as ReturnType<typeof encode>)
-                const prev = rows.get(entry.id)
-                if (prev && JSON.stringify(encode(prev)) !== JSON.stringify(encode(restored)))
-                  throw Error('Conflicting replay')
-                if (!prev) {
-                  await history(restored, owner)
-                  rows.set(entry.id, restored)
-                }
-                order.set(entry.id, i + 1)
-              } else if (e.kind === 'AttemptRemoved') removed.add(e.body.attemptId)
-              else if (e.kind !== 'PreferenceSet') throw Error('Unknown event')
-              revision = i + 1
-            }
-            online = true
-            display()
-            void flush()
-          })
-          .catch(fail)
+        display()
+        void sync()
       },
       fail
     )
   }
   listen()
+  window.addEventListener('online', listen)
   return {
     get revision() {
-      return revision
+      return checkpoint.revision
     },
-    add(a: Attempt) {
-      if (closed) return
-      const old = [...rows]
-      rows.clear()
-      rows.set(a.id!, a)
-      for (const [id, row] of old) rows.set(id, row)
+    retry: listen,
+    setGrip(value: string) {
+      if (closed || !validGrip(value)) return
+      preferences.push({ id: uid(), time: Date.now(), value })
+      localStorage.setItem(key, JSON.stringify(preferences))
       display()
-      void flush()
+      void sync()
+    },
+    add(next: HistoryState) {
+      if (closed || next.version <= checkpoint.version) return
+      checkpoint = next
+      display()
+      void sync()
     },
     close() {
       closed = true
-      clearTimeout(retry)
+      clearTimeout(timer)
       off()
+      window.removeEventListener('online', listen)
     }
   }
 }

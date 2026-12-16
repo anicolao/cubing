@@ -233,11 +233,8 @@ impl Reference {
 
 impl Default for Reference {
     fn default() -> Self {
-        // Gen 2 identity permutation and zero orientations.
-        let mut solved = [0; 20];
-        solved[2..12].copy_from_slice(&[0x53, 0x97, 0, 0, 2, 0x46, 0x8a, 0xcf, 0x13, 0x40]);
         Self {
-            solved,
+            solved: gan::SOLVED,
             pending: None,
             trail: None,
         }

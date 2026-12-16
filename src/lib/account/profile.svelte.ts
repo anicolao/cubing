@@ -92,7 +92,8 @@ export class Profile {
     }
   }
   async shareResult(a: Attempt, alias: string | null) {
-    if (!this.owner || !a.sequence || !a.id) throw Error('Sign in to share a recorded solve.')
+    if (a.interrupted || !this.owner || !a.sequence || !a.id)
+      throw Error('Sign in to share a recorded solve.')
     const ref = store.doc(this.db, 'scrambles', a.sequence, 'results', this.owner)
     if (alias === null) return store.deleteDoc(ref)
     if (!/^[A-Za-z0-9_-]{1,24}$/.test(alias))

@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { orientation } from '../ui/orientation.ts'
+  const facing = orientation()
   import MoveTokens from '../ui/MoveTokens.svelte'
   import TurnPad from '../ui/TurnPad.svelte'
 
@@ -30,6 +32,7 @@
       }}
     >
       <Cube
+        palette={board ? undefined : [0, 1, 2, 3, 4, 5]}
         state={progress?.state ?? (screen ? Array.from(screen.stickers, Number) : solved)}
         {yaw}
         {pitch}
@@ -39,13 +42,13 @@
     {#if board && !paired}
       <TurnPad turn={(turn) => rooms.act({ turn })} />
     {:else}<div class="under">
-        {board ? 'Yellow up · Green front' : 'Watching the host · Read only'}
+        {board ? facing().label : 'Watching the host · Read only'}
       </div>{/if}
   </div>
   <article>
     {#if board && progress}
       <div class="eyebrow">Shared practice · Untimed</div>
-      <h2>{progress.lesson.title}</h2>
+      <h2>{facing().cue(progress.lesson.title)}</h2>
       <select
         class="full-select"
         aria-label="Shared lesson"
@@ -56,7 +59,9 @@
         }}
       >
         {#each stages as stage, s}<optgroup label={stage.title}>
-            {#each courses[s] as lesson, i}<option value={s + '-' + i}>{lesson.title}</option>{/each}
+            {#each courses[s] as lesson, i}<option value={s + '-' + i}>
+                {facing().cue(lesson.title)}
+              </option>{/each}
           </optgroup>{/each}
       </select>
       <div class="toggle">
@@ -67,7 +72,7 @@
           Free practice
         </button>
       </div>
-      <p>{progress.lesson.tip}</p>
+      <p>{facing().cue(progress.lesson.tip)}</p>
       {#if board.mode === 'follow'}<MoveTokens
           moves={progress.lesson.moves}
           current={progress.cursor}

@@ -1,6 +1,13 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { algorithmSets, buildDeck, chooseProblem, timedTurn, type Drill } from '../src/lib/spaced.ts'
+import {
+  updateDeck,
+  algorithmSets,
+  buildDeck,
+  chooseProblem,
+  timedTurn,
+  type Drill
+} from '../src/lib/spaced.ts'
 import { quarters } from '../src/lib/sequence.ts'
 import { newReview, reviewTurn } from '../src/lib/review.ts'
 import { reached } from '../src/lib/cube.ts'
@@ -132,4 +139,14 @@ test('Repeated misses still leave room for new cases and never repeat back to ba
     history.push(a)
   }
   assert.equal(new Set(history.map((a) => a.lesson)).size, 10)
+})
+
+test('Incremental review matches full replay and detects out-of-order input', () => {
+  const set = algorithmSets[1]
+  const rows = Array.from({ length: 237 }, (_, i) => drill(i + 1, i % 3, 100 + i, 200 + i))
+  const first = updateDeck(rows.slice(0, 100), set)!
+  const next = updateDeck(rows.slice(100, 200), set, first)!
+  assert.deepEqual(updateDeck(rows.slice(200), set, next), buildDeck(rows, 1))
+  assert.equal(updateDeck([rows[10]], set, next), undefined)
+  assert.deepEqual(updateDeck([{ ...rows[4], interrupted: 'reset' }], set, next), next)
 })
