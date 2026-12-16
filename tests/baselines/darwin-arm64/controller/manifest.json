@@ -6,7 +6,7 @@
       "id": "connected",
       "caption": "Choose a nearby cube",
       "image": {
-        "blobDigest": "sha256:f8fe75b843841f36f5b9feda36d72a3329c954ded173b358a4968d5b899905a2",
+        "blobDigest": "sha256:826c9d14d4d80196132694de831a2ee188e7c4f1bee8f610315cfd43c90786fc",
         "byteLength": 290105,
         "width": 1240,
         "height": 952
@@ -16,8 +16,8 @@
       "id": "armed",
       "caption": "Start practice with a right turn",
       "image": {
-        "blobDigest": "sha256:1106aa0a61ef7cb698e16061068a6bdf0a98b92f3c049177f7411060403eb81e",
-        "byteLength": 253135,
+        "blobDigest": "sha256:2647aff7fdeb6fe3abbedc20942cbb5df310f599735cf6b983005ff7f5a922ca",
+        "byteLength": 253132,
         "width": 1240,
         "height": 920
       }
@@ -26,8 +26,8 @@
       "id": "completed",
       "caption": "Complete the cross in three turns and 1.25 seconds",
       "image": {
-        "blobDigest": "sha256:da138802f99ad83a23bef2004762b0f4a20ffd21d9fff13416ba201ef90e9d21",
-        "byteLength": 274461,
+        "blobDigest": "sha256:fb0592464954c1740034b86ab5a15c44afdf4c059f45d8c2e8d39f05c99cc924",
+        "byteLength": 274459,
         "width": 1240,
         "height": 962
       }
@@ -36,8 +36,8 @@
       "id": "retry",
       "caption": "Restore the same virtual position without undoing the physical turns",
       "image": {
-        "blobDigest": "sha256:1106aa0a61ef7cb698e16061068a6bdf0a98b92f3c049177f7411060403eb81e",
-        "byteLength": 253135,
+        "blobDigest": "sha256:2647aff7fdeb6fe3abbedc20942cbb5df310f599735cf6b983005ff7f5a922ca",
+        "byteLength": 253132,
         "width": 1240,
         "height": 920
       }
@@ -46,8 +46,8 @@
       "id": "interrupted",
       "caption": "Interrupt the second attempt before it can count",
       "image": {
-        "blobDigest": "sha256:ac83fb0e53c0ddaf5d295f70eaa4c26941b2d80486fddccc9ea9a8535706cb06",
-        "byteLength": 278321,
+        "blobDigest": "sha256:10035372a8af63cd7e10d1ac78a29a8564115f0c167a29836ef3fa2b56997b84",
+        "byteLength": 278318,
         "width": 1240,
         "height": 985
       }

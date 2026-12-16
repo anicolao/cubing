@@ -6,7 +6,7 @@
       "id": "choose",
       "caption": "Choose white up and green front",
       "image": {
-        "blobDigest": "sha256:a9d811b9829c20a476b26edbc1dbe40b5a0417fda35d750c3781b778d9dabbca",
+        "blobDigest": "sha256:44b1ed3fa9f5ccbb49b5b79bd10dea4f5c0c5e4f79f10418347f50b62a354294",
         "byteLength": 174805,
         "width": 1240,
         "height": 952
@@ -16,8 +16,8 @@
       "id": "held",
       "caption": "Use the white face to advance a lesson",
       "image": {
-        "blobDigest": "sha256:ecb5c269a9aef39316f1a514e17fbf3cce0146a028b0775081a510974dc6ad21",
-        "byteLength": 292288,
+        "blobDigest": "sha256:c43825bb087643a001f7164d05f81ca1fbfdaf698c53d3971278d46a336ca0c4",
+        "byteLength": 292287,
         "width": 1240,
         "height": 952
       }

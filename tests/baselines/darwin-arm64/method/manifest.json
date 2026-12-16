@@ -16,7 +16,7 @@
       "id": "edit",
       "caption": "Set the white cross target and name its split",
       "image": {
-        "blobDigest": "sha256:6eab2bb55ca0df93eedaf3b598589e49db864f652a699163bdbd44f686e51e4d",
+        "blobDigest": "sha256:65efbb1192c55b2491c030cf34badacea6e629224339da9b48e691c3c4705718",
         "byteLength": 118777,
         "width": 1240,
         "height": 944
@@ -26,8 +26,8 @@
       "id": "result",
       "caption": "Solve the cross and check the split",
       "image": {
-        "blobDigest": "sha256:b114ad2f74d2db39486973e6cf588f4773d9cb8d4c31959cdc77b495a59fc31d",
-        "byteLength": 279400,
+        "blobDigest": "sha256:6f4165c724f56eb2aa60616bdd01b67e89cce9a5a63f43e7249dc37980d7dc12",
+        "byteLength": 279398,
         "width": 1240,
         "height": 962
       }
