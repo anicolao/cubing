@@ -435,9 +435,12 @@ test('Collaborate across lessons, camera, practice, history and the editor', asy
   await click(guest, 'GAN iCarry')
   await click(guest, 'Algorithms')
   await guest.getByLabel('Find an algorithm').fill('Insert on the right')
-  await guest.getByRole('group', { name: 'Algorithm grid' }).getByRole('button').first().click()
+  // Wait for the host to replace the old cards before clicking the mirrored result.
+  await expect(cards(guest)).toHaveCount(1)
+  await cards(guest).filter({ hasText: 'Insert on the right' }).click()
   const modalCube = (p: Page) => p.getByRole('dialog').locator('[data-state]')
   const scene = guest.getByRole('dialog').locator('.scene')
+  await expect(scene).toBeVisible()
   await scene.scrollIntoViewIfNeeded()
   const rect = (await scene.boundingBox())!
   await guest.mouse.move(rect.x + 70, rect.y + 70)
