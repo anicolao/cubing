@@ -3,7 +3,9 @@ import assert from 'node:assert/strict'
 import { randomUUID } from 'node:crypto'
 import { test } from 'node:test'
 import { apply, reached } from '../../src/lib/cube.ts'
-import { courses } from '../../src/lib/lessons.ts'
+import { publication, digest } from '../../src/lib/publication.ts'
+import { copyBook } from '../../src/lib/book.ts'
+import { bundled, courses } from '../../src/lib/lessons.ts'
 
 const project = 'demo-cubing'
 const db = 'projects/' + project + '/databases/(default)/documents'
@@ -486,7 +488,7 @@ test('Collaborators require host admission and lose workspace access on removal'
   await check(pathRequest(host, path, 'DELETE'), 200)
 })
 
-test('Course drafts and progress stay private, even the author cannot write catalog releases directly', async () => {
+test('Course drafts and progress stay private and clients cannot claim system status', async () => {
   const author = await identity(),
     reader = await identity()
   const course = id(),
@@ -506,6 +508,70 @@ test('Course drafts and progress stay private, even the author cannot write cata
     await check(write(author, path, { version, payload: '{}', system: true }), 403)
     await check(read(null, path), 403)
   }
+})
+
+test('Only an owner can atomically publish the exact synced version and advance it once', async () => {
+  const author = await identity(),
+    other = await identity()
+  const book = copyBook(bundled[0])
+  book.title = 'New course · 日本語'
+  const first = await publication(book, author.uid)
+  const root = 'catalog/' + book.id
+  const writes = ({ metadata, payload }, changes = {}) => {
+    const make = (path, data) => ({
+      update: { name: db + '/' + path, ...value(data).mapValue },
+      updateTransforms: [{ fieldPath: 'publishedAt', setToServerValue: 'REQUEST_TIME' }]
+    })
+    return [
+      make(root, metadata),
+      make(root + '/releases/' + metadata.version, { ...metadata, payload, ...changes })
+    ]
+  }
+  const save = (account, { metadata, payload }) =>
+    commit(account, [
+      {
+        update: {
+          name: db + '/users/' + account.uid + '/drafts/' + book.id,
+          ...value({ version: metadata.version, payload }).mapValue
+        }
+      }
+    ])
+  const release = writes(first)
+  await check(commit(author, release), 403)
+  await check(save(author, first), 200)
+  await check(commit(other, release), 403)
+  await check(commit(author, [release[0]]), 403)
+  await check(commit(author, [release[1]]), 403)
+  await check(commit(author, writes(first, { title: 'Mismatch' })), 403)
+  for (const fields of [
+    { system: true },
+    { author: other.uid },
+    { digest: '0'.repeat(64) },
+    { version: id() },
+    { unknown: true }
+  ])
+    await check(commit(author, writes({ ...first, metadata: { ...first.metadata, ...fields } })), 403)
+  const changed = first.payload + ' '
+  await check(
+    commit(
+      author,
+      writes({ payload: changed, metadata: { ...first.metadata, digest: await digest(changed) } })
+    ),
+    403
+  )
+  await check(commit(author, release), 200)
+  await check(read(other, root + '/releases/' + book.version), 200)
+  await check(commit(author, release), 403)
+  const next = { ...book, version: id(), title: 'Revision' }
+  const stolen = await publication(next, other.uid)
+  await check(save(other, stolen), 200)
+  await check(commit(other, writes(stolen)), 403)
+  const second = await publication(next, author.uid)
+  await check(save(author, second), 200)
+  await check(commit(author, writes(second)), 200)
+  await check(commit(author, [release[0]]), 403)
+  await check(read(other, root + '/releases/' + book.version), 200)
+  await check(commit(author, [{ delete: db + '/' + root + '/releases/' + book.version }]), 403)
 })
 
 test('Private algorithms sync only for their owner and publication locks the edition', async () => {

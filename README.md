@@ -16,7 +16,7 @@ Identical algorithms share a row. Choose a use, open **Edit cubie mask**, and se
 
 Open **Learn → Notation** to see where a lesson starts. In the editor, play the scramble from solved and the solution from the lesson start. For a partial solve like a cross, choose that stage as the goal. The [worked example](COURSE_DESIGN.md#try-a-case) shows how to diagnose a solution that leaves the top layer turned.
 
-Drafts work offline. Google sign-in enables private sync and publishing once the course backend is installed. See the [course design](COURSE_DESIGN.md) for the first version’s capabilities, storage and limits, and the [emulator guide](E2E_GUIDE.md#firebase-rules) to try publishing locally.
+Drafts work offline. Google sign-in enables private sync and publishing. Choose **Publish → Publish release** on a synced draft to share an immutable version with signed-in solvers. See the [course design](COURSE_DESIGN.md) for the first version’s capabilities, storage and limits, and the [emulator guide](E2E_GUIDE.md#firebase-rules) to try publishing locally.
 
 ## Get started
 

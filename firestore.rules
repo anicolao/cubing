@@ -142,15 +142,42 @@ service cloud.firestore {
       allow delete: if mine();
     }
 
-    // Only the trusted publisher can create catalogue entries and releases.
+    // A community listing and its new immutable release must be written together.
     match /catalog/{id} {
       function reader() {
         return request.auth != null && request.auth.token.firebase.sign_in_provider == 'google.com';
       }
+      function publisher(data) {
+        return validId(id) && owner(data.author) && request.auth.token.email_verified == true
+          && data.system == false && data.id == id && validId(data.version)
+          && data.publishedAt == request.time;
+      }
+      function listing(data) {
+        let edition = /databases/$(database)/documents/catalog/$(id)/releases/$(data.version);
+        return publisher(data)
+          && data.keys().hasOnly(['id','title','version','author','system','digest','chapters','steps','publishedAt'])
+          && data.title is string && data.title.size() > 0 && data.title.size() <= 60
+          && data.chapters is int && data.chapters >= 1 && data.chapters <= 32
+          && data.steps is int && data.steps >= data.chapters && data.steps <= data.chapters * 200
+          && data.digest.matches('^[0-9a-f]{64}$')
+          && !exists(edition) && getAfter(edition).data.diff(data).affectedKeys().hasOnly(['payload']);
+      }
       allow get: if reader();
       allow list: if reader() && request.query.limit <= 50;
+      allow create: if listing(request.resource.data);
+      allow update: if resource.data.system == false && owner(resource.data.author)
+        && listing(request.resource.data);
       match /releases/{version} {
+        function savedDraft(data) {
+          let draft = get(/databases/$(database)/documents/users/$(request.auth.uid)/drafts/$(id)).data;
+          return draft.version == version && draft.payload == data.payload
+            && data.payload.toUtf8().size() <= 524288
+            && hashing.sha256(data.payload.toUtf8()).toHexString().lower() == data.digest;
+        }
         allow get: if reader();
+        allow create: if publisher(request.resource.data) && request.resource.data.version == version
+          && getAfter(/databases/$(database)/documents/catalog/$(id)).data.version == version
+          && savedDraft(request.resource.data);
       }
     }
     match /users/{uid} {

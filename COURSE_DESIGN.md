@@ -82,7 +82,9 @@ The [edge step](https://lar5.com/cube/fas3.html) preserves the block and checks 
 | `users/{uid}/events/{eventId}` | Existing private attempt stream with course, version, step, grading inputs, outcome, timed turns and any spaced run metadata. |
 | `users/{uid}/methods/{id}` and `methods/{id}` | Independent private and published solve methods. |
 
-The [callable publisher](functions/publish.js) checks verified Google identity, ownership and the exact saved draft revision. The client can neither create a public release directly nor assign itself system status. The publisher checks the payload and creates the release and catalogue pointer in a single transaction. The 512 KiB payload budget leaves room below the [Firestore document limit](https://firebase.google.com/docs/firestore/quotas). Content is text and cube data. Video is outside this format.
+[Publishing](src/lib/account/books.svelte.ts) uses one Firestore transaction to create the release and advance its catalogue entry. The [rules](firestore.rules) require a verified Google account and a matching private draft. They check the owner, version, exact payload, SHA-256 digest, matching metadata and server timestamps across both writes. Clients cannot overwrite a release, roll back the catalogue or assign themselves system status. See the Firebase references for [atomic writes](https://firebase.google.com/docs/firestore/security/rules-conditions#access_other_documents) and [hashing](https://firebase.google.com/docs/reference/rules/rules.hashing).
+
+Firestore treats the JSON as opaque text, limited to 512 KiB. [The app](src/lib/publication.ts) validates the course before publication and again on download, including the lesson goals, method, title and lesson counts. A modified client could publish invalid course data under its own name. Readers reject such releases before installing them.
 
 Profile-specific local storage holds drafts, installed courses, resume positions and pending draft writes. Attempts use desktop SQLite or browser storage. The player never waits on a Firestore call for a turn. A skill key includes the lesson ID, starting position, chosen algorithm, target and grading rule. Reordering and renaming preserve credit. Replacing a solution changes the key. Spaced statistics also use the set ID.
 
@@ -90,8 +92,8 @@ There is no history migration or legacy room protocol. The new reader ignores vi
 
 ## Running and testing
 
-The [E2E guide](E2E_GUIDE.md) covers the local Firebase emulators, including the [system seed](functions/seed.js). The checked-in exports provide offline startup and reproducible Nix builds. Production rollout requires deploying rules and the callable, then installing the approved system releases with administrator credentials. The seed script explicitly refuses production targets.
+The [E2E guide](E2E_GUIDE.md) covers the local Firebase emulators, including the [system seed](tests/firebase/seed.mjs). The checked-in exports provide offline startup and reproducible Nix builds. Production uses Firestore and Realtime Database rules with billing disabled. Install approved system releases and the algorithm library with administrator credentials. Community publication needs no Cloud Functions deployment. The seed script explicitly refuses production targets.
 
 ## Further work
 
-The current editor uses explicit saves and self-contained copies. It does not yet offer a shared dependency graph, automatic update diffs, independent trigger authoring, or streak and speed thresholds for course completion. System exports currently travel from the repository into the local Firestore emulator. A maintainer export flow from production Firestore, catalogue pagination and a larger disk cache would support a larger library.
+The current editor uses explicit saves and self-contained copies. It does not yet offer a shared dependency graph, automatic update diffs, independent trigger authoring, or streak and speed thresholds for course completion. System exports ship in the application and are installed separately in production Firestore. A maintainer export flow from production Firestore, catalogue pagination and a larger disk cache would support a larger library.

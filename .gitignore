@@ -12,4 +12,3 @@ playwright-report/
 /result-*
 .firebase/
 *-debug.log*
-/functions/validator.js

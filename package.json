@@ -16,8 +16,7 @@
     "e2e": "playwright test",
     "e2e:candidate": "CANDIDATE=1 playwright test",
     "e2e:accept": "node tests/accept.mjs",
-    "pree2e:candidate": "node -e \"require('fs').rmSync('.e2e/candidate',{recursive:true,force:true})\"",
-    "catalog:build": "rolldown src/lib/validateBook.ts -f esm -o functions/validator.js"
+    "pree2e:candidate": "node -e \"require('fs').rmSync('.e2e/candidate',{recursive:true,force:true})\""
   },
   "dependencies": {
     "@firebase/app": "^0.16.7",

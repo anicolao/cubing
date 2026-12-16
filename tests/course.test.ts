@@ -16,6 +16,7 @@ import {
   skill,
   tokens
 } from '../src/lib/book.ts'
+import { publication, readRelease, digest } from '../src/lib/publication.ts'
 import { validate } from '../src/lib/validateBook.ts'
 import { bundled } from '../src/lib/lessons.ts'
 import { analyseInFrame, cfop, petrus, matches } from '../src/lib/method.ts'
@@ -153,4 +154,20 @@ test('Reusable algorithms pin an edition independently of the goal and detach on
   solution(step, 0, ['U'])
   assert.equal(step.sources, undefined)
   validate(book)
+})
+
+test('A release must match its digest, requested edition, summary and cube goals', async () => {
+  const book = copyBook(bundled[0])
+  const { metadata, payload } = await publication(book, 'author')
+  const data = { ...metadata, payload }
+  const read = (changes: Record<string, unknown>) =>
+    readRelease({ ...data, ...changes }, book.id, book.version)
+  assert.deepEqual(await read({}), book)
+  await assert.rejects(read({ payload: payload + ' ' }), /incomplete/)
+  await assert.rejects(read({ steps: 1 }), /details/)
+  await assert.rejects(readRelease(data, book.id, 'different'), /details/)
+  book.chapters[0].steps[0].moves = ['X']
+  const invalid = JSON.stringify(book)
+  await assert.rejects(read({ payload: invalid, digest: await digest(invalid) }), /Enter moves/)
+  await assert.rejects(publication(book, 'author'), /Enter moves/)
 })
