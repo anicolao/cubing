@@ -328,6 +328,10 @@ test('Follow a lesson on a Bluetooth cube and start again', async ({ page }, inf
 })
 
 test('Advance from OLL to PLL with the cube', async ({ page }, info) => {
+  // Keep this screenshot on the authored OLL alignment. Other offsets have dedicated coverage.
+  await page.addInitScript(() => {
+    Math.random = () => 0
+  })
   const s = story(page, info, 'last-layer', 'Recognise the transition from OLL to PLL')
   await simulateRadio(page)
   const active = page.locator('.stages [aria-pressed="true"]')
@@ -486,6 +490,10 @@ test('Guide a physical scramble', async ({ page }, info) => {
 })
 
 test('Use the narrow layout', async ({ page }, info) => {
+  // Keep this screenshot on the authored OLL alignment. Other offsets have dedicated coverage.
+  await page.addInitScript(() => {
+    Math.random = () => 0
+  })
   const s = story(page, info, 'phone', 'Practise on a narrow screen')
   await page.setViewportSize({ width: 390, height: 844 })
   await s.step(
@@ -855,6 +863,10 @@ test('Roux replay puts the upside-down blocks underneath CMLL without adding tur
 })
 
 test('Learn a trigger and locate it in a full algorithm', async ({ page }, info) => {
+  // Keep this screenshot on the authored OLL alignment. Other offsets have dedicated coverage.
+  await page.addInitScript(() => {
+    Math.random = () => 0
+  })
   const s = story(page, info, 'triggers', 'From a single trigger to a full algorithm')
   await simulateRadio(page)
   const sexy = ['R', 'U', "R'", "U'"]

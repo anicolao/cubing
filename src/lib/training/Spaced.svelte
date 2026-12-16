@@ -13,7 +13,7 @@
   import type { HistoryState } from '../platform/history.ts'
   import { seconds } from '../session.ts'
   import type { Content } from '../book.ts'
-  import { type Result } from '../spaced.ts'
+  import { answersFor, listed, matches, type Result } from '../spaced.ts'
   interface Props {
     mode?: DisplayMode
     content: Content
@@ -48,6 +48,7 @@
     last,
     item,
     review,
+    answer,
     motion,
     turns,
     assisted,
@@ -118,7 +119,11 @@
           </summary>
           <div class="detail">
             Slow recognition · {card.slowRecognition} <br />Slow execution · {card.slowExecution}
-            <p>{set.cases[i].moves.join(' ')}</p>
+            <p>
+              {listed(set.cases[i])
+                .map((m) => m.join(' '))
+                .join(' or ')}
+            </p>
           </div>
         </details>
       {/each}
@@ -131,7 +136,11 @@
       {#each set.cases as c}
         <details>
           <summary>{facing().cue(c.title)}</summary>
-          <div class="detail">{c.moves.join(' ')}</div>
+          <div class="detail">
+            {listed(c)
+              .map((m) => m.join(' '))
+              .join(' or ')}
+          </div>
         </details>
       {/each}
     {/if}
@@ -167,7 +176,12 @@
         <div class="eyebrow">Virtual cube · {sessionSize} problems</div>
         <h2>Recognize the case</h2>
         <p>
-          Wait for the countdown, then perform the algorithm from the lesson. Keep {facing().hold}.
+          {#if set.cases.some((c) => c.freeFace || c.alternatives?.length)}
+            Perform any listed solution.{#if set.cases.some((c) => c.freeFace)}
+              Adjust the free face first if needed.{/if}
+          {:else}
+            Wait for the countdown, then perform the algorithm from the lesson.
+          {/if} Keep {facing().hold}.
         </p>
         <p>
           <b>Recognition</b> runs until your first turn. <b>Execution</b> runs from your first turn to your
@@ -224,6 +238,7 @@
       </p>
       <div class="grid header"><span>Problem</span><span>Recognize</span><span>Execute</span></div>
       {#each results as r}
+        {@const accepted = answersFor(set.cases[r.attempt.lesson], r.attempt.start)}
         <details>
           <summary class="grid">
             <strong>
@@ -237,7 +252,7 @@
           </summary>
           <div class="detail">
             <b>Expected</b>
-            {set.cases[r.attempt.lesson].moves.join(' ')}<br />
+            {(accepted.find((m) => matches(m, r.attempt.turns)) ?? accepted[0]).join(' ')}<br />
             <b>Yours</b>
             {r.attempt.turns.map((t) => t.token).join(' ')}
             <p>
@@ -305,7 +320,7 @@
           <span role="status" class:error={review.undo.length > 0}>
             {#if review.undo.length}Undo with <b>{review.undo.at(-1)}</b>
             {:else}{facing().cue(item.title)} · Next
-              <b>{review.half || item.moves[review.cursor]}</b>{/if}
+              <b>{review.half || answer[review.cursor]}</b>{/if}
           </span>
         {:else}
           <span>{turns.length ? turns.map((t) => t.token).join(' ') : 'Find the algorithm'}</span>

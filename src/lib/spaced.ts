@@ -1,5 +1,14 @@
-import { initialContent, type Lesson } from './lessons.ts'
-import { skill, type Deck } from './book.ts'
+import { initialContent } from './lessons.ts'
+import {
+  adjustedMoves,
+  adjustments,
+  movesFrom,
+  satisfies,
+  skill,
+  type Deck,
+  type Lesson
+} from './book.ts'
+import { apply, inverseTurn } from './cube.ts'
 import { elapsedMs, type Attempt, type Turn } from './session.ts'
 
 export const algorithmSets = initialContent.sets
@@ -11,15 +20,44 @@ export function timedTurn(token: string, time: number, first: number, recognitio
   return { token, time: recognition + (time - first) }
 }
 
-export function matches(lesson: Lesson, turns: Turn[]) {
+export function matches(moves: string[], turns: Turn[]) {
   let i = 0
-  for (const expected of lesson.moves) {
+  for (const expected of moves) {
     const token = turns[i++]?.token
     if (expected.endsWith('2')) {
       if (token?.[0] !== expected[0] || turns[i++]?.token !== token) return false
     } else if (token !== expected) return false
   }
   return i === turns.length
+}
+
+export function listed(lesson: Lesson) {
+  return [lesson.moves, ...(lesson.alternatives ?? [])]
+}
+
+// A symmetric pattern (e.g. Line) may have more than one valid alignment.
+// Only allow a single face adjustment before a listed algorithm.
+export function answersFor(lesson: Lesson, start: number[]) {
+  const choices = listed(lesson)
+  if (!lesson.freeFace) return choices
+  const goal = lesson.target ?? lesson.goal
+  return choices.flatMap((moves) => {
+    const aligned = movesFrom(lesson, start, moves)
+    const answers = [aligned]
+    for (const turn of adjustments(lesson.freeFace)) {
+      const adjusted = adjustedMoves(moves, turn)
+      const same = adjusted.join(' ') === aligned.join(' ')
+      if (!same && !satisfies(apply(adjusted, start), goal)) continue
+      if (!same) answers.push(adjusted)
+      // Accept aligning first and performing the written moves literally, too.
+      if (turn && moves[0][0] === turn[0]) answers.push([inverseTurn(turn), ...moves])
+    }
+    return answers
+  })
+}
+
+export function reviewSkills(lesson: Lesson) {
+  return listed(lesson).map((moves) => skill({ ...lesson, moves }))
 }
 
 type Times = { recognition: number; execution: number }
@@ -77,7 +115,8 @@ export function updateDeck(records: Attempt[], set: Deck, previous?: Stats): Sta
     }))
   let average = previous?.average
   const runs = new Map<string, Result[]>(previous?.runs)
-  const bySkill = new Map(set.cases.map((l, i) => [skill(l), i]))
+  const bySkill = new Map<string, number>()
+  set.cases.forEach((l, i) => reviewSkills(l).forEach((key) => bySkill.set(key, i)))
   const attempts = records
     .flatMap((a): Drill[] => {
       if (a.interrupted || !a.spaced) return []
@@ -96,7 +135,8 @@ export function updateDeck(records: Attempt[], set: Deck, previous?: Stats): Sta
     const card = cards[lesson]
     const recognition = turns[0].time
     const execution = elapsedMs(attempt)
-    const failed = spaced.assisted || !matches(set.cases[lesson], turns)
+    const failed =
+      spaced.assisted || !answersFor(set.cases[lesson], attempt.start).some((m) => matches(m, turns))
     const slowRecognition = !failed && !!average && recognition > average.recognition
     const slowExecution = !failed && !!average && execution > average.execution
     const result: Result = {

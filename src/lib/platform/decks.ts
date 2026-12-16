@@ -1,5 +1,5 @@
-import { skill, type Deck } from '../book.ts'
-import { updateDeck, type Result, type Stats } from '../spaced.ts'
+import type { Deck } from '../book.ts'
+import { reviewSkills, updateDeck, type Result, type Stats } from '../spaced.ts'
 import { range, read, setKey, transaction, type HistoryState } from './history.ts'
 
 type Cache = { signature: string; epoch: number; after?: IDBValidKey; stats: Stats }
@@ -10,7 +10,8 @@ type Run = { owner: string; key: string; id: string; order: number; results: Res
 // chronological replay because every following EMA can change.
 export function loadDeck(owner: string, set: Deck, limit: number, selected: string) {
   const key = setKey(set.course, set.id)
-  const signature = JSON.stringify(set.cases.map(skill))
+  // Regrade earlier sessions that compared turns to a single algorithm.
+  const signature = JSON.stringify(set.cases.map((l) => [l.freeFace, reviewSkills(l)]))
   return transaction(['attempts', 'profiles', 'decks', 'runs'], 'readwrite', async (tx) => {
     const profiles = tx.objectStore('profiles'),
       decks = tx.objectStore('decks'),

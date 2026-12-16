@@ -605,3 +605,84 @@ test('F2L free solutions can differ from the written moves but must repair any d
   await turn("L'")
   await expect(dialog.getByRole('status')).toContainText('Undo with')
 })
+
+test('Preview a free face in the editor, then train the saved lesson with a matching hint', async ({
+  page
+}) => {
+  await page.addInitScript(() => {
+    Math.random = () => 0.25
+  })
+  await page.goto('/')
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  await click('Courses')
+  await click('New course')
+  await page.getByLabel('Course title').fill('Free face test')
+  const face = page.getByRole('combobox', { name: 'Free face', exact: true })
+  await expect(face).toHaveValue('')
+  await face.selectOption('B')
+  const base = apply(['R', "U'", "R'"])
+  const expected = apply(['B'], base)
+  const preview = page.locator('dialog [data-state]')
+  for (const turn of ['B', 'B2', "B'", '']) {
+    await page.getByLabel('Preview adjustment').selectOption(turn)
+    await expect(preview).toHaveAttribute('data-state', (turn ? apply([turn], base) : base).join(''))
+    await click('Last position')
+    await expect(preview).toHaveAttribute('data-state', solved.join(''))
+  }
+  await expect(page.getByLabel('Algorithm', { exact: true })).toHaveValue("R U R'")
+  await click('Save draft')
+  await click('Open Free face test')
+  await page.reload()
+  const cube = page.locator('[data-state]')
+  await expect(cube).toHaveAttribute('data-state', base.join(''))
+  await click('Train')
+  await expect(cube).toHaveAttribute('data-state', expected.join(''))
+  await click('Show solution')
+  await expect(page.locator('.tokens span')).toHaveText(["B'", 'R', 'U', "R'"])
+  await click('Practice')
+  await expect(cube).toHaveAttribute('data-state', base.join(''))
+})
+
+test('Spaced practice accepts both listed insertions and rejects an unlisted solve', async ({
+  page
+}) => {
+  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') })
+  await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'))
+  await page.goto('/')
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  await click('Courses')
+  await click('New course')
+  await page.getByLabel('Course title').fill('Alternative drills')
+  const primary = courses[1].find((c) => c.title.startsWith('F2L 5a ·'))!.moves
+  const other = courses[1].find((c) => c.title.startsWith('F2L 5b ·'))!.moves
+  await page.getByRole('combobox', { name: 'Goal', exact: true }).selectOption('pair')
+  await page.getByLabel('Algorithm', { exact: true }).fill(primary.join(' '))
+  await click('+ Alternative solution')
+  await page.getByLabel('Alternative 1', { exact: true }).fill(other.join(' '))
+  await click('Review sets')
+  await click('+ Add review set')
+  await page.getByLabel('Problems').fill('3')
+  await page.getByLabel('Countdown (s)').fill('1')
+  await click('Save draft')
+  await click('Open Alternative drills')
+  await page.getByLabel('Preferred algorithm').selectOption('1')
+  await click('Spaced repetition')
+  await click('Start 3 problems')
+  for (const [i, steps] of [primary, other, ['D', "D'", ...primary]].entries()) {
+    await page.clock.runFor(1000)
+    for (const t of steps) {
+      for (const turn of t.endsWith('2') ? [t[0] + "'", t[0] + "'"] : [t]) {
+        await click(turn)
+        if (i < 2) await expect(page.getByText(/Undo with/)).toHaveCount(0)
+      }
+    }
+    await expect(page.getByRole('status')).toContainText(i === 2 ? 'Wrong moves' : 'On pace')
+    await page.clock.runFor(1400)
+  }
+  await expect(page.getByText('2 / 3', { exact: true })).toBeVisible()
+  await click('Learn')
+  await page.getByLabel('Preferred algorithm').selectOption('0')
+  await click('Spaced repetition')
+  await page.getByRole('button', { name: /3 \/ 3 problems/ }).click()
+  await expect(page.getByText('2 / 3', { exact: true })).toBeVisible()
+})

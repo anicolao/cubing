@@ -6,6 +6,8 @@
   import PracticeDisplay from '../ui/PracticeDisplay.svelte'
   import { appearance, type DisplayMode } from '../focus.ts'
   import {
+    adjustedMoves,
+    adjustments,
     f2lLesson,
     lessonClips,
     lessonFocus,
@@ -15,7 +17,7 @@
     solution,
     type Step
   } from '../book.ts'
-  import { inverse, moveNames } from '../cube.ts'
+  import { faces, inverse, moveNames } from '../cube.ts'
   import { recordTurn } from '../algorithms.ts'
   import type { Method } from '../method.ts'
   import SequencePreview from './SequencePreview.svelte'
@@ -42,6 +44,8 @@
   })
   let preview = $state<SequencePreview>()
   let capturingSetup = $state(false)
+  let rotation = $state('')
+  const previewTurn = $derived(recording ? '' : rotation)
   const answer = $derived(index ? step.alternatives![index - 1] : step.moves)
   const setup = $derived(startingMoves(step))
   const source = $derived(step.sources?.[index])
@@ -79,6 +83,7 @@
   }
   function toggle(first: boolean) {
     if (!recording) {
+      rotation = ''
       capturingSetup = first
       if (first) custom([])
       else update([])
@@ -166,6 +171,38 @@
 {/if}
 
 <div class="line">
+  <label>
+    Free face
+    <select
+      disabled={recording}
+      value={step.freeFace ?? ''}
+      onchange={(e) => {
+        rotation = ''
+        const face = e.currentTarget.value
+        if (face) step.freeFace = face
+        else delete step.freeFace
+      }}
+    >
+      <option value="">None</option>
+      {#each [...faces] as face}<option value={face}>{face}</option>{/each}
+    </select>
+  </label>
+  {#if step.freeFace}
+    <label>
+      Preview adjustment
+      <select disabled={recording} bind:value={rotation}>
+        {#each adjustments(step.freeFace) as turn}
+          <option value={turn}>{turn || 'As written'}</option>
+        {/each}
+      </select>
+    </label>
+  {/if}
+  <small>
+    Timed and spaced drills can turn this face after setup. Learn and Practice use the written setup.
+  </small>
+</div>
+
+<div class="line">
   <b>2 · Solution</b>
   {#if step.alternatives?.length}
     <select aria-label="Preview solution" disabled={recording} bind:value={index}>
@@ -251,8 +288,12 @@
 <SequencePreview
   bind:this={preview}
   capture={recording ? (capturingSetup ? 'setup' : 'answer') : undefined}
-  setup={recording && !capturingSetup && !index && !step.setup && !step.finish ? [] : setup}
-  {answer}
+  setup={recording && !capturingSetup && !index && !step.setup && !step.finish
+    ? []
+    : previewTurn
+      ? [...setup, previewTurn]
+      : setup}
+  answer={adjustedMoves(answer, previewTurn)}
   appearance={display}
 >
   <div class="feedback" class:issue={!!problem} role="status">

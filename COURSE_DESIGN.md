@@ -14,6 +14,12 @@ For an example, make a new course and choose **Custom scramble**. Enter `U R2` f
 
 A few cross examples first mix the other pieces to avoid ending on a fully solved cube. The editor shows that sequence and then the inverse solution. Worked examples instead apply Fridrich’s published scramble followed by the specified cross. Editing the worked moves converts the example into one sequence and removes the block markers.
 
+### Vary the starting alignment
+
+In a lesson’s scramble settings, choose **Free face** and use **Preview adjustment** to inspect the four possibilities. The default is **None**. The optional `freeFace` field stores one of `U R F D L B`. The adjustment follows the full setup. For example, U gives the written start, U, U2 or U′. The preview includes the corresponding alignment in the solution. The saved moves stay unchanged.
+
+**Learn** and guided **Practice** keep the written start. **Train** and spaced repetition randomly choose among the alignments that still need solving. Restarting a paused problem keeps its alignment. The recorded start includes the adjustment. All alignments and listed alternatives contribute to the same spaced history. A symmetric case such as Line may accept the listed algorithm directly or after aligning U. Unlisted solutions and assisted attempts count as misses.
+
 ## Algorithm library
 
 **Algorithms** opens the grid. **Learn → Courses → Algorithm library** opens the list of [standalone algorithms](src/lib/catalog/algorithms.json). Search by move sequence, title or source. Filter by category or by system, community and personal entries. Identical turn sequences appear once. The system library groups 196 named uses into 182 sequences. The **Same moves** selector retains the matching uses, credits and masks. Search and category filters apply before grouping. For example, **Right insert** and **Insert on the right** both use `R U R′`. Filter by F2L to focus on the pair and white cross. **New algorithm** records a connected cube or accepts typed face turns. Saving requires a name, category and legal moves. It has no stage or solved-state requirement.

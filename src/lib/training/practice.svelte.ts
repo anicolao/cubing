@@ -1,3 +1,4 @@
+import { trainingStart } from '../book.ts'
 import { solved } from '../cube.ts'
 import { courses, type Lesson } from '../lessons.ts'
 import { newSession, nextTurn, duration, type Attempt } from '../session.ts'
@@ -33,7 +34,7 @@ export function timedPractice(progress: Progress) {
       if (id === generation) generating = false
     }
   }
-  function reset(lesson: Lesson, physical: boolean, selected?: Sequence) {
+  function reset(lesson: Lesson, physical: boolean, selected?: Sequence, vary = false) {
     generation++
     clock.reset()
     activeMethod = null
@@ -43,7 +44,7 @@ export function timedPractice(progress: Progress) {
     active = physical ? (selected ?? progress.nextSequence()) : undefined
     session = physical
       ? newSession(solved, 'solve')
-      : newSession(lesson.start, lesson.target ?? lesson.goal)
+      : newSession(vary ? trainingStart(lesson) : lesson.start, lesson.target ?? lesson.goal)
     generating = !!active
     if (active) {
       progress.remember(active)

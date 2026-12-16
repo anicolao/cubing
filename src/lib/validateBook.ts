@@ -41,6 +41,8 @@ export function validate(b: Book) {
   function step(s: Step) {
     unique(s.id)
     require(s.focus === undefined || validFocus(s.focus), 'Choose at least one cubie.')
+    require(s.freeFace === undefined ||
+      (text(s.freeFace, 1) && /^[URFDLB]$/.test(s.freeFace)), 'Choose one free face.')
     require(!s.review || b.sets.some((d) => d.id === s.review), 'Review set missing for ' + s.title)
     require(!('target' in s) &&
       !('start' in s) &&

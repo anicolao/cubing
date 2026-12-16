@@ -1,6 +1,6 @@
 import { insertionClips, isF2L, recognitionFocus, everything, suggestedFocus } from './focus.ts'
 import type { Algorithm } from './algorithms.ts'
-import { apply, inverse, move, reached, goalTests, stickers, type Goal } from './cube.ts'
+import { apply, inverse, inverseTurn, move, reached, goalTests, stickers, type Goal } from './cube.ts'
 import { matches, readMethod, type Method, type Stage } from './method.ts'
 import { uid } from './ids.ts'
 
@@ -22,6 +22,7 @@ export type Step = {
   guide?: string
   group?: string
   setup?: string[]
+  freeFace?: string
   finish?: string[]
   alternatives?: string[][]
   sources?: (Algorithm | null)[]
@@ -75,6 +76,34 @@ export function startingMoves(step: Step) {
   if (step.setup) return step.setup
   return [...(step.finish ?? []), ...inverse(step.moves)]
 }
+export const adjustments = (face?: string) => (face ? ['', face, face + '2', face + "'"] : [''])
+
+// Keep the authored start as the skill identity. Only a timed attempt gets a new position.
+export function trainingStart(lesson: Lesson, random = Math.random) {
+  if (!lesson.freeFace) return lesson.start
+  const choices = adjustments(lesson.freeFace)
+    .map((turn) => (turn ? move(lesson.start, turn) : lesson.start))
+    .filter((state) => !satisfies(state, lesson.target ?? lesson.goal))
+  return choices[Math.floor(random() * choices.length)] ?? lesson.start
+}
+
+export function adjustedMoves(moves: string[], turn: string) {
+  if (!turn) return moves
+  if (moves[0]?.[0] !== turn[0]) return [inverseTurn(turn), ...moves]
+  const options = adjustments(turn[0])
+  const first = options[(options.indexOf(moves[0]) - options.indexOf(turn) + 4) % 4]
+  return first ? [first, ...moves.slice(1)] : moves.slice(1)
+}
+
+// The saved stickers also identify the adjustment after reload or cloud restore.
+export function movesFrom(lesson: Lesson, start: number[], moves = lesson.moves) {
+  if (!lesson.freeFace || start === lesson.start) return moves
+  const turn = adjustments(lesson.freeFace).find((t) =>
+    (t ? move(lesson.start, t) : lesson.start).every((v, i) => start[i] === v)
+  )
+  return adjustedMoves(moves, turn ?? '')
+}
+
 export function solution(step: Step, index: number, moves: string[], source?: Algorithm) {
   if (index === 0) step.moves = moves
   else {
@@ -174,6 +203,8 @@ export function resolve(book: Book, preferences: Record<string, number> = {}) {
       lesson.focus = lessonFocus(step, book.method, preferences[step.id])
       // Changing the demonstrated solution must never change the case setup.
       lesson.setup = startingMoves(step)
+      // Keep the original available to the trainer when another demonstration is selected.
+      lesson.alternatives = [step.moves, ...step.alternatives!.filter((m) => m !== alternative)]
       lesson.moves = alternative
     }
     lookup.set(step.id, lesson)
