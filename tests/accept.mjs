@@ -1,7 +1,10 @@
+import { environment } from './environment.mjs'
 import { readFileSync, cpSync, mkdirSync } from 'node:fs'
 import { comparePng, StepInventory } from '@anicolao/e2e'
 import suite from './suite.json' with { type: 'json' }
-const env = process.platform + '-' + process.arch
+const env = process.argv[2] ?? environment
+if (!/^(darwin-arm64(-kernel[0-9]+)?|linux-(x64|arm64))$/.test(env) || process.argv.length > 3)
+  throw Error('Choose one supported screenshot environment.')
 const source = '.e2e/candidate/' + env
 const dest = 'tests/baselines/' + env
 for (const [name, ids] of Object.entries(suite)) {

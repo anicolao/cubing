@@ -1,0 +1,36 @@
+{
+  "browser": "160.0.8195.19",
+  "environment": "linux-x64",
+  "entries": [
+    {
+      "id": "lesson",
+      "caption": "Open the Sune lesson from the library",
+      "image": {
+        "blobDigest": "sha256:a99d221564c18ec2019c1c85eb0830bb578acfe373fa0f6a81165284cae1448f",
+        "byteLength": 189055,
+        "width": 390,
+        "height": 1552
+      }
+    },
+    {
+      "id": "practice",
+      "caption": "Reveal the solution during a drill",
+      "image": {
+        "blobDigest": "sha256:b39a5c83572e1b194ebecff744950c0eeb53e659f08d6b23d4d8caa1819a0bfe",
+        "byteLength": 179512,
+        "width": 390,
+        "height": 1481
+      }
+    },
+    {
+      "id": "review",
+      "caption": "Follow the first three moves of Sune with on-screen and keyboard turns",
+      "image": {
+        "blobDigest": "sha256:f42fc6d21441f380fd98b5e4868371f80ccbb33e634419b0c8ce9393bc918ffd",
+        "byteLength": 196367,
+        "width": 390,
+        "height": 1584
+      }
+    }
+  ]
+}

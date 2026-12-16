@@ -1,0 +1,36 @@
+{
+  "browser": "160.0.8195.19",
+  "environment": "linux-x64",
+  "entries": [
+    {
+      "id": "profile",
+      "caption": "Review available motors without sending turns",
+      "image": {
+        "blobDigest": "sha256:fea705a78e5cd8496619071109875c2751425a69cff6ec8a2cce686d5c6bea99",
+        "byteLength": 89759,
+        "width": 1240,
+        "height": 920
+      }
+    },
+    {
+      "id": "handoff",
+      "caption": "Complete the final turn by hand after the robot stops",
+      "image": {
+        "blobDigest": "sha256:75c9b4fe4b440551aeae25e6cb921d8eb275e97470356aee0e57d094e6eaf854",
+        "byteLength": 243732,
+        "width": 1240,
+        "height": 920
+      }
+    },
+    {
+      "id": "correction",
+      "caption": "Correct a wrong turn before starting the timer",
+      "image": {
+        "blobDigest": "sha256:9b5584ab2c5443c444a47e6e7acc0016ae45b73c94b47f5df1b518a524c5da17",
+        "byteLength": 244816,
+        "width": 1240,
+        "height": 920
+      }
+    }
+  ]
+}

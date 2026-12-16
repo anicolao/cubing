@@ -1,0 +1,36 @@
+{
+  "browser": "160.0.8195.19",
+  "environment": "linux-x64",
+  "entries": [
+    {
+      "id": "oll",
+      "caption": "Finish H shape and see which stage comes next",
+      "image": {
+        "blobDigest": "sha256:7d82fa3b3c0ebb3d05e1150e13d2e6ed72992043450ee8a9810c904b5b8ccdb8",
+        "byteLength": 298294,
+        "width": 1240,
+        "height": 1042
+      }
+    },
+    {
+      "id": "pll",
+      "caption": "Advance with U to the first PLL case with yellow already on top",
+      "image": {
+        "blobDigest": "sha256:db7e180d1c0b9ce733bb8edf293e5799182b950f15490e314d7cb4040a60484c",
+        "byteLength": 256474,
+        "width": 1240,
+        "height": 920
+      }
+    },
+    {
+      "id": "line",
+      "caption": "Select OLL again to practise the horizontal line",
+      "image": {
+        "blobDigest": "sha256:664f46239f5cf23e543582294741cbb41d2c29215b172543729024c2f8272020",
+        "byteLength": 251843,
+        "width": 1240,
+        "height": 920
+      }
+    }
+  ]
+}

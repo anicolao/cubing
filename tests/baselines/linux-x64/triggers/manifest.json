@@ -1,0 +1,56 @@
+{
+  "browser": "160.0.8195.19",
+  "environment": "linux-x64",
+  "entries": [
+    {
+      "id": "isolate",
+      "caption": "Practise the four turns of the sexy move on their own",
+      "image": {
+        "blobDigest": "sha256:033860e5b54a1e53b418623e0411670e3254fd36e2f86886cb97e120c6c21d6c",
+        "byteLength": 274672,
+        "width": 1240,
+        "height": 920
+      }
+    },
+    {
+      "id": "complete",
+      "caption": "Follow along on a GAN cube and repeat from the start",
+      "image": {
+        "blobDigest": "sha256:7f06f4479596c170829903cf4fff4847cb825c3cd803b800e5318e5eae52974d",
+        "byteLength": 296321,
+        "width": 1240,
+        "height": 949
+      }
+    },
+    {
+      "id": "line",
+      "caption": "Find the same four moves between the two front turns in Line",
+      "image": {
+        "blobDigest": "sha256:d9ed3b45cae4fba225fbb4eeabade35b430cc0e484b4943e86bcb805c52de848",
+        "byteLength": 282349,
+        "width": 1240,
+        "height": 928
+      }
+    },
+    {
+      "id": "repeat",
+      "caption": "Compare both U2 inserts in Chameleon on a phone",
+      "image": {
+        "blobDigest": "sha256:2fc190a4b7b17aacb180130ad47c380abc48bb050450edbca80894c12727da75",
+        "byteLength": 187250,
+        "width": 390,
+        "height": 1592
+      }
+    },
+    {
+      "id": "sledgehammer",
+      "caption": "Join the sexy move to Sledgehammer in OLL 33",
+      "image": {
+        "blobDigest": "sha256:86199e01625ff56c30a287ee1e38c461950be73919d72d4b65be8989307b6de1",
+        "byteLength": 278894,
+        "width": 1240,
+        "height": 914
+      }
+    }
+  ]
+}

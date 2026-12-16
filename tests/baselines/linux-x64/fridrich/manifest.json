@@ -1,0 +1,46 @@
+{
+  "browser": "160.0.8195.19",
+  "environment": "linux-x64",
+  "entries": [
+    {
+      "id": "numbered",
+      "caption": "Find Sledgehammer in case 11",
+      "image": {
+        "blobDigest": "sha256:c31201ee46cd3255031898e8f82a6d5278d6e81e0a9ad6c8703a629fad7a6391",
+        "byteLength": 301509,
+        "width": 1240,
+        "height": 1003
+      }
+    },
+    {
+      "id": "mirror",
+      "caption": "Compare the reflected insert",
+      "image": {
+        "blobDigest": "sha256:406d91645eb369aa81ac75107483daa73ade9f6b1543327794233c79611afc19",
+        "byteLength": 303818,
+        "width": 1240,
+        "height": 1003
+      }
+    },
+    {
+      "id": "worked",
+      "caption": "Study a Cross II opening and its trainer finish on a phone",
+      "image": {
+        "blobDigest": "sha256:fcb52afda4671affb8754e7b56ca755cc9fbbf7992325fe4d8d591df1bf8900f",
+        "byteLength": 212750,
+        "width": 390,
+        "height": 1932
+      }
+    },
+    {
+      "id": "follow",
+      "caption": "Follow the first route through its bottom half turn",
+      "image": {
+        "blobDigest": "sha256:4e48a4062bfdb245ed804b05e675684ec2155a931858e0bfd8cf534462efdba2",
+        "byteLength": 365769,
+        "width": 1240,
+        "height": 1242
+      }
+    }
+  ]
+}

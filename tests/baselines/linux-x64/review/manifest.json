@@ -1,0 +1,56 @@
+{
+  "browser": "160.0.8195.19",
+  "environment": "linux-x64",
+  "entries": [
+    {
+      "id": "start",
+      "caption": "Review the same case from its initial position",
+      "image": {
+        "blobDigest": "sha256:caed47ac43b27bc9b8108f2a57efd60bdfbc8983c71304c5a8738982e8fa193e",
+        "byteLength": 278012,
+        "width": 1240,
+        "height": 935
+      }
+    },
+    {
+      "id": "correct",
+      "caption": "Keep the first move while correcting a wrong left turn",
+      "image": {
+        "blobDigest": "sha256:0c37bbbe0e99aa871607bf99285db676675ab56c0c94f459df4d4a3e4dd89c21",
+        "byteLength": 279493,
+        "width": 1240,
+        "height": 935
+      }
+    },
+    {
+      "id": "half",
+      "caption": "Undo the error and turn halfway through U2 in the reverse direction",
+      "image": {
+        "blobDigest": "sha256:b28465b5c7a0deca32e35e62e0c4fdc0fcae6963a2190732a21456decb0c84a0",
+        "byteLength": 280640,
+        "width": 1240,
+        "height": 935
+      }
+    },
+    {
+      "id": "complete",
+      "caption": "Finish the sequence without recording a timed solve",
+      "image": {
+        "blobDigest": "sha256:33e53383d237a92b4b5d4b2092f4bd670f6b91f3d04215b50d672cf8ad1d605b",
+        "byteLength": 279192,
+        "width": 1240,
+        "height": 935
+      }
+    },
+    {
+      "id": "restart",
+      "caption": "Restart from the cube with D2 or use Reset to start",
+      "image": {
+        "blobDigest": "sha256:8934f299f7a7e55055346ad300c2b46cb484d5718a42fa956840638c9085f9c3",
+        "byteLength": 278206,
+        "width": 1240,
+        "height": 935
+      }
+    }
+  ]
+}
