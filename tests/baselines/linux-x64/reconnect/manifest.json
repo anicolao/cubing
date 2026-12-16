@@ -6,8 +6,8 @@
       "id": "timeout",
       "caption": "Retry a silent failure manually and discard expired scan results",
       "image": {
-        "blobDigest": "sha256:6bd3fe7d0b185a32662bca90e01cf6a3dd4ee1da298b5a946d7470c49e577cf4",
-        "byteLength": 170543,
+        "blobDigest": "sha256:723cffdfac5693121bed81674d996f835f9648d9ae72728bf5b62daeb5bc6fdc",
+        "byteLength": 173354,
         "width": 1240,
         "height": 952
       }
@@ -16,8 +16,8 @@
       "id": "rescan",
       "caption": "Cancel without forgetting the cube and start a new scan",
       "image": {
-        "blobDigest": "sha256:3a620fa1c05b9d4f287d77a62218392317902df93390e0bcf8efe8e8cc5e2d89",
-        "byteLength": 171329,
+        "blobDigest": "sha256:058a2db081cb06acec59f7786dee649c79260521d86cca9d6077711f2902eb84",
+        "byteLength": 173793,
         "width": 1240,
         "height": 952
       }
@@ -26,8 +26,8 @@
       "id": "ready",
       "caption": "Connect when the saved cube wakes up",
       "image": {
-        "blobDigest": "sha256:f8c38453727e26dded617dca50b637a40c309f08624ba731745e9186d00331d7",
-        "byteLength": 291998,
+        "blobDigest": "sha256:7f784719c4aa084a7aefc2034f6b3c32f0bdf409b105ccdff6febc4d13c3b843",
+        "byteLength": 295019,
         "width": 1240,
         "height": 952
       }

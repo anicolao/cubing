@@ -1,6 +1,6 @@
 # Build a method and inspect a split
 
-## 1. Choose a starting method in Practice
+## 1. Choose a starting method in Train
 
 ![library](001-library.png)
 

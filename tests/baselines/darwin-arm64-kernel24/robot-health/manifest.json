@@ -6,8 +6,8 @@
       "id": "profile",
       "caption": "Review available motors without sending turns",
       "image": {
-        "blobDigest": "sha256:e4bea4406f9ac48f095e3a88fa343c47e13a8c97fb881614970fac9c405d249a",
-        "byteLength": 87393,
+        "blobDigest": "sha256:34546cda76a02769e918f4d51ba0b7b3c087fd572024b82fe05495b9e3132753",
+        "byteLength": 89347,
         "width": 1240,
         "height": 920
       }
@@ -16,8 +16,8 @@
       "id": "handoff",
       "caption": "Complete the final turn by hand after the robot stops",
       "image": {
-        "blobDigest": "sha256:17dffaba15c3cf9785b0430d0673f1a6a7eec3676fae498281848a7db945f9b0",
-        "byteLength": 241470,
+        "blobDigest": "sha256:74d6c6de010fe1d180e29e6d0e580a79566748c08c88d3ced58834d3b7a31a37",
+        "byteLength": 243401,
         "width": 1240,
         "height": 920
       }
@@ -26,8 +26,8 @@
       "id": "correction",
       "caption": "Correct a wrong turn before starting the timer",
       "image": {
-        "blobDigest": "sha256:df65a0c2e940e616289789728ded4dd69033127d6f5597d93909183a44f85c16",
-        "byteLength": 242713,
+        "blobDigest": "sha256:8b75b564d77f9c3ebf1cc1d74936b43fcfb19511786c66aeb15c9d86ea6f7989",
+        "byteLength": 244636,
         "width": 1240,
         "height": 920
       }

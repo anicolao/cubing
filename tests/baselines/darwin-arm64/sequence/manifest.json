@@ -6,20 +6,20 @@
       "id": "seed",
       "caption": "Choose the same seed and starting number as a friend",
       "image": {
-        "blobDigest": "sha256:164c45c7dc2683d5ef1e06e46a23e76e48a43225e7977f13f13c4d36a321f079",
-        "byteLength": 96905,
+        "blobDigest": "sha256:3a07e39b496e06d35389880ab9503ce3b502a0155de4d2ea3a5ad1ab038cf72e",
+        "byteLength": 100681,
         "width": 390,
-        "height": 1359
+        "height": 1413
       }
     },
     {
       "id": "compare",
       "caption": "Find the exact scramble in History without publishing the replay",
       "image": {
-        "blobDigest": "sha256:fb5bbab88c7d0ad3ba61d6c579b171f4291de936b959021ce92e45429af5f8d3",
-        "byteLength": 97638,
+        "blobDigest": "sha256:068318b3b793b4b4d226425f4366ad23dfc2c40b03d467bf95996a0a53b03dee",
+        "byteLength": 98442,
         "width": 390,
-        "height": 1447
+        "height": 1455
       }
     }
   ]

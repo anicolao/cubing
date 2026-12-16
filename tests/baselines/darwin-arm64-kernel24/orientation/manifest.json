@@ -6,8 +6,8 @@
       "id": "choose",
       "caption": "Choose white up and green front",
       "image": {
-        "blobDigest": "sha256:7226258b6f487b0277571128d3c6945a8eaa4421d49c095331b354586173e0e6",
-        "byteLength": 172447,
+        "blobDigest": "sha256:0d41995ee19ef9a8b1ef0443266c081ef2a7f25ef42d136d58590897b6173f73",
+        "byteLength": 174788,
         "width": 1240,
         "height": 952
       }
@@ -16,8 +16,8 @@
       "id": "held",
       "caption": "Use the white face to advance a lesson",
       "image": {
-        "blobDigest": "sha256:7b1d42542a5a424ee04334395e25289bd80e7014e85d9bb13d0da84a829b3d60",
-        "byteLength": 289550,
+        "blobDigest": "sha256:585c50e012779dddf0b116846241607d20ee44e97aa7bc14b500e71056459769",
+        "byteLength": 292305,
         "width": 1240,
         "height": 952
       }
@@ -26,8 +26,8 @@
       "id": "partial",
       "caption": "Recover the two turns without counting a solve",
       "image": {
-        "blobDigest": "sha256:843076f86f8c0f2b8b2e0aeae8eb159c383c0d82b17b1443652e499981a7931b",
-        "byteLength": 220727,
+        "blobDigest": "sha256:a804b21cd6135974584adc215cb6f8a0d8abd7f49224aeac008823432806c68c",
+        "byteLength": 222506,
         "width": 1240,
         "height": 920
       }

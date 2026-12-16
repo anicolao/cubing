@@ -4,10 +4,10 @@
   "entries": [
     {
       "id": "library",
-      "caption": "Choose a starting method in Practice",
+      "caption": "Choose a starting method in Train",
       "image": {
-        "blobDigest": "sha256:6042aaafb1ec8545ec93cd2287d6284e7bba0395ebca3880e2194949deaafa28",
-        "byteLength": 106822,
+        "blobDigest": "sha256:a80913ad712f91b7024b717ff9b87156e756053a3f79c866345829f3fa715ff5",
+        "byteLength": 108963,
         "width": 1240,
         "height": 944
       }
@@ -16,8 +16,8 @@
       "id": "edit",
       "caption": "Set the white cross target and name its split",
       "image": {
-        "blobDigest": "sha256:5cfb4739d05214e2d87e6d3a3e679ce2f8fbc03dab02fa05f0e500a418d5e2c2",
-        "byteLength": 112318,
+        "blobDigest": "sha256:3fd4a5fecf9147ea8a1c0df89c65c2ee1cb0deb4a9e892499ffccf8f344a996a",
+        "byteLength": 114425,
         "width": 1240,
         "height": 944
       }
@@ -26,8 +26,8 @@
       "id": "result",
       "caption": "Solve the cross and check the split",
       "image": {
-        "blobDigest": "sha256:333cf342bc57c1d6781e103524811adea211d4e5ea676a660baab8496a4b9580",
-        "byteLength": 281551,
+        "blobDigest": "sha256:0b86646c668086a0d26d009621346acdbe631ebf176f9de625f6f1c763a1c850",
+        "byteLength": 282715,
         "width": 1240,
         "height": 962
       }
@@ -36,8 +36,8 @@
       "id": "boundary",
       "caption": "Jump to the last turn of the cross",
       "image": {
-        "blobDigest": "sha256:75172f927104d70a04b920169e7a8e881e12311f87ee6abcab850aea93c882fc",
-        "byteLength": 220678,
+        "blobDigest": "sha256:822324e67f9cf33d8def69d8d7be30ac3ec44e1d93dd3d8250c94e38b9df05d8",
+        "byteLength": 223033,
         "width": 1240,
         "height": 920
       }
@@ -46,8 +46,8 @@
       "id": "shortest",
       "caption": "Compare the shortest legal cross with the recorded moves",
       "image": {
-        "blobDigest": "sha256:ee86da0949a80123a5ee974bc90f95f444425de6f20898358dafd71fb69c93be",
-        "byteLength": 243741,
+        "blobDigest": "sha256:8d1d433d238c416452a43969c0f9d37e60b3052bfecb2ca18b96bdd6356fd36f",
+        "byteLength": 245891,
         "width": 1240,
         "height": 983
       }
@@ -56,8 +56,8 @@
       "id": "compare",
       "caption": "Compare the same moves with Roux without changing history",
       "image": {
-        "blobDigest": "sha256:80b29f247623deb8c1d5acae281b7c14400c62b121d971636cd24763afc92098",
-        "byteLength": 218968,
+        "blobDigest": "sha256:83c2ff4adae191b97aee9de38a65f2b8afa30c3be3a771e3f6af2c51a8ecd05d",
+        "byteLength": 221019,
         "width": 1240,
         "height": 920
       }

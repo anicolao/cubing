@@ -6,8 +6,8 @@
       "id": "pair",
       "caption": "Choose the mounted cube and the next cube",
       "image": {
-        "blobDigest": "sha256:fabedde5b6be20f9e9cc8000aa153d15330e922e6f75b12550e7c33757c9d716",
-        "byteLength": 117409,
+        "blobDigest": "sha256:d28e5180691640eeb9151e254467e08ff6e41ae74cd21a2e3fa6cd4ab7362dc7",
+        "byteLength": 119341,
         "width": 1240,
         "height": 920
       }
@@ -16,8 +16,8 @@
       "id": "armed",
       "caption": "Connect all three devices without moving the robot",
       "image": {
-        "blobDigest": "sha256:85ac8e8b736db0478785051ab6fd11eec11e4398a33a6905a17406bd266281bb",
-        "byteLength": 240274,
+        "blobDigest": "sha256:feecb9d766d2f735d5203b180406f941c1b644a810348fb856ba477ed56075ab",
+        "byteLength": 242206,
         "width": 1240,
         "height": 920
       }
@@ -26,8 +26,8 @@
       "id": "swap",
       "caption": "Remove scrambled A and mount solved B",
       "image": {
-        "blobDigest": "sha256:6e900ef0c6d73c6aabf11f4eb16ad5725606224ed6bc425da52fbc45c31dbf96",
-        "byteLength": 234708,
+        "blobDigest": "sha256:4e004541d41a96d42555a3ef92075d2af4cc5a1985bfda64656b2d7714684bc7",
+        "byteLength": 236648,
         "width": 1240,
         "height": 920
       }
@@ -36,8 +36,8 @@
       "id": "parallel",
       "caption": "Solve A while the robot scrambles B",
       "image": {
-        "blobDigest": "sha256:fc1a2012681ae8053b51cff58b8ff6880ccb98a7ed8d6612a5c67b1cd63dc49c",
-        "byteLength": 233755,
+        "blobDigest": "sha256:2acbef1627f8a6b555c06c2bf70ffabd0eb4cbef9ab18b1e0d1adca527e60e16",
+        "byteLength": 235730,
         "width": 1240,
         "height": 920
       }
@@ -46,8 +46,8 @@
       "id": "second",
       "caption": "Save the timed turns and switch to B",
       "image": {
-        "blobDigest": "sha256:a7e0eaafb9898b99ee8cbcbefa98e8b1d43d0aea2ebd990dc419408bd52ffa58",
-        "byteLength": 241436,
+        "blobDigest": "sha256:63857af3d77a07b3854f2cf1bd5b057ca9398efa47767018c202d6303ac43c7d",
+        "byteLength": 243397,
         "width": 1240,
         "height": 946
       }
