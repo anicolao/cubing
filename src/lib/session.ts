@@ -1,7 +1,11 @@
+import { uid } from './ids.ts'
 import type { Method } from './method.ts'
-import { move, reached, solved, apply, inverse, type Goal } from './cube.ts'
-export type Turn = { token: string; time: number }
+import { satisfies, type Evidence } from './book.ts'
+import type { Stage } from './method.ts'
+import { move, solved, apply, inverseTurn, type Goal, type Turn } from './cube.ts'
+export type { Turn }
 export type Attempt = {
+  learning?: Evidence
   spaced?: { run: string; number: number; assisted: boolean }
   sequence?: string
   method?: Method
@@ -14,10 +18,18 @@ export type Attempt = {
   lesson: number
   physical: boolean
 }
-export function duration(a: Pick<Attempt, 'turns'>) {
-  return ((a.turns.at(-1)!.time - a.turns[0].time) / 1000).toFixed(2)
+export function attempt(data: Omit<Attempt, 'id' | 'occurredAtMs'>): Attempt {
+  return { id: uid(), occurredAtMs: Date.now(), ...data }
 }
-export function newSession(start: number[], goal: Goal, scramble: string[] = []) {
+
+export function elapsedMs({ turns }: Pick<Attempt, 'turns'>) {
+  return turns.at(-1)!.time - turns[0].time
+}
+const formatMs = (ms: number) => (ms / 1000).toFixed(2)
+export const seconds = (ms?: number) => (ms === undefined ? '—' : formatMs(ms) + ' s')
+export const duration = (a: Pick<Attempt, 'turns'>) => formatMs(elapsedMs(a))
+
+export function newSession(start: number[], goal: Goal | Stage, scramble: string[] = []) {
   return {
     goal,
     target: scramble.length ? apply(scramble) : start,
@@ -36,7 +48,7 @@ export function nextTurn(session: ReturnType<typeof newSession>, token: string, 
         ? [token, ...session.setup.slice(1)]
         : token === session.setup[0]
           ? session.setup.slice(1)
-          : [...inverse([token]), ...session.setup]
+          : [inverseTurn(token), ...session.setup]
     const setup = state.every((x, i) => x === session.target[i]) ? [] : correction
     return { ...session, state, setup }
   }
@@ -44,7 +56,7 @@ export function nextTurn(session: ReturnType<typeof newSession>, token: string, 
     ...session,
     state,
     turns: [...session.turns, { token, time }],
-    done: reached(state, session.goal)
+    done: satisfies(state, session.goal)
   }
 }
 
@@ -54,7 +66,7 @@ export function rollingAverage(attempts: Attempt[], n: 5 | 12) {
   if (attempts.length < n) return null
   const times = attempts
     .slice(-n)
-    .map((a) => a.turns.at(-1)!.time - a.turns[0].time)
+    .map(elapsedMs)
     .sort((a, b) => a - b)
   const sum = times.slice(1, -1).reduce((a, b) => a + b, 0)
   return (Math.round(sum / ((n - 2) * 10)) / 100).toFixed(2)

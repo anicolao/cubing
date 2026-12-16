@@ -1,0 +1,147 @@
+{
+  "schema": 1,
+  "id": "roux",
+  "version": "2",
+  "title": "Roux foundations",
+  "method": {
+    "id": "roux",
+    "name": "Roux",
+    "stages": [
+      {
+        "name": "First block",
+        "mask": "000000000000000000000100100100100100000101111000001001",
+        "auf": false
+      },
+      {
+        "name": "Second block",
+        "mask": "000000000000101111000101101101101101000101111000101101",
+        "auf": false
+      },
+      {
+        "name": "CMLL",
+        "mask": "101000101101101111101101101101101101101101111101101101",
+        "auf": true
+      },
+      {
+        "name": "Last six edges",
+        "mask": "111101111111101111111101111111101111111101111111101111",
+        "auf": false
+      }
+    ]
+  },
+  "chapters": [
+    {
+      "id": "chapter-0",
+      "title": "First block",
+      "guide": "Follow the red and green edge through L′. Pause before the last L and check that the two red stickers will land together.",
+      "color": "#57e5bd",
+      "steps": [
+        {
+          "id": "step-0",
+          "title": "First block",
+          "goal": "stage",
+          "stage": 0,
+          "tip": "Build the left 1×2×3 block. Watch the red, green and white corner join the left edge as you return L.",
+          "moves": [
+            "L'",
+            "U'",
+            "L"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chapter-1",
+      "title": "Second block",
+      "guide": "The left block stays still throughout R U R′. Before the final R′, locate the two orange stickers that will drop into the right face.",
+      "color": "#ac99ff",
+      "steps": [
+        {
+          "id": "step-1",
+          "title": "Second block",
+          "goal": "stage",
+          "stage": 1,
+          "tip": "Keep the left block intact. Pair the front-right corner and edge, then drop them into the right block.",
+          "moves": [
+            "R",
+            "U",
+            "R'"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chapter-2",
+      "title": "CMLL",
+      "guide": "This is a T permutation. Look at the pair of matching corner stickers on the left. They stay paired while the right corners trade places.",
+      "color": "#ffd664",
+      "steps": [
+        {
+          "id": "step-2",
+          "title": "CMLL",
+          "goal": "stage",
+          "stage": 2,
+          "tip": "With both blocks intact, swap two adjacent top corners. Ignore the six remaining edges.",
+          "moves": [
+            "R",
+            "U",
+            "R'",
+            "U'",
+            "R'",
+            "F",
+            "R2",
+            "U'",
+            "R'",
+            "U'",
+            "R",
+            "U",
+            "R'",
+            "F'"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chapter-3",
+      "title": "Last six edges",
+      "guide": "Before turning, identify the one top edge that matches its centre. Track a second edge through the cycle and predict its destination.",
+      "color": "#ff9077",
+      "steps": [
+        {
+          "id": "step-3",
+          "title": "Last six edges",
+          "goal": "stage",
+          "stage": 3,
+          "tip": "Finish this last-six-edges example with a three-edge cycle. Keep the four top corners in place.",
+          "moves": [
+            "R",
+            "U'",
+            "R",
+            "U",
+            "R",
+            "U",
+            "R",
+            "U'",
+            "R'",
+            "U'",
+            "R2"
+          ]
+        }
+      ]
+    }
+  ],
+  "triggers": [],
+  "sets": [
+    {
+      "name": "Roux essentials",
+      "id": "set-0",
+      "color": "#57e5bd",
+      "cards": [
+        "step-0",
+        "step-1",
+        "step-2",
+        "step-3"
+      ]
+    }
+  ]
+}

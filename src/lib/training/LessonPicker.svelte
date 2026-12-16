@@ -1,0 +1,113 @@
+<script lang="ts">
+  import { Check } from '@lucide/svelte'
+  import Badge from '../ui/Badge.svelte'
+
+  import type { Course } from './course.svelte.ts'
+  let { course, completed }: { course: Course; completed: Set<string> } = $props()
+  const { courses, stages, triggers } = $derived(course.content)
+  const f2lGroups = $derived(course.groups)
+  const { trigger, triggerIndex, stage, choose, selectTrigger, rehearsed } = $derived(course)
+</script>
+
+{#if trigger}
+  <div class="stages trigger-picker">
+    {#each triggers as item, n}
+      <button aria-label={item.title} aria-pressed={n === triggerIndex} onclick={() => selectTrigger(n)}>
+        <span><small>0{n + 1} · {item.moves.join(' ')}</small><b>{item.title}</b></span>
+        {#if item.steps.every((s) => rehearsed.includes(s))}
+          <Check size={17} />
+        {/if}
+      </button>
+    {/each}
+  </div>
+  <select
+    class="trigger-select"
+    aria-label="Choose a trigger"
+    value={triggerIndex}
+    onchange={(e) => selectTrigger(Number(e.currentTarget.value))}
+  >
+    {#each triggers as item, n}
+      <option value={n}>0{n + 1} · {item.title} · {item.moves.join(' ')}</option>
+    {/each}
+  </select>
+{:else}
+  <div class="stages">
+    {#each stages as item, s}
+      <button style:--accent={item.color} aria-pressed={stage === s} onclick={() => choose(s)}>
+        <Badge
+          stage={s}
+          target={course.content.book.method.id === 'cfop' ? undefined : courses[s][0].target}
+        /><span>
+          <small>STAGE {String(s + 1).padStart(2, '0')}</small><b>{item.title}</b>
+        </span>
+        {#if courses[s].every((c) => completed.has(c.id))}
+          <span title="All cases practised"><Check size={17} /></span>
+        {/if}
+      </button>
+    {/each}
+  </div>
+  {#if f2lGroups.length > 1}
+    <div class="pairs">
+      {#each f2lGroups as group}
+        {@const first = courses[stage].indexOf(group.cases[0])}
+        <button aria-pressed={course.pairGroup === group} onclick={() => choose(stage, first)}>
+          {group.name} <span>{group.cases.length}</span>
+        </button>
+      {/each}
+      <select
+        class="full-select"
+        aria-label={stages[stage].title + ' lesson'}
+        value={course.index}
+        onchange={(e) => {
+          choose(stage, Number(e.currentTarget.value))
+          e.currentTarget.blur()
+        }}
+      >
+        {#each f2lGroups as group}
+          <optgroup label={group.name}>
+            {#each group.cases as item}
+              <option value={courses[stage].indexOf(item)}>
+                {completed.has(item.id) ? '✓ ' : ''}{item.title}
+              </option>
+            {/each}
+          </optgroup>
+        {/each}
+      </select>
+    </div>
+  {/if}
+{/if}
+
+<style>
+  .pairs {
+    display: grid;
+    grid-template-columns: repeat(4, auto) minmax(0, 1fr);
+    gap: 6px;
+    margin: -8px 0 18px;
+    font-size: 14px;
+  }
+  .pairs button {
+    padding: 10px 14px;
+    gap: 8px;
+    color: var(--muted);
+    background: #151e2d;
+  }
+  .pairs button[aria-pressed='true'],
+  .pairs button:hover {
+    background: #392f53;
+    color: #dfd4ff;
+  }
+  .pairs span {
+    font-size: 12px;
+    opacity: 0.85;
+  }
+  @media (max-width: 880px) {
+    .pairs {
+      grid-template-columns: 1fr 1fr;
+      margin-top: 0;
+    }
+    .pairs select {
+      grid-column: 1/-1;
+      min-width: 0;
+    }
+  }
+</style>

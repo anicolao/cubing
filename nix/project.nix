@@ -34,6 +34,8 @@ let
         ../package.json
         ../vite.config.ts
         ../tsconfig.json
+        ../data/fridrich-last-layer.json
+        ../tests/fridrich.test.ts
         ../tests/puzzle.test.ts
         ../tests/optimizer.test.ts
         ../tests/roux.ts
@@ -41,6 +43,7 @@ let
         ../tests/robot-plan.test.ts
         ../tests/scramble.test.ts
         ../tests/spaced.test.ts
+        ../tests/course.test.ts
       ];
     };
     nativeBuildInputs = [

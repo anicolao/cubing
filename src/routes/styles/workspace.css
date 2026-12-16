@@ -1,0 +1,98 @@
+.robot-panel { display: grid; border-radius: 18px; }
+.workspace, .records, dialog { border-radius: 19px; }
+.robot-panel, .workspace, .records, dialog { overflow: hidden; }
+.robot-panel,
+.workspace,
+.records,
+dialog,
+.session-panel {
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.workspace { display: grid; grid-template-columns: 1.15fr 1fr; min-height: 487px; }
+.visual {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+  border-right: 1px solid var(--line);
+  background:
+    radial-gradient(ellipse at 50% 45%, #26374b88, transparent 66%),
+    radial-gradient(circle, #35415780 0.85px, transparent 1px) 0 0/20px 20px,
+    #111824;
+  padding: 18px;
+  gap: 10px;
+}
+.visual.expanded { position: fixed; inset: 0; z-index: 3; }
+.expanded .scene { height: 70vh; }
+.topline {
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  top: 18px;
+  z-index: 1;
+}
+.label { font-size: 12px; color: #c1cadb; gap: 9px; }
+.label i {
+  border-radius: 50%;
+  width: 7px;
+  height: 7px;
+  background: var(--mint);
+  box-shadow: 0 0 0 4px #53e8bf16;
+}
+.cluster button,
+.transport button,
+.entry button,
+.tokens > :not(.trigger-run),
+.trigger-run > * {
+  display: grid;
+  place-items: center;
+  min-width: 34px;
+  height: 34px;
+  background: #202939;
+  border: 1px solid #343f53;
+  color: #ced6e5;
+  border-radius: 9px;
+}
+.cluster button:hover, .entry button:hover, .tokens button:hover { background: #30405a; }
+.scene {
+  display: flex;
+  align-items: center;
+  height: clamp(320px, 40vh, 440px);
+  width: 100%;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  margin-top: 32px;
+}
+.scene:active { cursor: grabbing; }
+.under {
+  font-size: 12px;
+  color: var(--muted);
+  gap: 6px;
+  margin: 0 0 10px;
+}
+.transport {
+  padding: 7px 13px;
+  gap: 11px;
+  border-radius: 16px;
+  background: #1a2331;
+  border: 1px solid #303b50;
+}
+.transport button { background: none; border: none; }
+.transport button:hover { color: var(--mint); }
+.transport .play, .primary { background: var(--mint); color: #09271f; }
+.transport .play { width: 39px; height: 39px; border-radius: 50%; }
+.transport .play:hover, .primary:hover { background: #87f7d8; color: #09271f; }
+.transport span {
+  border-left: 1px solid #3c4556;
+  padding-left: 17px;
+  margin: 0 5px;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.session-panel { margin: 18px 0; border-radius: 16px; padding: 18px; }
+@media (max-width: 760px) {
+  .session-panel { padding: 10px; }
+}

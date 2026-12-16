@@ -1,11 +1,8 @@
-import { apply, faces, inverse, move } from './cube.ts'
+import { apply, faces, inverse, move, moveNames } from './cube.ts'
 import { labels, cs, es, build } from './twoPhase.ts'
 import { sequenceId, type Sequence } from './sequence.ts'
 
-const trivial = new Set([
-  labels.join(),
-  ...[...faces].flatMap((f) => ['', "'", '2'].map((s) => move(labels, f + s).join()))
-])
+const trivial = new Set([labels.join(), ...moveNames.map((token) => move(labels, token).join())])
 
 // v1 uses SHA-256 in counter mode. Every index is independent, including
 // rejection draws. Keep the ordering of the slots and draws stable.

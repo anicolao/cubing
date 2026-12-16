@@ -1,30 +1,9 @@
-import { courses, stages, type Lesson } from './lessons.ts'
-import { triggers } from './triggers.ts'
-import type { Attempt, Turn } from './session.ts'
+import { initialContent, type Lesson } from './lessons.ts'
+import { skill, type Deck } from './book.ts'
+import { elapsedMs, type Attempt, type Turn } from './session.ts'
 
-export const sessionSize = 20
-export const algorithmSets = [
-  ...courses.map((cases, i) => ({ name: stages[i].title, color: stages[i].color, cases })),
-  { name: 'Triggers', color: '#bcabff', cases: triggers.map((t) => t.steps[0].lesson) }
-]
-
+export const algorithmSets = initialContent.sets
 export type Drill = Attempt & { spaced: NonNullable<Attempt['spaced']> }
-
-// The case ID identifies one presentation in a set. Keep the same drill
-// event and turn stream for local storage and private Firestore backup.
-export function drillId(a: Attempt, { run, number, assisted }: Drill['spaced']) {
-  return ['sr1', a.stage, a.lesson, run, number, Number(assisted)].join('.')
-}
-
-export function readDrillId(id: string) {
-  const match = /^sr1\.(\d+)\.(\d+)\.([a-f0-9]{32})\.([1-9]|1\d|20)\.([01])$/.exec(id)
-  if (!match || !algorithmSets[+match[1]]?.cases[+match[2]]) throw Error('Invalid training case')
-  return {
-    stage: +match[1],
-    lesson: +match[2],
-    spaced: { run: match[3], number: +match[4], assisted: match[5] === '1' }
-  }
-}
 
 // GAN timestamps are relative to the device clock. Measure recognition on
 // the display clock and preserve device intervals between turns.
@@ -32,7 +11,7 @@ export function timedTurn(token: string, time: number, first: number, recognitio
   return { token, time: recognition + (time - first) }
 }
 
-function matches(lesson: Lesson, turns: Turn[]) {
+export function matches(lesson: Lesson, turns: Turn[]) {
   let i = 0
   for (const expected of lesson.moves) {
     const token = turns[i++]?.token
@@ -70,8 +49,8 @@ function update(old: Times | undefined, sample: Times): Times {
   }
 }
 
-export function buildDeck(records: Attempt[], stage: number) {
-  const cards: Card[] = algorithmSets[stage].cases.map(() => ({
+export function buildDeck(records: Attempt[], stage: number, set: Deck = algorithmSets[stage]) {
+  const cards: Card[] = set.cases.map(() => ({
     count: 0,
     failures: 0,
     slowRecognition: 0,
@@ -82,8 +61,16 @@ export function buildDeck(records: Attempt[], stage: number) {
   }))
   let average: Times | undefined
   const runs = new Map<string, Result[]>()
+  const bySkill = new Map(set.cases.map((l, i) => [skill(l), i]))
   const attempts = records
-    .filter((a): a is Drill => !!a.spaced && a.stage === stage)
+    .flatMap((a): Drill[] => {
+      if (!a.spaced) return []
+      const e = a.learning
+      if (!e) return []
+      const lesson = bySkill.get(e.skill)
+      if (e.course !== set.course || e.set !== set.id || lesson === undefined) return []
+      return [{ ...a, lesson, spaced: a.spaced }]
+    })
     .sort(
       (a, b) =>
         a.occurredAtMs! - b.occurredAtMs! ||
@@ -94,8 +81,8 @@ export function buildDeck(records: Attempt[], stage: number) {
     const { lesson, turns, spaced } = attempt
     const card = cards[lesson]
     const recognition = turns[0].time
-    const execution = turns.at(-1)!.time - recognition
-    const failed = spaced.assisted || !matches(algorithmSets[stage].cases[lesson], turns)
+    const execution = elapsedMs(attempt)
+    const failed = spaced.assisted || !matches(set.cases[lesson], turns)
     const slowRecognition = !failed && !!average && recognition > average.recognition
     const slowExecution = !failed && !!average && execution > average.execution
     const result: Result = {
@@ -141,7 +128,7 @@ export function chooseProblem({ cards, count }: ReturnType<typeof buildDeck>, ra
   }
   const options = cards
     .map((card, lesson) => ({ card, lesson, tie: random() }))
-    .filter(({ card }) => !card.count || card.last !== count - 1)
+    .filter(({ card }) => cards.length === 1 || !card.count || card.last !== count - 1)
     .sort((a, b) => rank(a.card) - rank(b.card) || a.card.due - b.card.due || a.tie - b.tie)
   return options[0].lesson
 }

@@ -1,6 +1,6 @@
 # Private history and shared rooms
 
-Cubing saves a finished solve locally first. Google sign-in adds a private event log in Cloud Firestore. Realtime Database carries temporary Bluetooth activity and room state. Only the local trainer times a solve. A late room update cannot change a recorded result.
+Cubing saves a finished solve locally first. Google sign-in adds a private event log in Cloud Firestore. Realtime Database carries temporary Bluetooth activity and room state. The host times collaborative solves on receipt of each turn. A late room update cannot change a recorded result.
 
 ## Sign-in and local profiles
 
@@ -19,9 +19,9 @@ SQLite partitions profiles within the app. Anyone with access to the local datab
 
 ## Durable events
 
-The [backup client](src/lib/backup.ts) follows the event log pattern in Heaven’s Gate. Each account owns a head at `users/{uid}` and immutable records at `users/{uid}/events/{eventId}`. [Firestore rules](firestore.rules) require Google authentication, UID ownership and a matching atomic head advance for each new event.
+The [backup client](src/lib/account/backup.ts) follows the event log pattern in Heaven’s Gate. Each account owns a head at `users/{uid}` and immutable records at `users/{uid}/events/{eventId}`. [Firestore rules](firestore.rules) require Google authentication, UID ownership and a matching atomic head advance for each new event.
 
-1. The [SQLite store](src-tauri/src/main.rs) gives old and new attempts stable random identifiers. Local account rows also serve as the upload queue. The browser preview uses local storage.
+1. The [SQLite store](src-tauri/src/history.rs) gives old and new attempts stable random identifiers. Local account rows also serve as the upload queue. The browser preview uses local storage.
 2. The client reads server-confirmed events in revision order and restores missing solves. It checks the version, contiguous revisions, turn notation, time order and goal reached by replay. A gap or conflicting record pauses backup.
 3. For each remaining local ID a [transaction](https://firebase.google.com/docs/firestore/manage-data/transactions) checks whether the attempt already exists. Matching records acknowledge an earlier write. Otherwise the client creates the event and advances the head by one. Concurrent devices retry against the latest head.
 4. New results stay in local history while pending. The account panel shows backup status. The current client reads the full log each sign-in. Paging is future work.
@@ -40,12 +40,12 @@ Signed-out settings use local storage keyed by the adapter’s robot ID. They st
 
 ## Methods and stage analysis
 
-The [method editor](src/lib/Methods.svelte) follows the stage target approach of [BlueRoux’s mask editor](https://github.com/anicolao/blueroux/blob/main/src/routes/(app)/mask_editor/%2Bpage.svelte). This implementation uses one ordered sequence of up to ten targets. Each has a name, a 54-bit sticker mask in URFDLB order and an optional U adjustment. Fixed centres have zero bits. The final target covers all 48 movable stickers exactly.
+The [method editor](src/lib/methods/Methods.svelte) follows the stage target approach of [BlueRoux’s mask editor](https://github.com/anicolao/blueroux/blob/main/src/routes/(app)/mask_editor/%2Bpage.svelte). This implementation uses one ordered sequence of up to ten targets. Each has a name, a 54-bit sticker mask in URFDLB order and an optional U adjustment. Fixed centres have zero bits. The final target covers all 48 movable stickers exactly.
 
 | Location | Purpose |
 | --- | --- |
 | Device storage | Profile-specific drafts, selected method and pending draft changes. Confirmation moves signed-out drafts to the account. |
-| `users/{uid}/methods/{draftId}` | Private editable definitions. The [library](src/lib/library.svelte.ts) reconciles them on sign-in. Concurrent edits to a draft use the last committed write. |
+| `users/{uid}/methods/{draftId}` | Private editable definitions. The [library](src/lib/account/library.svelte.ts) reconciles them on sign-in. Concurrent edits to a draft use the last committed write. |
 | `methods/{id}` | Immutable public version with the publisher’s UID and a server timestamp. Google sign-in is required for exact ID lookup and catalogue queries of up to 50 entries per page. |
 | `AttemptRecorded.body.method` | Optional snapshot of the method ID, name and complete stage definitions. Existing records without a snapshot remain valid. |
 
@@ -61,11 +61,11 @@ For the standard Roux second block and CMLL masks, each turn is checked against 
 
 Replay uses a separate viewing rotation to put the completed blocks underneath the corners. The same rotation applies to the mirrors, animated turns, recorded and suggested move labels, and displayed move restrictions. Timing, search inputs and stored turns stay in the recorded grip. Changing the view adds no turns.
 
-The [local worker](src/lib/optimizer.worker.ts) builds [pruning tables](src/lib/pruning.ts) for groups of up to four oriented edges or corners. One sticker tracks each fully identified piece. A cross fits in one table with 190,080 reachable states when all moves are allowed. Single-colour requirements use unordered sets of interchangeable stickers. The reverse breadth-first search starts at all acceptable top adjustments and all completions of partially specified sets. It follows inverse permutations even when only one direction is allowed and visits each projected state once.
+The [local worker](src/lib/workers/optimizer.worker.ts) builds [pruning tables](src/lib/pruning.ts) for groups of up to four oriented edges or corners. One sticker tracks each fully identified piece. A cross fits in one table with 190,080 reachable states when all moves are allowed. Single-colour requirements use unordered sets of interchangeable stickers. The reverse breadth-first search starts at all acceptable top adjustments and all completions of partially specified sets. It follows inverse permutations even when only one direction is allowed and visits each projected state once.
 
 The [forward search](src/lib/optimizer.ts) starts at the actual split boundary. The largest table distance is a lower bound on the moves left, since one move can help several groups. Iterative deepening rules out each shorter length before accepting a solution. Through eight moves it uses just the groups needed to cover the target. For deeper searches it adds overlapping groups around complete faces to strengthen the bound. When only one spare move remains, a move may preserve a group's distance but cannot increase it. With no spare moves, it must reduce the distance. The worker also remembers fully searched failures near the top of the tree, checking all projected pieces and the previous move on a hash hit. It replays candidates on the original stickers so every group must agree on the same top adjustment.
 
-Opening a replay queues all completed, nonempty phases in one [worker](src/lib/comparisons.ts). The selected phase runs next after any current search. Finishing the queue leaves the worker available for reuse. Its least-recently-used cache holds up to 48 MiB of distance and move arrays keyed by piece kind, group shape, target positions and allowed moves. Starting positions, search paths and turn history stay out of the cache. Leaving replay or changing methods or orientation during a search terminates the worker and discards its tables. A missing reverse path for any group proves the target unreachable. The work limits are 60 million forward node visits and 128 moves of stack space. On interruption the UI reports only distances fully ruled out.
+Opening a replay queues all completed, nonempty phases in one [worker](src/lib/workers/comparisons.ts). The selected phase runs next after any current search. Finishing the queue leaves the worker available for reuse. Its least-recently-used cache holds up to 48 MiB of distance and move arrays keyed by piece kind, group shape, target positions and allowed moves. Starting positions, search paths and turn history stay out of the cache. Leaving replay or changing methods or orientation during a search terminates the worker and discards its tables. A missing reverse path for any group proves the target unreachable. The work limits are 60 million forward node visits and 128 moves of stack space. On interruption the UI reports only distances fully ruled out.
 
 The [pace model](src/lib/pace.ts) uses up to 10,000 recent turns from the active profile. It takes positive intervals within attempts and smooths turn and turn-pair medians toward the personal median. It scales the actual split time by the predicted duration ratio. A double counts as two clockwise gestures for prediction. Timing starts at the first recorded turn, and later stages include the incoming interval. After the first solution, the worker spends up to 50,000 more visits ranking ties within the overall budget. It also checks the recording if it ties and tries swapping adjacent opposite-face moves. Only the move count is guaranteed optimal. Search results and timing profiles stay on device.
 
@@ -78,20 +78,29 @@ Signing in does not announce availability. Opening a room creates a random 128-b
 | Public | All signed-in users can read `lobby/{uid}` in Realtime Database. Each entry includes a chosen label, kind, room ID and heartbeat. Avoid personal details in labels. |
 | By email | A verified Google user can retrieve a fresh Firestore document at `availability/{lowercaseEmail}` by exact address. Only the verified address owner can publish it. Rules deny listing the collection. |
 
-Email lookup is unlisted discovery. Any signed-in user with the room ID can access a live room, including someone who receives it from another participant. There is no invitation approval or per-person allowlist. Room participants can see Firebase user IDs. Neither mode grants access to another solver’s private log or Bluetooth stream.
+Email lookup is unlisted discovery. Any signed-in solver with the room ID can see live room metadata, including participant Firebase IDs. Practice and Watch only are open to those solvers. Collaborate requires per-person approval. Participants never receive direct read access to the host’s Firestore event log or Bluetooth activity path.
 
 The host chooses the access mode when opening the room. End the room to change it.
 
+- **Collaborate** lets approved participants jointly control one ordinary trainer session. Only the host owns the clock, history, method drafts, sequence progress and private backup. Turns from different devices use the host’s arrival clock. A guest can open the host’s history and edit their drafts.
 - **Shared practice** uses one [virtual board](src/lib/room.ts) at `rooms/{id}/board`. Every participant can turn it, change the lesson, switch modes and reset. [Realtime Database transactions](https://firebase.google.com/docs/database/web/read-and-write) order concurrent actions. A round number prevents stale turns from carrying over after a reset or case change. Clients replay the same trail of up to 512 quarter turns. Reset to continue. Practice is untimed and creates no personal solve.
 - **Watch only** lets the host train normally. Only the host can write `rooms/{id}/screen`. The trainer sends changed frames up to ten times a second with the stickers, title, status or timer and turn count. History and replay send a paused frame. Guests can rotate their own view.
 
 Separate timed boards, racing and scoring are outside this version.
 
+### Collaborator protocol
+
+A guest writes `waiting` at `rooms/{id}/guests/{uid}`. The displayed code is the suffix of their Firebase UID and helps the host identify the request. Only the host can admit the guest by changing that value to `true`. Removing the entry revokes access. Room membership and freshness are checked separately for the workspace. Hosts should confirm the code with the intended participant.
+
+The [host](src/lib/rooms/workspace.ts) publishes a keyed view at `workspaces/{id}/frame`, coalescing changes every 65 ms. Updates replace changed nodes and remove retired ones together. A late joiner receives the current view. The [guest](src/lib/rooms/mirror.svelte.ts) builds allowed controls from structured data, renders cube stickers, motion, focus and camera angles locally, and applies scoped styles from its own build. Use the same build on both devices. The protocol shares the current trainer screen, including content reachable by scrolling, with responsive layout on each client.
+
+Approved guests append input at `workspaces/{id}/actions`. The host consumes and deletes commands in arrival order. Control IDs refer to elements on the current trainer screen or open shared dialog. Private dialogs pause the stream and suppress input. Keep account, pairing, device and room management outside the shared surface. New dialogs must opt in. Mark host-only confirmations and forms with `data-owner`. Camera rotation uses relative drag deltas and page scrolling uses fractions. Network delays affect collaborative timings. There is no independent guest solve or second backup.
+
 ## Lifetime and cleanup
 
 [Realtime Database rules](database.rules.json) isolate each solver’s latest activity frame at `live/{uid}/{session}`. Frames include a sequence, base revision, server time and event kind. Turn frames also include the move. The app limits non-turn activity notifications to one per half-second.
 
-The [room client](src/lib/cloud.svelte.ts) registers [disconnect cleanup](https://firebase.google.com/docs/database/web/offline-capabilities) for live frames, rooms, public listings and guest presence. Hosts refresh availability every 20 seconds. The app treats rooms as stale after 45 seconds. Closing a room removes its listing and room state. After an abrupt disconnect, the email lookup document may remain in Firestore. Rules deny other users access 60 seconds after the last update. Expiry limits reads and does not erase the stored address.
+The [room client](src/lib/account/liveRooms.svelte.ts) registers [disconnect cleanup](https://firebase.google.com/docs/database/web/offline-capabilities) for live frames, rooms, workspaces, public listings and guest presence. Hosts refresh availability every 20 seconds. The app treats rooms as stale after 45 seconds. Closing a room removes its listing and room state. After an abrupt disconnect, the email lookup document may remain in Firestore. Rules deny other users access 60 seconds after the last update. Expiry limits reads and does not erase the stored address.
 
 ## Provisioning and rollout
 

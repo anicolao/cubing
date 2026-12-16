@@ -1,0 +1,269 @@
+import {
+  collection,
+  doc,
+  getDocFromServer,
+  onSnapshot,
+  orderBy,
+  query,
+  limit,
+  runTransaction,
+  setDoc,
+  type Firestore
+} from '@firebase/firestore'
+import { bundled } from '../lessons.ts'
+import { validate } from '../validateBook.ts'
+import type { Book } from '../book.ts'
+
+export type Listing = {
+  id: string
+  title: string
+  version: string
+  author: string
+  system: boolean
+  chapters: number
+  steps: number
+  digest: string
+}
+type Draft = { book: Book; base: string; pending: boolean }
+type Place = { step: string; version: string; preferences: Record<string, number> }
+type Cache = { active: string; drafts: Draft[]; installed: Book[]; places: Record<string, Place> }
+const empty = (): Cache => ({ active: 'fridrich', drafts: [], installed: [], places: {} })
+const key = (owner: string) => 'course-library:' + owner
+function read(owner: string): Cache {
+  return JSON.parse(localStorage.getItem(key(owner)) ?? 'null') ?? empty()
+}
+async function digest(payload: string) {
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(payload))
+  return [...new Uint8Array(bytes)].map((x) => x.toString(16).padStart(2, '0')).join('')
+}
+export class Books {
+  owner = $state('')
+  cache = $state.raw(empty())
+  listings = $state.raw<Listing[]>([])
+  message = $state('')
+  system = $state.raw(bundled)
+  private db?: Firestore
+  private stops: (() => void)[] = []
+  private running = new Set<string>()
+  private token?: () => Promise<string>
+  private timers = new Map<string, ReturnType<typeof setTimeout>>()
+  private save(next: Partial<Cache>) {
+    const cache = { ...this.cache, ...next }
+    localStorage.setItem(key(this.owner), JSON.stringify(cache))
+    this.cache = cache
+  }
+  get available() {
+    const all = [...this.cache.drafts.map((d) => d.book), ...this.cache.installed, ...this.system]
+    return all.filter((b, i) => all.findIndex((x) => x.id === b.id) === i)
+  }
+  get current() {
+    return (
+      this.cache.installed.find((b) => b.id === this.cache.active) ??
+      this.available.find((b) => b.id === this.cache.active) ??
+      bundled[0]
+    )
+  }
+  place(b: Book) {
+    return this.cache.places[b.id]
+  }
+  activate(b: Book) {
+    const installed = [b, ...this.cache.installed.filter((x) => x.id !== b.id)]
+    this.save({ active: b.id, installed })
+  }
+  remember(b: Book, step: string, preferences = this.place(b)?.preferences ?? {}) {
+    const old = this.place(b)
+    if (old?.step === step && old.version === b.version && old.preferences === preferences) return
+    const place = { step, version: b.version, preferences }
+    this.save({ places: { ...this.cache.places, [b.id]: place } })
+    clearTimeout(this.timers.get(b.id))
+    const db = this.db
+    if (db)
+      this.timers.set(
+        b.id,
+        setTimeout(() => {
+          this.timers.delete(b.id)
+          void setDoc(doc(db, 'users', this.owner, 'enrollments', b.id), {
+            payload: JSON.stringify(place)
+          }).catch((e) => {
+            if (this.db === db) this.message = e.message
+          })
+        }, 350)
+      )
+  }
+  open(owner = '', db?: Firestore, claim = false, token?: () => Promise<string>) {
+    this.timers.forEach(clearTimeout)
+    this.timers.clear()
+    this.stops.splice(0).forEach((stop) => stop())
+    this.running = new Set()
+    this.owner = owner
+    this.db = db
+    this.token = token
+    this.listings = []
+    this.system = bundled
+    this.message = ''
+    this.cache = read(owner)
+    if (!owner || !db) return
+    if (claim) {
+      const local = read('')
+      if (local.drafts.length) {
+        const drafts = local.drafts.map((d) => ({ ...d, pending: true, base: '' }))
+        this.save({
+          drafts: [...drafts, ...this.cache.drafts],
+          places: { ...local.places, ...this.cache.places }
+        })
+        localStorage.removeItem(key(''))
+      }
+    }
+    const fail = (e: Error) => {
+      if (db === this.db) this.message = 'Course sync paused · ' + e.message
+    }
+    const retry = () => {
+      for (const d of this.cache.drafts) if (d.pending) void this.push(d)
+    }
+    window.addEventListener('online', retry)
+    this.stops.push(() => window.removeEventListener('online', retry))
+    retry()
+    this.stops.push(
+      onSnapshot(
+        collection(db, 'users', owner, 'drafts'),
+        (snap) => {
+          if (db !== this.db || snap.metadata.hasPendingWrites || snap.metadata.fromCache) return
+          const drafts = this.cache.drafts.filter((d) => d.pending)
+          for (const row of snap.docs) {
+            if (drafts.some((d) => d.book.id === row.id)) continue
+            try {
+              const book = JSON.parse(row.data().payload)
+              if (book.id !== row.id || book.version !== row.data().version) throw Error('Invalid draft')
+              drafts.push({ book: validate(book), base: book.version, pending: false })
+            } catch {
+              this.message = 'A draft failed validation.'
+            }
+          }
+          this.save({ drafts })
+        },
+        fail
+      )
+    )
+    this.stops.push(
+      onSnapshot(
+        collection(db, 'users', owner, 'enrollments'),
+        (snap) => {
+          if (db !== this.db || snap.metadata.hasPendingWrites) return
+          const places = { ...this.cache.places }
+          for (const d of snap.docs)
+            try {
+              const place = JSON.parse(d.data().payload)
+              if (
+                typeof place.step === 'string' &&
+                place.preferences &&
+                typeof place.preferences === 'object' &&
+                !this.timers.has(d.id)
+              )
+                places[d.id] = place
+            } catch {
+              continue
+            }
+          this.save({ places })
+        },
+        fail
+      )
+    )
+    this.stops.push(
+      onSnapshot(
+        query(collection(db, 'catalog'), orderBy('publishedAt', 'desc'), limit(50)),
+        (snap) => {
+          if (db !== this.db) return
+          this.listings = snap.docs.map((d) => d.data() as Listing)
+          // Fetch signed-in system material from the same immutable store as user courses.
+          for (const row of this.listings.filter((x) => x.system)) {
+            void this.fetch(row.id, row.version)
+              .then((b) => {
+                if (
+                  this.db !== db ||
+                  !this.listings.some((x) => x.system && x.id === b.id && x.version === b.version)
+                )
+                  return
+                const known = this.system.some((x) => x.id === b.id)
+                this.system = known
+                  ? this.system.map((x) => (x.id === b.id ? b : x))
+                  : [...this.system, b]
+              })
+              .catch(fail)
+          }
+        },
+        fail
+      )
+    )
+  }
+  store(book: Book, base: string) {
+    validate(book)
+    const existing = this.cache.drafts.find((d) => d.book.id === book.id)
+    if (existing && base !== existing.book.version)
+      throw Error('This draft changed. Save a copy to keep your edits.')
+    const draft = { book, base: existing?.base ?? '', pending: !!this.db }
+    this.save({ drafts: [draft, ...this.cache.drafts.filter((d) => d.book.id !== book.id)] })
+    void this.push(draft)
+  }
+  private async push(d: Draft) {
+    const db = this.db
+    const { book, base } = d
+    if (!db || this.running.has(book.id)) return
+    const running = this.running
+    running.add(book.id)
+    const ref = doc(db, 'users', this.owner, 'drafts', book.id)
+    try {
+      await runTransaction(db, async (tx) => {
+        const remote = (await tx.get(ref)).data()
+        if (remote?.version === book.version) return
+        if ((remote?.version ?? '') !== base)
+          throw Error('Draft conflict. Save your local edits as a copy.')
+        tx.set(ref, { payload: JSON.stringify(book), version: book.version })
+      })
+      if (this.db !== db) return
+      this.save({
+        drafts: this.cache.drafts.map((x) =>
+          x.book.id === book.id
+            ? { ...x, base: book.version, pending: x.book.version !== book.version }
+            : x
+        )
+      })
+      running.delete(book.id)
+      const next = this.cache.drafts.find((x) => x.book.id === book.id)
+      if (next?.pending) void this.push(next)
+    } catch (e) {
+      running.delete(book.id)
+      if (this.db === db) this.message = 'Draft saved locally · ' + String(e)
+    }
+  }
+  async fetch(id: string, version?: string) {
+    const db = this.db
+    if (!db || !/^[a-zA-Z0-9_-]{1,64}$/.test(id)) throw Error('Choose a published course.')
+    const ref = doc(db, 'catalog', id)
+    const v = version ?? (await getDocFromServer(ref)).data()?.version
+    if (!v || !/^[a-zA-Z0-9_-]{1,64}$/.test(v)) throw Error('Unknown course version.')
+    const data = (await getDocFromServer(doc(ref, 'releases', v))).data()
+    if (!data || (await digest(data.payload)) !== data.digest || this.db !== db)
+      throw Error('Release unavailable or incomplete.')
+    const book = validate(JSON.parse(data.payload))
+    if (book.id !== id || book.version !== v) throw Error('Unexpected course version.')
+    return book
+  }
+  async publish(book: Book) {
+    const db = this.db
+    if (!db || !this.token) throw Error('Sign in to publish.')
+    const project = db.app.options.projectId!
+    const url =
+      project === 'demo-cubing'
+        ? 'http://127.0.0.1:15312/demo-cubing/us-central1/'
+        : 'https://us-central1-' + project + '.cloudfunctions.net/'
+    const token = await this.token()
+    if (this.db !== db) return
+    const response = await fetch(url + 'publishCourse', {
+      method: 'POST',
+      headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ data: { id: book.id, version: book.version } })
+    })
+    const body = await response.json()
+    if (!response.ok || !body.result) throw Error(body.error?.message ?? 'Publication failed.')
+  }
+}

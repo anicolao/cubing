@@ -52,12 +52,28 @@ A white plus alone can be misleading. Check that all four side stickers also mat
 
 ## 2. Solve the first two layers in pairs
 
-[Study a right insertion](tests/baselines/darwin-arm64/learn/004-pair.png). Look for the white–green–orange corner and the green–orange edge. Their home is the front-right slot. The four drills isolate the last pair so you can see if your insertion disturbs another slot.
+[Study a right insertion](tests/baselines/darwin-arm64/learn/004-pair.png). Look for the white–green–orange corner and the green–orange edge. Their home is the front-right slot. The four **Basics** drills isolate the last pair so you can see if your insertion disturbs another slot.
 
 1. Find both pieces. If one is trapped in an unsolved slot, lift the slot, move the piece clear on top and restore the cross.
 2. Pair the pieces. Try to make a small block whose touching side stickers match. If they are joined incorrectly, hide one piece with a side turn, move the top and undo the side turn.
 3. Watch the pair during `R U R'`. The first turn opens the slot, U feeds in the pair and the last turn restores the cross. In the mirrored case use `F' U' F`.
 4. Check both rows on the sides. Repeat for all four slots on a full solve. Keep the same grip when tracking Bluetooth turns. Use the corresponding faces for slots on other sides.
+
+### From one pair to four
+
+Open **Learn → F2L → Fridrich**. Start with 18 and 11, the two inserts highlighted in [Fridrich’s advice](https://ws2.binghamton.edu/fridrich/f2l.html). In 18 the edge is across the top from the corner. Watch the first turn of `F' U' F` bring the corner into the edge’s path. In 11 the pieces touch. Try Sledgehammer and watch how the last turn restores the cross. If the piece you want is stuck in the front-right slot during a solve, use `F' U F` to bring it up. Check where its partner will land first.
+
+The [numbered table](https://ws2.binghamton.edu/fridrich/Mike/middle.html) uses a white cross on top. We keep the front-right slot and put white on the bottom by exchanging U with D, F with R and B with L. Turn directions stay the same. Compare **5a** with **5b**, then **14a** with **14b**. They solve the same target pair in different ways. Time each with **Practise this case**.
+
+Try **Mirrors** when the stickers face the other way. Reflecting swaps front with right and back with left, and reverses each quarter turn. Cases 2, 5 and 7 already cover their own reflections. **Learn → Spaced → Full F2L** uses one solution per position, taking the first alternative for 5 and 14. It covers 22 originals and 19 reflections over successive 20-problem sessions.
+
+**Worked solves** follows [seven routes from one scramble](https://ws2.binghamton.edu/fridrich/examples.html). The trainer uses the same moves with its usual centre colours. Each route starts immediately after its cross. Expand **Starting scramble and cross** to see how it got there.
+
+- **Cross I** has three routes. Compare the first slot chosen on each. In Route 1 the bottom face moves partway through. Play the last two blocks together and check when all the side colours line up. In **Follow along**, the written `D2` counts as a move. Use **Reset to start** to retry.
+- **Cross II** has three openings. Stop after the last numbered block and try to find your own finish. Fridrich leaves the remaining pairs to the reader. Blocks labelled **Trainer finish** supply one way to complete them. In timed practice any complete F2L succeeds.
+- **Cross III** has one route. During the first three turns, try to locate the pieces for the second slot before watching the next block.
+
+For the extracted move lists and how to reproduce them, see [algorithm sources](data/README.md).
 
 ## 3. Two-look OLL
 

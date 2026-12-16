@@ -21,15 +21,18 @@ pub fn named(name: &str) -> bool {
         .starts_with("GAN-")
 }
 
-// Each quarter turn occupies one nibble, with 0xf marking unused space.
 // Only the standalone round-trip test queues a turn with its inverse.
-// Multi-axis runs have a separate, strictly bounded encoder below.
 pub fn packet(moves: &[&str]) -> Result<[u8; 18]> {
     match moves {
         [_] => {}
         [turn, undo] if undo.strip_suffix('\'') == Some(*turn) => {}
         _ => return Err("Expected one motor turn or a turn and its inverse".into()),
     }
+    encode(moves)
+}
+
+// Each quarter turn occupies one nibble, with 0xf marking unused space.
+fn encode(moves: &[&str]) -> Result<[u8; 18]> {
     let mut bytes = [0xff; 18];
     for (i, &token) in moves.iter().enumerate() {
         let face = token.strip_suffix('\'').unwrap_or(token);
@@ -52,16 +55,7 @@ pub fn burst(moves: &[&str]) -> Result<[u8; 18]> {
     if !(1..=4).contains(&moves.len()) {
         return Err("Expected one to four quarter turns.".into());
     }
-    let mut bytes = [0xff; 18];
-    for (i, token) in moves.iter().enumerate() {
-        let code = packet(&[token])?[0];
-        if i % 2 == 0 {
-            bytes[i / 2] = code;
-        } else {
-            bytes[i / 2] = (bytes[i / 2] & 0xf0) | (code >> 4);
-        }
-    }
-    Ok(bytes)
+    encode(moves)
 }
 
 pub struct Robot {

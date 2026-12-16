@@ -1,5 +1,16 @@
 // Fixed right-handed frame. Yellow on top, green at the front.
+export type Turn = { token: string; time: number }
 export const faces = 'URFDLB'
+export const faceColours = ['Yellow', 'Orange', 'Green', 'White', 'Red', 'Blue']
+export const faceMoves = (face: string) => [face, face + "'", face + '2']
+export const moveNames = [...faces].flatMap(faceMoves)
+export function validPrefix(row: string[]) {
+  const bad = row.findIndex((t) => !moveNames.includes(t))
+  return bad < 0 ? row : row.slice(0, bad)
+}
+export const isQuarterTurn = (token: string) => /^[URFDLB]'?$/.test(token)
+export const isFrame = (frame: string) =>
+  frame.length === faces.length && [...faces].every((f) => frame.includes(f))
 export const colors = ['#ffda47', '#ff853a', '#2bd7a0', '#f3f7ff', '#ff5364', '#518bfd']
 export type Vec = [number, number, number]
 export const normals: Vec[] = [
@@ -33,14 +44,21 @@ export const stickers = normals.flatMap((normal, face) => {
   }))
 })
 export const solved = stickers.map((s) => s.face)
+export const labels = stickers.map((_, i) => i)
+// Every sticker on the same physical piece shares a position.
+const positions = stickers.map(({ pos }) => pos.join())
+export const pieces = positions.map((pos) => labels.filter((j) => positions[j] === pos))
+export const pieceSlots = pieces.filter((piece, i) => piece[0] === i)
+
+const address = (pos: Vec, normal: Vec) => pos.join() + ':' + normal.join()
+const stickerIndex = new Map(stickers.map(({ pos, normal }, i) => [address(pos, normal), i]))
+export const stickerAt = (pos: Vec, normal: Vec) => stickerIndex.get(address(pos, normal)) ?? -1
+
 const turns = normals.map((axis) =>
   stickers.map(({ pos, normal }, i) => {
     if (dot(pos, axis) !== 1) return i
-    const source = (v: Vec) =>
-      rotate(v, axis, Math.PI / 2)
-        .map(Math.round)
-        .join()
-    return stickers.findIndex((s) => s.pos.join() === source(pos) && s.normal.join() === source(normal))
+    const source = (v: Vec) => rotate(v, axis, Math.PI / 2).map(Math.round) as Vec
+    return stickerAt(source(pos), source(normal))
   })
 )
 export function move(state: number[], token: string) {
@@ -51,19 +69,22 @@ export function move(state: number[], token: string) {
   return state
 }
 export const apply = (moves: string[], start = solved) => moves.reduce(move, start)
-export const inverse = (moves: string[]) =>
-  moves.toReversed().map((m) => (m.endsWith('2') ? m : m.endsWith("'") ? m[0] : m + "'"))
+export const inverseTurn = (m: string) => (m.endsWith('2') ? m : m.endsWith("'") ? m[0] : m + "'")
+export const inverse = (moves: string[]) => moves.toReversed().map(inverseTurn)
 export type Goal = 'cross' | 'pair' | 'edges' | 'orient' | 'corners' | 'solve'
+// Lesson completion and the corresponding method masks use the same goalTests.
+// Method masks omit fixed centres, while lesson checks include them.
+export const goalTests: Record<Goal, (pos: Vec, face: number) => boolean> = {
+  cross: ([x, y, z]) => y === -1 && x * z === 0,
+  pair: ([, y]) => y < 1,
+  edges: ([x, y, z], face) => y < 1 || (face === 0 && x * z === 0),
+  orient: ([, y], face) => y < 1 || face === 0,
+  corners: ([x, y, z], face) => y < 1 || face === 0 || x * z !== 0,
+  solve: () => true
+}
 export function reached(state: number[], goal: Goal) {
-  return stickers.every(({ face, pos: [x, y, z] }, i) => {
-    const matched = state[i] === face
-    if (goal === 'cross') return y !== -1 || x * z !== 0 || matched
-    if (goal === 'pair') return y === 1 || matched
-    if (goal === 'edges') return (y === 1 && (face !== 0 || x * z !== 0)) || matched
-    if (goal === 'orient') return (y === 1 && face !== 0) || matched
-    if (goal === 'corners') return (y === 1 && face !== 0 && x * z === 0) || matched
-    return matched
-  })
+  const required = goalTests[goal] ?? goalTests.solve
+  return stickers.every(({ face, pos }, i) => !required(pos, face) || state[i] === face)
 }
 // GAN uses white up and green front. Rotate that reference 180° around F.
 export function ganTurn(token: string) {

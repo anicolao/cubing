@@ -1,13 +1,15 @@
+import { emit, simulateRadio } from '../radio.ts'
 import { quarters } from '../../src/lib/sequence.ts'
 import { test, expect, type Page } from '@playwright/test'
 import { blueBlock, rolledBlocks } from '../roux.ts'
 import { story } from './story.ts'
-import { solved, apply, inverse, colors, faces } from '../../src/lib/cube.ts'
+import { solved, apply, inverse, colors, faces, pieces } from '../../src/lib/cube.ts'
 import { courses } from '../../src/lib/lessons.ts'
+import { recognitionSet } from '../../src/lib/fridrich.ts'
 const click = (page: Page, name: string) => page.getByRole('button', { name, exact: true }).click()
 const title = (page: Page, name: string) =>
   expect(page.getByRole('heading', { name, exact: true })).toBeVisible()
-async function cube(page: Page, state: number[], panels = 'LBD') {
+async function cube(page: Page, state: number[], panels = 'LBD', focus?: string) {
   await expect(page.locator('[data-state]')).toHaveAttribute('data-state', state.join(''))
   const views = page.locator('[data-face]')
   await expect(views).toHaveCount(panels.length)
@@ -25,10 +27,33 @@ async function cube(page: Page, state: number[], panels = 'LBD') {
       .map((x) => parseInt(x, 16))
       .join(', ') +
     ')'
+  // Inspect every reflected sticker independently of the app's mask calculation.
+  const visible = (i: number) => {
+    const piece = pieces[i]
+    if (!focus || piece.length === 1) return true
+    const colors = piece.map((j) => faces[state[j]])
+    if (focus === 'cross') return piece.length === 2 && colors.includes('D')
+    if (focus === 'edges') return piece.length === 2 || !colors.includes('U')
+    if (focus === 'corners') return piece.length === 3 || !colors.includes('U')
+    return (
+      (piece.length === 2 && colors.includes('D')) ||
+      (colors.every((c) => focus.includes(c) || c === 'D') &&
+        focus.split('').every((c) => colors.includes(c)))
+    )
+  }
+  if (focus)
+    expect(state.filter((_, i) => visible(i))).toHaveLength(
+      focus === 'cross' ? 14 : focus === 'edges' ? 42 : focus === 'corners' ? 46 : 19
+    )
   expect(actual).toEqual(
     [...panels].map((face) => {
       const start = faces.indexOf(face) * 9
-      return { face, colors: state.slice(start, start + 9).map((i) => rgb(colors[i])) }
+      return {
+        face,
+        colors: state
+          .slice(start, start + 9)
+          .map((i, k) => rgb(visible(start + k) ? colors[i] : '#505d70'))
+      }
     })
   )
 }
@@ -41,7 +66,7 @@ test('Explore the four CFOP stages', async ({ page }, info) => {
     () => page.goto('/'),
     async () => {
       await title(page, 'Align a white edge')
-      await cube(page, courses[0][0].start)
+      await cube(page, courses[0][0].start, 'LBD', 'cross')
     }
   )
   await s.step(
@@ -51,7 +76,7 @@ test('Explore the four CFOP stages', async ({ page }, info) => {
       await page.keyboard.press('ArrowRight')
       await page.keyboard.press('ArrowRight')
     },
-    () => cube(page, apply(['U', 'F2'], courses[0][0].start))
+    () => cube(page, apply(['U', 'F2'], courses[0][0].start), 'LBD', 'cross')
   )
   await s.step(
     'rotate',
@@ -65,7 +90,7 @@ test('Explore the four CFOP stages', async ({ page }, info) => {
       await page.mouse.move(x - 136, y)
       await page.mouse.up()
     },
-    () => cube(page, apply(['U', 'F2'], courses[0][0].start), 'RBD')
+    () => cube(page, apply(['U', 'F2'], courses[0][0].start), 'RBD', 'cross')
   )
   for (const [i, id] of ['pair', 'oll', 'pll'].entries()) {
     const lesson = courses[i + 1][0]
@@ -79,7 +104,7 @@ test('Explore the four CFOP stages', async ({ page }, info) => {
           .click(),
       async () => {
         await title(page, lesson.title)
-        await cube(page, lesson.start)
+        await cube(page, lesson.start, 'LBD', id === 'pair' ? 'FR' : id === 'oll' ? 'edges' : 'corners')
       }
     )
   }
@@ -87,93 +112,6 @@ test('Explore the four CFOP stages', async ({ page }, info) => {
 })
 
 // Supply the native transport boundary only. The app creates a real Tauri Channel.
-async function simulateRadio(page: Page, reconnect = false) {
-  await page.addInitScript((reconnect) => {
-    let attempts = 0
-    if (reconnect) {
-      localStorage.setItem('device', JSON.stringify({ name: 'MG3iXXX [MG3iabc]', id: 'monster' }))
-      localStorage.setItem('address:monster', 'AA:BB:CC:DD:EE:FF')
-    }
-    let send: (event: unknown) => void, drop: (e: string) => void
-    let index = 0
-    let stopScan: () => void
-    Object.assign(window, {
-      isTauri: true,
-      __TAURI_INTERNALS__: {
-        transformCallback(cb: typeof send) {
-          send = cb
-          return 1
-        },
-        invoke(command: string, args: { value: string; id: string; address: string }) {
-          if (command === 'history') {
-            if (args.value)
-              localStorage.setItem(
-                'db',
-                JSON.stringify([
-                  JSON.parse(args.value),
-                  ...JSON.parse(localStorage.getItem('db') ?? '[]')
-                ])
-              )
-            return Promise.resolve(localStorage.getItem('db') || '[]')
-          }
-          if (command === 'scan') {
-            sessionStorage.setItem('scans', String(Number(sessionStorage.getItem('scans')) + 1))
-            const found = send
-            queueMicrotask(() => found({ index: 0, message: { name: 'GAN iCarry', id: 'test' } }))
-            const later = () =>
-              found({ index: 1, message: { name: 'MG3iXXX [MG3iabc]', id: 'monster' } })
-            window.addEventListener('wake-monster', later, { once: true })
-            window.addEventListener('scan-ended', () => stopScan(), { once: true })
-            return new Promise<void>(
-              (resolve) =>
-                (stopScan = () => {
-                  window.removeEventListener('wake-monster', later)
-                  resolve()
-                })
-            )
-          }
-          if (command === 'stop_scan') {
-            stopScan()
-            return Promise.resolve()
-          }
-          if (command === 'connect') {
-            sessionStorage.setItem(
-              'connections',
-              String(Number(sessionStorage.getItem('connections')) + 1)
-            )
-            if (reconnect) {
-              if (args.id !== 'monster' || args.address !== 'AA:BB:CC:DD:EE:FF')
-                throw Error('Wrong cube or address')
-              attempts++
-              if (attempts <= 2) return Promise.reject('Connection timed out.')
-              if (attempts === 3) return new Promise((_, reject) => (drop = reject))
-            }
-            index = 0
-            send({ index: index++, message: { kind: 'ready' } })
-            return new Promise((_, reject) => (drop = reject))
-          }
-          if (command === 'disconnect') {
-            drop('Cancelled')
-            return Promise.resolve()
-          }
-          throw Error(command)
-        }
-      }
-    })
-    window.addEventListener('cube', (e) => {
-      const message = (e as CustomEvent).detail
-      if (message.token === 'drop') drop('Cube disconnected')
-      else send({ index: index++, message })
-    })
-  }, reconnect)
-}
-const emit = (page: Page, token: string, time = 0) =>
-  page.evaluate((detail) => window.dispatchEvent(new CustomEvent('cube', { detail })), {
-    kind: 'turn',
-    token,
-    time
-  })
-
 test('Use a smart cube and replay a saved attempt', async ({ page }, info) => {
   const s = story(page, info, 'controller', 'Control a virtual case with a simulated GAN cube')
   await simulateRadio(page)
@@ -223,7 +161,7 @@ test('Use a smart cube and replay a saved attempt', async ({ page }, info) => {
     await expect(pill.locator('.turn-light')).toHaveCSS('opacity', '0')
     await expect(pill.locator('.last-turn')).toHaveText("R'")
     await title(page, 'CFOP essentials')
-    await cube(page, courses[0][0].start)
+    await cube(page, courses[0][0].start, 'LBD', 'cross')
   })
   await s.step(
     'armed',
@@ -231,7 +169,7 @@ test('Use a smart cube and replay a saved attempt', async ({ page }, info) => {
     () => emit(page, 'L'),
     async () => {
       await title(page, 'Virtual practice')
-      await cube(page, courses[0][0].start)
+      await cube(page, courses[0][0].start, 'LBD', 'cross')
     }
   )
   await s.step(
@@ -245,7 +183,7 @@ test('Use a smart cube and replay a saved attempt', async ({ page }, info) => {
     async () => {
       await expect(page.locator('.stats')).toContainText('1.25 s')
       await expect(page.locator('.success')).toContainText('Case complete')
-      await cube(page, apply(['U', 'F2'], courses[0][0].start))
+      await cube(page, apply(['U', 'F2'], courses[0][0].start), 'LBD', 'cross')
     }
   )
   await s.step(
@@ -253,7 +191,7 @@ test('Use a smart cube and replay a saved attempt', async ({ page }, info) => {
     'Restore the same virtual position without undoing the physical turns',
     () => emit(page, 'L'),
     async () => {
-      await cube(page, courses[0][0].start)
+      await cube(page, courses[0][0].start, 'LBD', 'cross')
       await expect(page.locator('.stats')).toContainText('0 turns')
     }
   )
@@ -420,7 +358,7 @@ test('Advance from OLL to PLL with the cube', async ({ page }, info) => {
       await title(page, 'Adjacent corners')
       await expect(active).toContainText('2-look PLL')
       await expect(label).toHaveText('2-look PLL · Case 01 / 06')
-      await cube(page, courses[3][0].start)
+      await cube(page, courses[3][0].start, 'LBD', 'corners')
     }
   )
   await s.step(
@@ -431,7 +369,7 @@ test('Advance from OLL to PLL with the cube', async ({ page }, info) => {
       await title(page, 'Line')
       await expect(active).toContainText('2-look OLL')
       await expect(label).toHaveText('2-look OLL · Case 01 / 10')
-      await cube(page, courses[2][0].start)
+      await cube(page, courses[2][0].start, 'LBD', 'edges')
     }
   )
   s.finish()
@@ -929,7 +867,7 @@ test('Learn a trigger and locate it in a full algorithm', async ({ page }, info)
     async () => {
       await title(page, 'Sexy move')
       await expect(page.locator('.tokens button')).toHaveText(sexy)
-      await cube(page, apply(inverse(sexy)))
+      await cube(page, apply(inverse(sexy)), 'LBD', 'FR')
     }
   )
   await s.step(
@@ -944,7 +882,7 @@ test('Learn a trigger and locate it in a full algorithm', async ({ page }, info)
         if (i) {
           await emit(page, 'U')
           await emit(page, 'U')
-          await cube(page, apply(inverse(sexy)))
+          await cube(page, apply(inverse(sexy)), 'LBD', 'FR')
         }
         for (const t of ['L', 'D', "L'", "D'"]) await emit(page, t)
       }
@@ -952,7 +890,7 @@ test('Learn a trigger and locate it in a full algorithm', async ({ page }, info)
     async () => {
       await expect(page.getByRole('status')).toHaveText('Sequence complete')
       await expect(count).toHaveAttribute('value', '1')
-      await cube(page, solved)
+      await cube(page, solved, 'LBD', 'FR')
       expect(await page.evaluate(() => localStorage.getItem('db'))).toBeNull()
     }
   )
@@ -966,7 +904,7 @@ test('Learn a trigger and locate it in a full algorithm', async ({ page }, info)
     },
     async () => {
       await expect(page.locator('.tokens .highlight')).toHaveText(sexy)
-      await cube(page, courses[2][0].start)
+      await cube(page, courses[2][0].start, 'LBD', 'edges')
     }
   )
   await s.step(
@@ -1003,7 +941,7 @@ test('Learn a trigger and locate it in a full algorithm', async ({ page }, info)
         /R′.*right forefinger for F\..*with R,.*right thumb for F′/
       )
       await expect(page.locator('.tokens button')).toHaveText(sledge)
-      await cube(page, apply(inverse(sledge)))
+      await cube(page, apply(inverse(sledge)), 'LBD', 'FR')
       await click(page, 'Next example')
     },
     async () => {
@@ -1025,7 +963,7 @@ test('Learn a trigger and locate it in a full algorithm', async ({ page }, info)
   await expect(page.locator('.tokens .highlight')).toHaveText(sledge)
   await click(page, 'Timed practice')
   await title(page, 'Virtual practice')
-  await cube(page, courses[3][1].start)
+  await cube(page, courses[3][1].start, 'LBD', 'corners')
   s.finish()
 })
 
@@ -1055,7 +993,7 @@ test('Play only the selected trigger, then resume or switch lesson', async ({ pa
   await click(page, 'Cases')
   await page.clock.runFor(3200)
   await title(page, 'Align a white edge')
-  await cube(page, courses[0][0].start)
+  await cube(page, courses[0][0].start, 'LBD', 'cross')
 })
 
 test('Start at a shared scramble, resume the next position and retry a saved one on a phone', async ({
@@ -1210,7 +1148,7 @@ test('Spaced repetition on a smart cube', async ({ page }, info) => {
         'Reveal the case without a name or solution',
         () => page.clock.runFor(3000),
         async () => {
-          await cube(page, courses[1][0].start)
+          await cube(page, courses[1][0].start, 'LBD', 'FR')
           await expect(page.getByText('Insert on the right')).toHaveCount(0)
         }
       )
@@ -1378,4 +1316,101 @@ test('Switching remembers both paired cubes and forgetting removes just that ID'
   await expect(page.getByRole('button', { name: 'Connect cube' })).toBeVisible()
   await page.evaluate(() => window.dispatchEvent(new Event('wake-monster')))
   await expect(page.locator('.connected')).toHaveAccessibleName('MG3iXXX [MG3iabc]')
+})
+
+test('Study Fridrich pairs and solve from a shared cross', async ({ page }, info) => {
+  const s = story(page, info, 'fridrich', 'Explore Fridrich’s F2L examples')
+  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') })
+  await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'))
+  const play = async (moves: string[]) => {
+    for (const t of quarters(moves)) {
+      await page.clock.runFor(120)
+      await page.keyboard.press((t.endsWith("'") ? 'Shift+' : '') + t[0].toLowerCase())
+    }
+  }
+  const select = page.getByLabel('F2L lesson')
+  const lesson = (name: string) => courses[1].find((c) => c.title === name)!
+  const check = async (name: string) => {
+    await title(page, name)
+    await cube(page, lesson(name).start, 'LBD', 'FR')
+  }
+  const numbered = 'F2L 11 · Four-turn insert'
+  await s.step(
+    'numbered',
+    'Find Sledgehammer in case 11',
+    async () => {
+      await page.goto('/')
+      await page.locator('.stages button').nth(1).click()
+      await click(page, 'Fridrich 24')
+      await select.selectOption({ label: numbered })
+    },
+    () => check(numbered)
+  )
+  await s.step(
+    'mirror',
+    'Compare the reflected insert',
+    async () => {
+      await click(page, 'Mirrors 19')
+      await select.selectOption({ label: 'F2L 11 mirror · Four-turn insert' })
+    },
+    () => check('F2L 11 mirror · Four-turn insert')
+  )
+  await s.step(
+    'worked',
+    'Study a Cross II opening and its trainer finish on a phone',
+    async () => {
+      await page.setViewportSize({ width: 390, height: 844 })
+      await click(page, 'Worked solves 7')
+      await select.selectOption({ label: 'Cross II · Route 3' })
+      await page.getByText('Starting scramble and cross').click()
+    },
+    async () => {
+      await check('Cross II · Route 3')
+      await expect(page.getByText('Trainer finish', { exact: true })).toHaveCount(1)
+    }
+  )
+  const worked = lesson('Cross II · Route 3')
+  const clip = worked.route!.clips[1]
+  await click(page, 'Play block 2')
+  await cube(page, apply(worked.moves.slice(0, clip.at), worked.start), 'LBD', 'BR')
+  await page.clock.runFor((clip.length + 1) * 700)
+  await cube(page, apply(worked.moves.slice(0, clip.at + clip.length), worked.start), 'LBD', 'FL')
+  const first = lesson('Cross I · Route 1')
+  await s.step(
+    'follow',
+    'Follow the first route through its bottom half turn',
+    async () => {
+      await page.setViewportSize({ width: 1240, height: 900 })
+      await select.selectOption({ label: first.title })
+      await click(page, 'Follow along')
+      await play(first.moves)
+    },
+    async () => {
+      await cube(page, apply(first.moves, first.start), 'LBD', 'FL')
+      await expect(page.getByLabel('Moves completed')).toHaveJSProperty('value', first.moves.length)
+    }
+  )
+  s.finish()
+  await click(page, 'Practise this case')
+  const block = first.moves.slice(0, first.route!.clips[1].at)
+  await play(['R', "R'", ...block.slice(0, -1)])
+  await cube(page, apply(block.slice(0, -1), first.start), 'LBD', 'BR')
+  await play(block.slice(-1))
+  await cube(page, apply(block, first.start), 'LBD', 'FR')
+  await click(page, 'Review lesson')
+  await click(page, 'Watch demo')
+  await click(page, 'Spaced repetition')
+  await expect(page.getByRole('button', { name: /Full F2L.*41 cases/ })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  )
+  await click(page, 'Start 20 problems')
+  await page.clock.runFor(3500)
+  const state = await page.locator('[data-state]').getAttribute('data-state')
+  const problem = recognitionSet.find((c) => c.start.join('') === state)!
+  expect(problem).toBeDefined()
+  await play(problem.moves)
+  await expect(page.getByRole('status')).toContainText('Solved!')
+  await click(page, 'End session')
+  await expect(page.getByText('Correct 1 / 1')).toBeVisible()
 })

@@ -1,26 +1,20 @@
-import { inverse, move, solved, stickers } from './cube.ts'
+import { inverseTurn, move, solved, stickers, labels as indices, pieces, pieceSlots } from './cube.ts'
 import { moveNames, type Target } from './method.ts'
 
-const indices = solved.map((_, i) => i)
-const pieces = indices.map((i) =>
-  indices.filter((j) => stickers[i].pos.join() === stickers[j].pos.join())
-)
 const key = (state: number[], i: number) =>
   pieces[i]
     .map((j) => state[j])
     .sort()
     .join('')
 // The inverse sticker permutation sends each old location to its new one.
-const forward = moveNames.map((m) => move(indices, inverse([m])[0]))
+const forward = moveNames.map((m) => move(indices, inverseTurn(m)))
 
 type Group = { from: number[]; to: number[] }
 function project(start: number[], mask: string) {
   const groups: Group[] = []
   const singles = new Map<string, number[]>()
   const fixed = new Set<number>()
-  for (const i of indices) {
-    const piece = pieces[i]
-    if (i !== piece[0]) continue
+  for (const piece of pieceSlots) {
     const selected = piece.filter((j) => mask[j] === '1')
     if (!selected.length) continue
     const j = selected[0]
@@ -53,7 +47,7 @@ function project(start: number[], mask: string) {
 // fit in a small direct-index table. Never sum costs of different tables:
 // a single move can make progress in several of them.
 const locations = [2, 3].map((n) => indices.filter((i) => pieces[i].length === n))
-const inverseMove = moveNames.map((t) => moveNames.indexOf(inverse([t])[0]))
+const inverseMove = moveNames.map((t) => moveNames.indexOf(inverseTurn(t)))
 const pairs = 24 * 24
 type Pattern = Group & { unordered: boolean }
 function patterns(groups: Group[]) {
