@@ -6,8 +6,8 @@
       "id": "pair",
       "caption": "Choose the mounted cube and the next cube",
       "image": {
-        "blobDigest": "sha256:d28e5180691640eeb9151e254467e08ff6e41ae74cd21a2e3fa6cd4ab7362dc7",
-        "byteLength": 119341,
+        "blobDigest": "sha256:2685d6045a3422f62b2218100a8542510b8876f15d4e6795603a68821a514520",
+        "byteLength": 119340,
         "width": 1240,
         "height": 920
       }
@@ -16,7 +16,7 @@
       "id": "armed",
       "caption": "Connect all three devices without moving the robot",
       "image": {
-        "blobDigest": "sha256:feecb9d766d2f735d5203b180406f941c1b644a810348fb856ba477ed56075ab",
+        "blobDigest": "sha256:4db784512d1f76eabbcdb3b38b5236285d6c4c84874c101791680b2ec8fb93fe",
         "byteLength": 242206,
         "width": 1240,
         "height": 920

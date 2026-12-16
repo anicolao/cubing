@@ -16,8 +16,8 @@
       "id": "pll",
       "caption": "Advance with U to the first PLL case with yellow already on top",
       "image": {
-        "blobDigest": "sha256:b7560f8b9ae3dc3dcad5cfcdbc65d3f6774bf6b8d185eb8794fc17c034adbffa",
-        "byteLength": 254970,
+        "blobDigest": "sha256:3e58536bcc24fd70d1959c08b348bc2d514197cc305599acd150ce31bfe9bced",
+        "byteLength": 254965,
         "width": 1240,
         "height": 920
       }
@@ -26,8 +26,8 @@
       "id": "line",
       "caption": "Select OLL again to practise the horizontal line",
       "image": {
-        "blobDigest": "sha256:780cd4d215a8542b276cfe22ea83efa33e7fe9bc14e72baa9c104c73af7c3404",
-        "byteLength": 250385,
+        "blobDigest": "sha256:9a2500b6bac3264fcf1cddc782fc8cdddab29e871302192ee9c9c90363cbd43b",
+        "byteLength": 250383,
         "width": 1240,
         "height": 920
       }
