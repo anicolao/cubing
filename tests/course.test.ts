@@ -171,3 +171,16 @@ test('A release must match its digest, requested edition, summary and cube goals
   await assert.rejects(read({ payload: invalid, digest: await digest(invalid) }), /Enter moves/)
   await assert.rejects(publication(book, 'author'), /Enter moves/)
 })
+
+test('A free face survives course publication and rejects move sequences', async () => {
+  const b = newBook(cfop)
+  const s = b.chapters[0].steps[0]
+  s.freeFace = 'B'
+  const { metadata, payload } = await publication(b, 'author')
+  const restored = await readRelease({ ...metadata, payload }, b.id, b.version)
+  assert.equal(resolve(restored).courses[0][0].freeFace, 'B')
+  for (const invalid of ['U2', 'RU', 'x', '']) {
+    s.freeFace = invalid
+    assert.throws(() => validate(b), /free face/)
+  }
+})

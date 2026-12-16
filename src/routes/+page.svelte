@@ -48,6 +48,7 @@
   import SequencePreview from '../lib/methods/SequencePreview.svelte'
   import {
     startingMoves,
+    movesFrom,
     lessonClips,
     defaultDisplay,
     f2lLesson,
@@ -344,7 +345,7 @@
     if (reviewing) restartReview()
     else variation++
     practiceClip = 0
-    timed.reset(lesson, physical, selected)
+    timed.reset(lesson, physical, selected, training)
   }
   function go(dest: View, full = false, selected?: Sequence) {
     if (dest !== 'Learn' && dest !== 'Practice') course.leave(dest === 'Train')
@@ -449,7 +450,7 @@
       if (!physical) {
         const pass =
           lesson.grade === 'exact'
-            ? exact(lesson, result.turns)
+            ? exact(movesFrom(lesson, result.start), result.turns)
             : lesson.grade === 'unaided'
               ? !usedHint
               : lesson.grade !== 'follow'
@@ -923,7 +924,7 @@
                   value={cloud.books.place(book)?.preferences[lesson.id] ?? 0}
                   onchange={(e) => prefer(Number(e.currentTarget.value))}
                 >
-                  {#each [stages[stage].steps[index].moves, ...lesson.alternatives] as algorithm, i}
+                  {#each [stages[stage].steps[index].moves, ...(stages[stage].steps[index].alternatives ?? [])] as algorithm, i}
                     <option value={i}>{i + 1} · {algorithm.join(' ')}</option>
                   {/each}
                 </select>
@@ -966,7 +967,7 @@
                 >
                   {#if hint}<EyeOff size={16} /> Hide solution{:else}<Eye size={16} /> Show solution{/if}
                 </button>
-                {#if hint}<MoveTokens {moves} />{/if}
+                {#if hint}<MoveTokens moves={movesFrom(lesson, session.target)} />{/if}
               {/if}
               {#if f2l && !physical && !session.done && !interrupted}
                 <small class="slot-status">To finish · {openSlots(session.state).join(' · ')}</small>

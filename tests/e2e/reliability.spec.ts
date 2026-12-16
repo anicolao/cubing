@@ -229,3 +229,45 @@ test('Profile restore finishes before navigation can open a training set', async
   await page.getByRole('button', { name: /Basic F2L/ }).click()
   await expect(page.getByRole('heading', { name: 'Basic F2L' })).toBeVisible()
 })
+
+test('Spaced OLL replays the dealt U2 and credits an alternative alignment after reload', async ({
+  page
+}) => {
+  await page.addInitScript(() => {
+    Math.random = () => 0.5
+  })
+  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') })
+  await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'))
+  await page.goto('/')
+  const open = async () => {
+    await click(page, 'Spaced repetition')
+    await page.getByRole('button', { name: /2-look OLL/ }).click()
+  }
+  await open()
+  await click(page, 'Start 20 problems')
+  await page.clock.runFor(3000)
+  const line = courses[2][0]
+  const start = apply(['U2'], line.start)
+  await expect(page.locator('[data-state]')).toHaveAttribute('data-state', start.join(''))
+  await page.clock.runFor(620)
+  // Line also works directly from U2. A written U2 alignment is unnecessary.
+  for (const t of line.moves) await click(page, t)
+  await expect(page.getByRole('status')).toContainText('On pace')
+  await click(page, 'End session')
+  await expect(page.getByText('1 / 1', { exact: true })).toBeVisible()
+  const saved = await firstRecording(page)
+  expect(saved.start).toEqual(start)
+  expect(saved.turns.map((t) => t.token)).toEqual(line.moves)
+  expect(saved.turns[0].time).toEqual(620)
+  await page.reload()
+  await open()
+  await page.getByRole('button', { name: /1 \/ 20 problems/ }).click()
+  await page.locator('.columns section').first().locator('summary').first().click()
+  await expect(page.locator('.columns section').first()).toContainText('Expected F R U')
+  await expect(page.getByText('On pace', { exact: true })).toBeVisible()
+  await click(page, 'Choose set')
+  await click(page, 'Start 20 problems')
+  await page.clock.runFor(3000)
+  await click(page, 'Hint · counts as failure')
+  await expect(page.getByRole('status')).toContainText('Next U2')
+})

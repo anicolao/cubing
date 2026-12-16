@@ -1,12 +1,12 @@
 import { onDestroy, untrack } from 'svelte'
-import { satisfies, evidence, type Content } from '../book.ts'
+import { satisfies, evidence, trainingStart, type Content } from '../book.ts'
 import { uid } from '../ids.ts'
 import { newReview, reviewTurn } from '../review.ts'
 import type { Recording } from '../platform/recording.ts'
 import type { HistoryState } from '../platform/history.ts'
 import { loadDeck } from '../platform/decks.ts'
 import { type Turn } from '../session.ts'
-import { buildDeck, updateDeck, chooseProblem, timedTurn } from '../spaced.ts'
+import { answersFor, buildDeck, updateDeck, chooseProblem, timedTurn } from '../spaced.ts'
 
 export function drill(
   initial: number,
@@ -50,7 +50,11 @@ export function drill(
   let last = $derived(results.at(-1))
   let lesson = $state(0)
   let item = $derived(set.cases[lesson])
-  let review = $state.raw(newReview([]))
+  // Follow all valid prefixes so switching to an alternative never prompts an undo.
+  let paths = $state.raw([{ answer: [] as string[], review: newReview([]) }])
+  const { review, answer } = $derived(
+    paths.reduce((best, p) => (p.review.undo.length < best.review.undo.length ? p : best))
+  )
   let motion = $state.raw<{ from: number[]; token: string } | null>(null)
   let turns = $state.raw<Turn[]>([])
   let assisted = $state(false)
@@ -69,7 +73,8 @@ export function drill(
     turns = []
     assisted = false
     motion = null
-    review = newReview(item.start.slice())
+    const start = (retry ? review.start : trainingStart(item)).slice()
+    paths = answersFor(item, start).map((answer) => ({ answer, review: newReview(start) }))
     countdown = set.countdown ?? 3
     phase = document.hidden ? 'paused' : 'countdown'
     if (phase === 'paused') return
@@ -124,7 +129,10 @@ export function drill(
     if (!turns.length) first = time
     turns = [...turns, timedTurn(token, time, first, turns[0]?.time ?? Math.round(now - revealed))]
     motion = { from: review.state, token }
-    review = reviewTurn(review, item.moves, token, false)
+    paths = paths.map(({ answer, review }) => ({
+      answer,
+      review: reviewTurn(review, answer, token, false)
+    }))
     const done = satisfies(review.state, item.target ?? item.goal)
     const number = results.length + 1
     const saved = input.journal.track(
@@ -134,7 +142,7 @@ export function drill(
         physical: false,
         title: item.title,
         turns,
-        start: item.start,
+        start: review.start,
         learning: evidence(content.book, set.name, item, 'review', false, set.id),
         spaced: { run, number, assisted }
       },
@@ -163,6 +171,7 @@ export function drill(
     last,
     item,
     review,
+    answer,
     motion,
     turns,
     assisted,

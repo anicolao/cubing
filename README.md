@@ -102,15 +102,17 @@ The [generator](src/lib/scramble.ts) samples legal random 3×3 positions, exclud
 
 Open **Train → Spaced** and choose Basic cross, Basic F2L, 2-look OLL, 2-look PLL, Triggers or Full F2L. **Full F2L** trains 41 distinct pair positions. The basic set keeps its original four cases and progress. Each session presents 20 virtual problems. With a connected cube, turn U to change sets and R to start. Keep yellow on top and green in front. The physical cube can be in any state.
 
-Wait for the three-second countdown. Recognize the case from the cube and perform the lesson algorithm. After **Solved!**, the next countdown starts automatically. Turns during a countdown or celebration are ignored. A disconnect pauses the current problem. Reconnect and turn R to restart it.
+Wait for the three-second countdown. Recognize the case from the cube and perform any solution listed for that lesson. After **Solved!**, the next countdown starts automatically. Turns during a countdown or celebration are ignored. A disconnect pauses the current problem. Reconnect and turn R to restart it.
 
 - **Recognition** measures the time from the reveal to the first turn. **Execution** measures the first turn to the last, so a single-turn case has zero execution time.
-- **Wrong moves** count as a failure even if you undo them or solve the case another way. Either direction works for a half turn. **Hint** guides you through the moves and marks the attempt as assisted, which also counts as a failure.
+- **Listed solutions** all count, including the primary algorithm when you prefer an alternative. Full F2L accepts either 5a or 5b for case 5 and either 14a or 14b for case 14. Either direction works for a half turn.
+- **Free face** varies the starting alignment in timed drills and spaced repetition. For OLL, the trainer adds no turn, U, U2 or U′ after setup. Align U if needed, then do a listed algorithm. Hints and replays reflect the actual starting position.
+- **Wrong moves** means an unlisted sequence, even if it reaches the goal. Undoing a mistake helps finish the problem but still counts as a miss. **Hint** guides you through the moves and marks the attempt as assisted, which also counts as a failure.
 - A correct response is slow if either time exceeds the corresponding average for the selected set before that attempt. The first correct answer sets the initial pace. Each subsequent correct answer contributes 20% to the new exponential moving average.
 
 Spacing counts problems in the same set across sessions. After one intervening problem a failure is due again. A slow case is due after two. On-pace cases earn progressively longer intervals. The trainer prioritizes due failures, then slow cases, and brings forward overdue cases to keep the whole set in rotation.
 
-Expand a problem in **Session review** to see your turns, the expected algorithm and the earlier pace. **All sessions** shows per-case averages and failure counts. Reopen completed or partial sessions from **Past sessions** in the selected set. Results stay local when signed out and use private backup when signed in.
+Expand a problem in **Session review** to see your turns, the matched solution (or the suggested one for a miss) and the earlier pace. **All sessions** shows per-case averages and failure counts. Reopen completed or partial sessions from **Past sessions** in the selected set. Results stay local when signed out and use private backup when signed in.
 
 ## Learn CFOP triggers
 

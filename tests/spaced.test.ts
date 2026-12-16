@@ -1,6 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  answersFor,
   updateDeck,
   algorithmSets,
   buildDeck,
@@ -10,10 +11,10 @@ import {
 } from '../src/lib/spaced.ts'
 import { quarters } from '../src/lib/sequence.ts'
 import { newReview, reviewTurn } from '../src/lib/review.ts'
-import { reached } from '../src/lib/cube.ts'
+import { apply, reached, move, faces } from '../src/lib/cube.ts'
 
 import { initialContent } from '../src/lib/lessons.ts'
-import { evidence, skill } from '../src/lib/book.ts'
+import { evidence, skill, trainingStart, movesFrom, satisfies } from '../src/lib/book.ts'
 const run = 'a'.repeat(32)
 function drill(number: number, lesson: number, recognition = 500, execution = 1000, stage = 1): Drill {
   const c = algorithmSets[stage].cases[lesson]
@@ -149,4 +150,72 @@ test('Incremental review matches full replay and detects out-of-order input', ()
   assert.deepEqual(updateDeck(rows.slice(200), set, next), buildDeck(rows, 1))
   assert.equal(updateDeck([rows[10]], set, next), undefined)
   assert.deepEqual(updateDeck([{ ...rows[4], interrupted: 'reset' }], set, next), next)
+})
+
+test('Full F2L gives credit for Fridrich 5b and 14b when the deck presents 5a and 14a', () => {
+  const set = algorithmSets[5]
+  for (const n of [5, 14]) {
+    const i = set.cases.findIndex((c) => c.title.startsWith('F2L ' + n + 'a ·'))
+    const other = initialContent.courses[1].find((c) => c.title.startsWith('F2L ' + n + 'b ·'))!
+    const a = drill(1, i, 500, 1000, 5)
+    a.turns = quarters(other.moves).map((token, j) => ({ token, time: 500 + j * 100 }))
+    const result = buildDeck([a], 5)
+    assert.equal(result.cards[i].failures, 0)
+    assert.equal(result.cards[i].average?.recognition, 500)
+    assert.equal(result.runs.get(run)![0].failed, false)
+  }
+})
+
+test('OLL drills vary U, record the displayed case and grade the same skill in every alignment', () => {
+  for (const [i, c] of algorithmSets[2].cases.entries()) {
+    assert.equal(c.freeFace, 'U')
+    const samples = ['', 'U', 'U2', "U'"].map((offset, j) => {
+      const a = drill(j + 1, i, 500, 1000, 2)
+      a.start = trainingStart(c, () => j / 4)
+      assert.deepEqual(a.start, offset ? move(c.start, offset) : c.start)
+      const moves = movesFrom(c, a.start.slice())
+      assert.ok(satisfies(apply(moves, a.start), c.target ?? c.goal))
+      a.turns = quarters(moves).map((token, k) => ({ token, time: 500 + k * 80 }))
+      return a
+    })
+    const deck = buildDeck(samples, 2)
+    assert.equal(deck.cards[i].count, 4)
+    assert.equal(deck.cards[i].failures, 0)
+    // Following the written solution from the unadjusted position would miss the real start.
+    const wrong = samples[1]
+    wrong.turns = samples[0].turns
+    if (!satisfies(apply(c.moves, wrong.start), c.target ?? c.goal))
+      assert.equal(buildDeck([wrong], 2).cards[i].failures, 1)
+  }
+})
+
+test('All six free faces work and a setup that already reaches the goal is skipped', () => {
+  const c = algorithmSets[4].cases[0]
+  assert.deepEqual(
+    trainingStart(c, () => 0.5),
+    c.start
+  )
+  for (const freeFace of faces) {
+    const item = { ...c, freeFace }
+    const start = trainingStart(item, () => 0.5)
+    assert.deepEqual(start, move(c.start, freeFace + '2'))
+    assert.ok(satisfies(apply(movesFrom(item, start), start), item.goal))
+  }
+  const one = { ...c, freeFace: 'U', start: apply(["U'"]), moves: ['U'] }
+  for (const r of [0, 0.25, 0.5, 0.75]) {
+    const start = trainingStart(one, () => r)
+    assert.equal(reached(start, 'solve'), false)
+    assert.equal(reached(apply(movesFrom(one, start), start), 'solve'), true)
+  }
+})
+
+test('Free-face alignment may be separate or combined with the first written turn', () => {
+  const lesson = {
+    ...algorithmSets[4].cases[0],
+    freeFace: 'U',
+    moves: ['U', 'R'],
+    start: apply(["R'", "U'"])
+  }
+  const aligned = answersFor(lesson, move(lesson.start, 'U'))
+  assert.deepEqual(aligned, [['R'], ["U'", 'U', 'R']])
 })

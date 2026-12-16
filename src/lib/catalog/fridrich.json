@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "fridrich",
-  "version": "3",
+  "version": "4",
   "title": "CFOP essentials",
   "credits": "Jessica Fridrich · F2L examples and worked solves · https://ws2.binghamton.edu/fridrich/system.html",
   "method": {
@@ -287,6 +287,7 @@
             "U'",
             "F"
           ],
+          "alternatives": [["F2", "U'", "F2", "U'", "F2", "U2", "F2"]],
           "tip": "Corner at URF, white facing up. Edge at RF, green facing front. Keep track of the solved edge while you borrow the neighbouring face. Undo that lift before closing the slot.",
           "group": "Fridrich",
           "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
@@ -305,6 +306,7 @@
             "U2",
             "F2"
           ],
+          "alternatives": [["U2", "F'", "U", "L'", "U'", "L", "U'", "F"]],
           "tip": "Corner at URF, white facing up. Edge at RF, green facing front. Try the same position as 5a using just two faces. Make four half turns of the working face, changing only the top turns.",
           "group": "Fridrich",
           "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
@@ -467,6 +469,7 @@
             "B'",
             "R'"
           ],
+          "alternatives": [["F'", "U", "F", "U2", "R", "U", "R'"]],
           "tip": "Corner at URF, white facing front. Edge at UF, green facing up. The stickers touch without matching. Watch three faces open in succession, then close them in reverse order after one top turn.",
           "group": "Fridrich",
           "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
@@ -485,6 +488,7 @@
             "U",
             "R'"
           ],
+          "alternatives": [["R", "B", "L", "U'", "L'", "B'", "R'"]],
           "tip": "Corner at URF, white facing front. Edge at UF, green facing up. Compare this with 14a. Lift the corner, turn the top halfway to align the edge, then use a three-turn insert.",
           "group": "Fridrich",
           "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
@@ -1439,6 +1443,7 @@
         {
           "id": "step-58",
           "goal": "edges",
+          "freeFace": "U",
           "title": "Line",
           "tip": "Ignore the corners. Hold the two yellow edges horizontally. Turn the front, perform the four middle moves and undo the front turn.",
           "moves": [
@@ -1453,6 +1458,7 @@
         {
           "id": "step-59",
           "goal": "edges",
+          "freeFace": "U",
           "title": "L shape",
           "tip": "Hold the two yellow edges at the back and left. The four inner moves are the inverse of the line trigger. Restore the front to finish the cross.",
           "moves": [
@@ -1467,6 +1473,7 @@
         {
           "id": "step-60",
           "goal": "edges",
+          "freeFace": "U",
           "title": "Dot",
           "tip": "No yellow edges face up. Use the line sequence, turn the top halfway, then use the L sequence. Check the edges after each group.",
           "moves": [
@@ -1488,6 +1495,7 @@
         {
           "id": "step-61",
           "goal": "orient",
+          "freeFace": "U",
           "title": "Sune",
           "tip": "One yellow corner faces up at front left. The yellow sticker of the front-right corner faces forward. Repeat the right lift twice, finishing with a double top turn and a drop.",
           "moves": [
@@ -1504,6 +1512,7 @@
         {
           "id": "step-62",
           "goal": "orient",
+          "freeFace": "U",
           "title": "Anti-Sune",
           "tip": "The only yellow corner on top is at back right. This time begin with the double top turn. Follow the same corner as the right face rises and falls.",
           "moves": [
@@ -1520,6 +1529,7 @@
         {
           "id": "step-63",
           "goal": "orient",
+          "freeFace": "U",
           "title": "Headlights",
           "tip": "The two back corners face up. The two front yellow stickers point toward you. Use the down turns to temporarily move a bottom corner out of the way.",
           "moves": [
@@ -1538,6 +1548,7 @@
         {
           "id": "step-64",
           "goal": "orient",
+          "freeFace": "U",
           "title": "Chameleon",
           "tip": "Two adjacent corners face up on the right. The other yellow stickers point in opposite directions. Chain Sune and Anti-Sune with a reverse top turn between them.",
           "moves": [
@@ -1562,6 +1573,7 @@
         {
           "id": "step-65",
           "goal": "orient",
+          "freeFace": "U",
           "title": "Bow tie",
           "tip": "Two diagonally opposite corners face up. Hold them at back left and front right. Watch how the front and back turns twist the other two corners.",
           "moves": [
@@ -1579,6 +1591,7 @@
         {
           "id": "step-66",
           "goal": "orient",
+          "freeFace": "U",
           "title": "Pi shape",
           "tip": "No yellow corner faces up. Find the matching yellow headlights on the left. Use the double right turns to keep the pattern in view.",
           "moves": [
@@ -1597,6 +1610,7 @@
         {
           "id": "step-67",
           "goal": "orient",
+          "freeFace": "U",
           "title": "H shape",
           "tip": "None of the corners face up. Both the left and right sides have yellow headlights. Alternate the top turns carefully and finish with a half turn on top.",
           "moves": [
@@ -1948,6 +1962,7 @@
           "label": "Example 1",
           "step": {
             "goal": "orient",
+            "freeFace": "U",
             "title": "OLL 33 · T shape",
             "tip": "Hold the yellow T with its stem pointing left. Look for two yellow stickers facing you on the left of the front row.",
             "moves": [
