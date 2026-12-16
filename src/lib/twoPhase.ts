@@ -1,18 +1,13 @@
-import { apply, faces, move, normals, stickers } from './cube.ts'
-export const labels = stickers.map((_, i) => i)
+import { apply, faces, move, normals, stickerAt, add, faceMoves, labels } from './cube.ts'
+export { labels } from './cube.ts'
 export const corners = ['URF', 'UFL', 'ULB', 'UBR', 'DFR', 'DLF', 'DBL', 'DRB']
 export const edges = ['UR', 'UF', 'UL', 'UB', 'DR', 'DF', 'DL', 'DB', 'FR', 'FL', 'BL', 'BR']
 function slots(names: string[]) {
-  return names.map((name) =>
-    [...name].map((face) =>
-      stickers.findIndex(
-        (s) =>
-          s.pos.filter(Boolean).length === name.length &&
-          faces[s.face] === face &&
-          [...name].every((f) => s.pos.some((v, i) => v * normals[faces.indexOf(f)][i] === 1))
-      )
-    )
-  )
+  return names.map((name) => {
+    const axes = [...name].map((face) => normals[faces.indexOf(face)])
+    const pos = axes.reduce((p, n) => add(p, n))
+    return axes.map((axis) => stickerAt(pos, axis))
+  })
 }
 export const cs = slots(corners),
   es = slots(edges)
@@ -113,7 +108,7 @@ export function build(enabled: string) {
   // must solve the sampled state, even when the search takes longer.
   const limit = enabled === faces ? Infinity : 5_000_000
   const turns = [...enabled].flatMap((f) =>
-    [f, f + "'", f + '2'].map((token) => ({ token, ...cubies(move(labels, token)) }))
+    faceMoves(f).map((token) => ({ token, ...cubies(move(labels, token)) }))
   )
   const orient = (s: string, { from, twist }: Turn['c'], base: number) =>
     from.map((j, i) => (Number(s[j]) + twist[i]) % base).join('')

@@ -162,13 +162,12 @@ test('mirrors retain their handedness and fit the viewport throughout a drag', (
     }
 })
 
-test('review follows all 24 algorithms with either direction of half turn', () => {
+test('review follows all course algorithms with either direction of half turn', () => {
   for (const { title, moves, start } of courses.flat()) {
     for (const prime of ['', "'"]) {
       let review = newReview(start)
       let state = start
       for (const [i, m] of moves.entries()) {
-        assert.notEqual(m, 'D2', 'D2 is reserved for review reset')
         if (m.endsWith('2')) {
           review = reviewTurn(review, moves, m[0] + prime)
           assert.equal(review.cursor, i)

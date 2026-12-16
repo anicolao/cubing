@@ -1,0 +1,529 @@
+import { story } from './story.ts'
+import { courses } from '../../src/lib/lessons.ts'
+import { apply, solved, colors } from '../../src/lib/cube.ts'
+import { test, expect } from '@playwright/test'
+import { simulateRadio, emit } from '../radio.ts'
+
+test('Author with the Bluetooth cube, practise a prerequisite and schedule a custom deck', async ({
+  page
+}) => {
+  await simulateRadio(page)
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  await page.goto('/')
+  await click('Connect cube')
+  await click('Scan for cubes')
+  await click('GAN iCarry')
+  await click('Courses')
+  await click('New course')
+  await page.getByLabel('Course title').fill('My insertions')
+  await page.getByLabel('Chapter title').fill('Pairing')
+  await page.getByLabel('Lesson title').fill('First insert')
+  await click('Record from cube')
+  for (const m of ['L', 'D', "L'"]) await emit(page, m)
+  await click('Stop recording')
+  await expect(page.getByLabel('Algorithm', { exact: true })).toHaveValue("R U R'")
+  await page.getByLabel('Completion').selectOption('follow')
+  await click('Add lesson')
+  await page.getByLabel('Lesson title').fill('Second insert')
+  await page.getByLabel('Prerequisite').selectOption({ label: 'First insert' })
+  await click('Review sets')
+  await click('+ Add review set')
+  await page.getByLabel('Problems').fill('4')
+  await page.getByLabel('Countdown (s)').fill('1')
+  await click('Save draft')
+  await click('Open My insertions')
+  await click('Case library')
+  await click('Second insert')
+  await expect(page.getByText(/first to earn credit/)).toBeVisible()
+  await click('First insert')
+  await click('Follow along')
+  for (const m of ['L', 'D', "L'"]) await emit(page, m)
+  await click('Learn')
+  await expect(page.getByText('1 / 2', { exact: true })).toBeVisible()
+  await click('Spaced repetition')
+  await expect(page.getByRole('button', { name: 'Start 4 problems' })).toBeVisible()
+  await page.reload()
+  await expect(page.getByRole('heading', { name: 'My insertions' })).toBeVisible()
+  await expect(page.getByText('1 / 2', { exact: true })).toBeVisible()
+})
+
+test('Copy Fridrich on a phone and keep the source intact', async ({ page }) => {
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await click('Courses')
+  await click('Copy CFOP essentials')
+  await page.getByLabel('Course title').fill('My cross')
+  await page.getByLabel('Lesson title').fill('A different cross')
+  await click('Method')
+  await expect(page.getByLabel('Method name')).toHaveValue('CFOP')
+  await page.getByLabel('Stage name').fill('My cross stage')
+  await expect(page.locator('dialog').evaluate((d) => d.scrollWidth <= d.clientWidth)).resolves.toBe(
+    true
+  )
+  await click('Save draft')
+  await click('Open My cross')
+  await expect(page.getByRole('heading', { name: 'A different cross' })).toBeVisible()
+  await click('Courses')
+  await click('Open CFOP essentials')
+  await expect(page.getByRole('heading', { name: 'Align a white edge' })).toBeVisible()
+  await expect(page.locator('body').evaluate((d) => d.scrollWidth <= innerWidth)).resolves.toBe(true)
+})
+
+test('Scrub a failing scramble, repair it and compare an alternative against the same start', async ({
+  page
+}) => {
+  const button = (name: string) => page.getByRole('button', { name, exact: true })
+  const click = (name: string) => button(name).click()
+  await page.goto('/')
+  await click('Notation')
+  const preview = page.getByRole('group', { name: 'Move preview' })
+  const cube = preview.locator('[data-state]')
+  const position = (moves: string[]) => expect(cube).toHaveAttribute('data-state', apply(moves).join(''))
+  await expect(preview).toContainText('mix the other pieces')
+  await click('Close')
+  await click('Courses')
+  await click('New course')
+  await click('Custom scramble')
+  const field = page.getByLabel('Scramble from solved')
+  await field.fill('R U X')
+  await expect(preview).toContainText('Check scramble move 3')
+  await click('Scramble move 2 · U')
+  await position(['R', 'U'])
+  await field.fill('R U')
+  await expect(button('Save draft')).toBeDisabled()
+  await expect(preview).toContainText('target stickers')
+  await click('From solved')
+  await position([])
+  await click('Next turn')
+  await position(['R'])
+  await click('Lesson start')
+  await position(['R', 'U'])
+  await click('Last position')
+  await position(['R', 'U', 'R', 'U', "R'"])
+  await click('Previous turn')
+  await position(['R', 'U', 'R', 'U'])
+  await click('Use inverse scramble')
+  await expect(page.getByLabel('Algorithm', { exact: true })).toHaveValue("U' R'")
+  await click('Play scramble')
+  await expect(preview).toContainText('Scramble · 2 / 2', { timeout: 3500 })
+  await click('Play solution')
+  await expect(preview).toContainText('Solution · 2 / 2', { timeout: 3500 })
+  await expect(cube).toHaveAttribute('data-state', solved.join(''))
+  await click('+ Alternative solution')
+  await page.getByLabel('Alternative 1', { exact: true }).fill('U')
+  await expect(preview).toContainText('Alternative 1 does not reach')
+  await click('Lesson start')
+  await position(['R', 'U'])
+  await click('Remove alternative')
+  await expect(button('Save draft')).toBeEnabled()
+  await field.fill('U R2')
+  await page.getByLabel('Algorithm', { exact: true }).fill('R2')
+  await expect(button('Save draft')).toBeDisabled()
+  await page.getByRole('combobox', { name: 'Goal', exact: true }).selectOption('0')
+  await expect(button('Save draft')).toBeEnabled()
+  await click('Generate from solution')
+  await position(['R2'])
+})
+
+test('Author an algorithm independently, then pin it to a stage and reuse it in a second course', async ({
+  page
+}) => {
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  await page.goto('/')
+  await click('Courses')
+  await click('Algorithm library')
+  await page.getByLabel('Algorithm category').selectOption({ label: 'Triggers' })
+  const search = page.getByLabel('Find an algorithm')
+  await search.fill('R′ F R F′')
+  await expect(page.locator('dialog strong')).toHaveText('Sledgehammer')
+  await click('New algorithm')
+  await page.getByLabel('Algorithm name').fill('Club edge')
+  const field = page.getByLabel('Algorithm', { exact: true })
+  await field.pressSequentially('U F2')
+  await click('Save algorithm')
+  await page.reload()
+  await click('Courses')
+  await click('New course')
+  await click('Method')
+  await click('Add algorithm to this stage')
+  await click('Fits goal only')
+  await search.fill('Club edge')
+  await click('Add lesson to New chapter')
+  await expect(page.getByRole('combobox', { name: 'Goal', exact: true })).toHaveValue('0')
+  await expect(field).toHaveValue('U F2')
+  await click('Save draft')
+  await click('New course')
+  await click('Choose algorithm')
+  await page.getByLabel('Algorithm source').selectOption({ label: 'Mine' })
+  await click('Use algorithm')
+  await expect(field).toHaveValue('U F2')
+  await field.fill('F2')
+  await click('Save to algorithm library')
+  await page.getByLabel('Algorithm name').fill('My variant')
+  await click('Save algorithm')
+  await click('Cancel')
+  await click('Algorithm library')
+  await search.fill('Club edge')
+  await expect(page.locator('dialog strong')).toHaveText('Club edge')
+  await expect(page.getByRole('group', { name: 'Move preview' })).toContainText('Solution · 0 / 2')
+})
+
+test('Record a scramble and save a second solution from the cube without changing the primary', async ({
+  page
+}) => {
+  await simulateRadio(page)
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  await page.goto('/')
+  await click('Connect cube')
+  await click('Scan for cubes')
+  await click('GAN iCarry')
+  await click('Courses')
+  await click('New course')
+  await click('Record scramble')
+  for (const m of ['L', 'L']) await emit(page, m)
+  await click('Stop recording')
+  await expect(page.getByLabel('Scramble from solved')).toHaveValue('R2')
+  await click('Use inverse scramble')
+  await click('+ Alternative solution')
+  await click('Choose algorithm')
+  await click('New algorithm')
+  await page.getByLabel('Algorithm name').fill('Half turn with a pause')
+  await click('Record from cube')
+  // R2 can also be executed as R U U′ R.
+  for (const m of ['L', 'D', "D'", 'L']) await emit(page, m)
+  await click('Stop recording')
+  await click('Save algorithm')
+  await click('Use as alternative 1')
+  await expect(page.getByLabel('Alternative 1', { exact: true })).toHaveValue("R U U' R")
+  await page.getByLabel('Preview solution').selectOption({ label: 'Primary' })
+  await expect(page.getByLabel('Algorithm', { exact: true })).toHaveValue('R2')
+  await click('Save draft')
+  await click('Edit')
+  await page.getByLabel('Preview solution').selectOption({ label: 'Alternative 1' })
+  await expect(page.getByLabel('Alternative 1', { exact: true })).toHaveValue("R U U' R")
+  await expect(page.getByLabel('Scramble from solved')).toHaveValue('R2')
+})
+
+test('Group aliases, edit whole cubies and practise with a legal mixed background', async ({ page }) => {
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  const dialog = page.locator('dialog')
+  const cube = dialog.locator('[data-state]')
+  await page.goto('/')
+  await click('Courses')
+  await click('Algorithm library')
+  await expect(dialog).toContainText('182 algorithms')
+  for (const name of ['Reverse insert', 'Reverse sexy', 'Right insert']) {
+    await dialog.getByRole('button', { name: new RegExp('^' + name + ' ') }).click()
+    await expect(cube).toHaveAttribute('data-focus', '14,10,12,24,40,6')
+  }
+  await page.getByLabel('Algorithm use').selectOption({ label: 'Insert on the right · F2L' })
+  await expect(cube).toHaveAttribute('data-focus', '14,10,12,24,40,6')
+  await dialog.locator('summary').click()
+  await click('DFR cubie on Down')
+  await expect(page.getByRole('button', { name: 'DFR cubie on Front' })).toHaveAttribute(
+    'aria-pressed',
+    'false'
+  )
+  await expect(cube).toHaveAttribute('data-focus', '10,12,24,40,6')
+  await click('Save mask')
+  await page.reload()
+  await click('Courses')
+  await click('Algorithm library')
+  await expect(cube).toHaveAttribute('data-focus', '10,12,24,40,6')
+  await click('Practise algorithm')
+  await dialog.getByLabel('Other cubies').selectOption('scrambled')
+  const start = (await cube.getAttribute('data-state'))!
+  await expect(cube).not.toHaveAttribute('data-focus', /.+/)
+  const turns = ['R', 'U', "R'"]
+  const end = apply(turns, Array.from(start, Number))
+  expect(end).not.toEqual(solved)
+  for (const turn of turns) await dialog.getByRole('button', { name: turn, exact: true }).click()
+  await expect(cube).toHaveAttribute('data-state', end.join(''))
+  await expect(dialog).toContainText('Solved!')
+  await click('Try again')
+  await expect(cube).not.toHaveAttribute('data-state', start)
+  await page.setViewportSize({ width: 390, height: 844 })
+  expect(await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth)).toBe(true)
+})
+
+test('A picked mask survives reload and randomized virtual practice still awards credit', async ({
+  page
+}) => {
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  await page.goto('/')
+  await click('Courses')
+  await click('New course')
+  await click('Choose algorithm')
+  await page.getByLabel('Algorithm category').selectOption({ label: 'F2L' })
+  await click('Use algorithm')
+  await click('Save draft')
+  await click('Open New course')
+  await page.reload()
+  const cube = page.locator('[data-state]')
+  await expect(cube).toHaveAttribute('data-focus', '14,10,12,24,40,6')
+  await page.getByLabel('Other cubies').selectOption('scrambled')
+  await click('Practise this case')
+  const start = (await cube.getAttribute('data-state'))!
+  const moves = ['R', 'U', "R'"]
+  for (const turn of moves) await click(turn)
+  await expect(cube).toHaveAttribute('data-state', apply(moves, Array.from(start, Number)).join(''))
+  await expect(page.getByText('Case complete')).toBeVisible()
+  await click('Retry')
+  await expect(cube).not.toHaveAttribute('data-state', start)
+  await click('Learn')
+  await expect(page.getByText('1 / 1', { exact: true })).toBeVisible()
+})
+
+test('Spaced practice keeps one shuffled background for the entire problem', async ({ page }) => {
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  await page.goto('/')
+  await click('Courses')
+  await page.getByRole('dialog').getByLabel('Other cubies').selectOption('scrambled')
+  await click('New course')
+  await click('Review sets')
+  await click('+ Add review set')
+  await page.getByLabel('Countdown (s)').fill('1')
+  await page.getByLabel('Problems').fill('2')
+  await click('Save draft')
+  await click('Open New course')
+  await click('Spaced repetition')
+  await click('Start 2 problems')
+  const cube = page.locator('[data-state]')
+  await expect(cube).toBeVisible({ timeout: 3500 })
+  const start = (await cube.getAttribute('data-state'))!
+  expect(start).not.toBe(apply(['R', "U'", "R'"]).join(''))
+  await click('R')
+  await expect(cube).toHaveAttribute('data-state', apply(['R'], Array.from(start, Number)).join(''))
+  await click('U')
+  await click("R'")
+  await expect(page.getByText('Solved!', { exact: true })).toBeVisible()
+  await expect(cube).toBeVisible({ timeout: 4000 })
+  await expect(cube).not.toHaveAttribute('data-state', start)
+})
+
+test('Yellow cross drills keep every edge in colour and mute only the four top corners', async ({
+  page
+}) => {
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  await page.goto('/')
+  await click('Courses')
+  await click('Algorithm library')
+  await page.getByLabel('Algorithm category').selectOption({ label: 'OLL' })
+  const dialog = page.locator('dialog')
+  const cube = dialog.locator('[data-state]')
+  for (const name of ['Dot', 'L shape', 'Line']) {
+    await dialog.getByRole('button', { name: new RegExp('^' + name + ' ') }).click()
+    await expect(cube.locator('.sticker.muted')).toHaveCount(12)
+    await expect(cube.locator('.sticker[fill="' + colors[0] + '"]')).toHaveCount(5)
+  }
+  await click('Practise algorithm')
+  for (const turn of ['F', 'R', 'U', "R'", "U'", "F'"]) {
+    await dialog.getByRole('button', { name: turn, exact: true }).click()
+    await expect(cube.locator('.sticker.muted')).toHaveCount(12)
+    await expect(cube.locator('.sticker[fill="' + colors[0] + '"]')).toHaveCount(5)
+  }
+  await expect(dialog).toContainText('Solved!')
+})
+
+test('Recognise an algorithm in the grid, practise it and return to the same page', async ({
+  page
+}, info) => {
+  const s = story(page, info, 'algorithm-grid', 'Browse algorithms by starting position')
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  const dialog = page.getByRole('dialog')
+  const grid = dialog.getByRole('group', { name: 'Algorithm grid' })
+  const cards = grid.getByRole('button')
+  const line = cards.filter({ hasText: 'Line' })
+  const checkPage = async () => {
+    await expect(grid.locator('[data-face]')).toHaveCount(0)
+    await expect(cards.last()).toBeInViewport({ ratio: 1 })
+    expect(
+      await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth && d.scrollHeight <= d.clientHeight)
+    ).toBe(true)
+  }
+  const checkLine = async () => {
+    await expect(line).toContainText("F R U R' U' F'")
+    await expect(line.locator('[data-state]')).toHaveAttribute(
+      'data-state',
+      courses[2][0].start.join('')
+    )
+    await expect(line.locator('.sticker.muted')).toHaveCount(8)
+    await checkPage()
+  }
+  await s.step(
+    'cases',
+    'Compare the starting cubes, names and moves in the library',
+    async () => {
+      await page.goto('/')
+      await click('Courses')
+      await click('Algorithm library')
+      await click('Grid')
+    },
+    async () => {
+      await expect(cards.nth(7)).toBeVisible()
+      await expect(dialog).toContainText(`1–${await cards.count()} of 182 algorithms`)
+      await checkPage()
+      expect(await cards.first().innerText()).toBe("Triggers\nR U R'\nRight insert")
+      await expect(cards.first().locator('.sticker')).toHaveCount(27)
+      await expect(cards.first().locator('[data-state]')).toHaveAttribute(
+        'data-state',
+        apply(['R', "U'", "R'"]).join('')
+      )
+      await expect(cards.first().locator('.sticker.muted')).toHaveCount(18)
+      await expect(
+        cards.filter({ hasText: 'Align a white edge' }).locator('.sticker.muted')
+      ).toHaveCount(21)
+    }
+  )
+  await click('Next page')
+  const desktopCount = await cards.count()
+  const anchor = await cards.first().locator('b').innerText()
+  await page.setViewportSize({ width: 568, height: 320 })
+  await expect(cards).toHaveCount(3)
+  await expect(grid).toContainText(anchor)
+  await checkPage()
+  await page.setViewportSize({ width: 1240, height: 920 })
+  await expect(cards).toHaveCount(desktopCount)
+  await expect(cards.first().locator('b')).toHaveText(anchor)
+  expect(
+    await grid.locator('.notation').evaluateAll((nodes) =>
+      nodes.some((n) => {
+        const style = getComputedStyle(n)
+        return (
+          n.scrollWidth > n.clientWidth &&
+          n.getAttribute('title') === n.textContent &&
+          style.whiteSpace === 'nowrap' &&
+          style.textOverflow === 'ellipsis' &&
+          style.overflow === 'hidden'
+        )
+      })
+    )
+  ).toBe(true)
+  const card = cards.last()
+  const title = await card.locator('b').innerText()
+  const state = await card.locator('[data-state]').getAttribute('data-state')
+  await card.click()
+  await expect(dialog.locator('strong')).toHaveText(title)
+  await expect(dialog.locator('[data-state]')).toHaveAttribute('data-state', state!)
+  await expect(dialog.locator('[data-face]')).toHaveCount(3)
+  await click('Back to grid')
+  await expect(card).toBeFocused()
+  await expect(card).toBeInViewport()
+  await expect(card.locator('b')).toHaveText(title)
+  await s.step(
+    'mobile',
+    'Find the yellow line among the OLL cases on a phone',
+    async () => {
+      await page.setViewportSize({ width: 390, height: 844 })
+      await page.getByLabel('Algorithm category').selectOption('OLL')
+      await page.getByLabel('Find an algorithm').fill('Line')
+      await expect(cards).toHaveCount(1)
+      await page.getByLabel('Find an algorithm').clear()
+      await expect(cards).toHaveCount(6)
+    },
+    checkLine
+  )
+  await line.click()
+  await click('Practise algorithm')
+  await expect(dialog.locator('[data-state]')).toHaveAttribute(
+    'data-state',
+    courses[2][0].start.join('')
+  )
+  await click('Back to grid')
+  await checkLine()
+  await click('List')
+  await expect(dialog.locator('strong')).toHaveText('Line')
+  s.finish()
+})
+
+test('Hover previews each turn and follows long notation without moving the grid', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') })
+  await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'))
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  await page.goto('/')
+  await click('Courses')
+  await click('Algorithm library')
+  await click('Grid')
+  const grid = page.getByRole('group', { name: 'Algorithm grid' })
+  const cards = grid.getByRole('button')
+  await cards.first().hover()
+  await page.clock.runFor(100)
+  await cards.nth(1).hover()
+  await page.clock.runFor(330)
+  await expect(grid.locator('[data-motion]')).toHaveCount(1)
+  await expect(cards.nth(1).locator('[aria-current=step]')).toHaveText('R')
+  const geometry = () =>
+    cards
+      .nth(1)
+      .locator('.sticker')
+      .evaluateAll((tiles) => tiles.map((el) => el.parentElement!.getAttribute('transform')))
+  const before = await geometry()
+  await page.clock.runFor(170)
+  expect(await geometry()).not.toEqual(before)
+  await page.mouse.move(0, 0)
+  await expect(grid.locator('[data-motion]')).toHaveCount(0)
+
+  await page.getByLabel('Find an algorithm').fill('N permutation · 1')
+  await expect(cards).toHaveCount(1)
+  const cube = cards.locator('[data-state]')
+  const line = cards.locator('.notation')
+  const moves = (await line.innerText()).split(' ')
+  const initial = (await cube.getAttribute('data-state'))!
+  const focus = await cube.getAttribute('data-focus')
+  await cards.hover()
+  await page.clock.runFor(500)
+  for (const [i, token] of moves.entries()) {
+    if (i) await page.clock.runFor(700)
+    const word = line.locator('[aria-current=step]')
+    await expect(word).toHaveText(token)
+    await expect(word).toHaveCSS('font-weight', '700')
+    await expect(cube).toHaveAttribute(
+      'data-state',
+      apply(moves.slice(0, i + 1), Array.from(initial, Number)).join('')
+    )
+    if (focus) await expect(cube).toHaveAttribute('data-focus', focus)
+  }
+  await expect
+    .poll(() => line.evaluate((n) => n.scrollWidth - n.clientWidth - n.scrollLeft))
+    .toBeLessThanOrEqual(1)
+  await expect(cube).toHaveAttribute('data-state', solved.join(''))
+  await page.clock.runFor(1300)
+  await expect(line.locator('[aria-current=step]')).toHaveText(moves.at(-1)!)
+  expect(await page.getByRole('dialog').evaluate((d) => d.scrollTop)).toBe(0)
+  await page.mouse.move(0, 0)
+  await expect(cube).toHaveAttribute('data-state', initial)
+  await expect(line.locator('[aria-current=step]')).toHaveCount(0)
+  await expect(line).toHaveCSS('text-overflow', 'ellipsis')
+  expect(await line.evaluate((n) => n.scrollLeft)).toBe(0)
+  await cards.hover()
+  await page.clock.runFor(500)
+  await expect(line.locator('[aria-current=step]')).toHaveText(moves[0])
+  await cards.click()
+  await expect(page.getByRole('dialog').locator('[data-state]')).toHaveAttribute('data-state', initial)
+})
+
+test('Grid thumbnails use the lesson scramble when choosing a solution', async ({ page }) => {
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  await page.goto('/')
+  await click('Courses')
+  await click('New course')
+  await click('Custom scramble')
+  await page.getByLabel('Scramble from solved').fill('U F2')
+  await click('Choose algorithm')
+  await click('Grid')
+  const cards = page.getByRole('group', { name: 'Algorithm grid' }).getByRole('button')
+  await expect(cards.nth(2)).toBeVisible()
+  for (const index of [0, 1, 2])
+    await expect(cards.nth(index).locator('[data-state]')).toHaveAttribute(
+      'data-state',
+      apply(['U', 'F2']).join('')
+    )
+  await page.getByLabel('Find an algorithm').fill('Reverse insert')
+  await expect(cards).toHaveCount(1)
+  await cards.click()
+  await click('Use algorithm')
+  await expect(page.getByLabel('Algorithm', { exact: true })).toHaveValue("R U' R'")
+  await expect(page.getByLabel('Scramble from solved')).toHaveValue('U F2')
+})

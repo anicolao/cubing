@@ -1,0 +1,240 @@
+{
+  "schema": 1,
+  "id": "petrus",
+  "version": "2",
+  "title": "Petrus foundations",
+  "method": {
+    "id": "petrus",
+    "name": "Petrus",
+    "stages": [
+      {
+        "name": "2×2×2",
+        "mask": "000000000000000000000000000000100110000100110000001011",
+        "auf": false
+      },
+      {
+        "name": "2×2×3",
+        "mask": "000000000000000000000100110110100110000101111000001011",
+        "auf": false
+      },
+      {
+        "name": "Edge orientation",
+        "mask": "000000000000000000000100110110100110000101111000001011",
+        "auf": false,
+        "test": "edges"
+      },
+      {
+        "name": "F2L",
+        "mask": "000000000000101111000101111111101111000101111000101111",
+        "auf": false,
+        "allowed": "111111000000000000"
+      },
+      {
+        "name": "Place corners",
+        "mask": "000000000000101111000101111111101111000101111000101111",
+        "auf": false,
+        "test": "corners"
+      },
+      {
+        "name": "Orient corners",
+        "mask": "101000101101101111101101111111101111101101111101101111",
+        "auf": false
+      },
+      {
+        "name": "Finish",
+        "mask": "111101111111101111111101111111101111111101111111101111",
+        "auf": false
+      }
+    ]
+  },
+  "chapters": [
+    {
+      "id": "chapter-0",
+      "title": "2×2×2",
+      "guide": "Use the back and left mirrors to find the red, blue and white corner. Pause after U to see which pieces will travel together on B.",
+      "color": "#57e5bd",
+      "steps": [
+        {
+          "id": "step-0",
+          "title": "2×2×2",
+          "goal": "stage",
+          "stage": 0,
+          "tip": "Build the back-left block around the white, red and blue corner. Match its three edges with their centres.",
+          "moves": [
+            "B'",
+            "U",
+            "B"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chapter-1",
+      "title": "2×2×3",
+      "guide": "The first L′ opens the slot. Follow the red and green edge through U′. Check that the last L also restores the back of the block.",
+      "color": "#ac99ff",
+      "steps": [
+        {
+          "id": "step-1",
+          "title": "2×2×3",
+          "goal": "stage",
+          "stage": 1,
+          "tip": "Extend the block towards the front. Leave U and R free to turn.",
+          "moves": [
+            "L'",
+            "U'",
+            "L"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chapter-2",
+      "title": "Edge orientation",
+      "guide": "Use Sledgehammer here. Pause after F and find the pieces that left the block. The final R F′ restores them and fixes the edge orientation.",
+      "color": "#ffd664",
+      "steps": [
+        {
+          "id": "step-2",
+          "title": "Edge orientation",
+          "goal": "stage",
+          "stage": 2,
+          "tip": "Fix the bad edges while restoring the extended block. Good edges can reach home using U and R without flipping.",
+          "moves": [
+            "R'",
+            "F",
+            "R",
+            "F'"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chapter-3",
+      "title": "F2L",
+      "guide": "Notice that R U R′ leaves the extended block untouched. Try the same insertion slowly and watch the two stickers of the pair come together.",
+      "color": "#ff9077",
+      "steps": [
+        {
+          "id": "step-3",
+          "title": "F2L",
+          "goal": "stage",
+          "stage": 3,
+          "tip": "Finish the two bottom layers using only U and R. Track the last pair.",
+          "moves": [
+            "R",
+            "U",
+            "R'"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chapter-4",
+      "title": "Place corners",
+      "guide": "Use the matching side colours to identify the two corners that need to trade places. A T permutation does the swap in this example.",
+      "color": "#57e5bd",
+      "steps": [
+        {
+          "id": "step-4",
+          "title": "Place corners",
+          "goal": "stage",
+          "stage": 4,
+          "tip": "Put the top corners in their own slots. Their twists do not matter yet.",
+          "moves": [
+            "R",
+            "U",
+            "R'",
+            "U'",
+            "R'",
+            "F",
+            "R2",
+            "U'",
+            "R'",
+            "U'",
+            "R",
+            "U",
+            "R'",
+            "F'"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chapter-5",
+      "title": "Orient corners",
+      "guide": "This example repeats Sune. After the first pass the corners have moved. The second pass returns them to their slots with yellow facing up.",
+      "color": "#ac99ff",
+      "steps": [
+        {
+          "id": "step-5",
+          "title": "Orient corners",
+          "goal": "stage",
+          "stage": 5,
+          "tip": "Orient the corners without changing their final positions. The edge permutation can wait.",
+          "moves": [
+            "R",
+            "U",
+            "R'",
+            "U",
+            "R",
+            "U2",
+            "R'",
+            "R",
+            "U",
+            "R'",
+            "U",
+            "R",
+            "U2",
+            "R'"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chapter-6",
+      "title": "Finish",
+      "guide": "Find the one matching top edge before starting. Watch the other three move around it, then check that every side matches its centre.",
+      "color": "#ffd664",
+      "steps": [
+        {
+          "id": "step-6",
+          "title": "Finish",
+          "goal": "stage",
+          "stage": 6,
+          "tip": "Cycle the three remaining edges and check all six centres.",
+          "moves": [
+            "R",
+            "U'",
+            "R",
+            "U",
+            "R",
+            "U",
+            "R",
+            "U'",
+            "R'",
+            "U'",
+            "R2"
+          ]
+        }
+      ]
+    }
+  ],
+  "triggers": [],
+  "sets": [
+    {
+      "name": "Petrus essentials",
+      "id": "set-0",
+      "color": "#57e5bd",
+      "cards": [
+        "step-0",
+        "step-1",
+        "step-2",
+        "step-3",
+        "step-4",
+        "step-5",
+        "step-6"
+      ]
+    }
+  ]
+}

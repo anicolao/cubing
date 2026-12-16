@@ -1,0 +1,49 @@
+@media (max-width: 1000px) {
+  .bar, main { width: 94%; }
+  .stages { gap: 8px; }
+  .stages button { padding: 15px 10px; gap: 9px; }
+  .stages b { font-size: 16px; }
+  .stages svg { width: 40px; }
+  .workspace { grid-template-columns: 1fr 1fr; }
+  article { padding: 24px; }
+  .scene { height: 330px; }
+  .bar nav { margin: 0; }
+  nav button { padding: 10px; }
+  .actions { flex-wrap: wrap; }
+}
+@media (max-width: 760px) {
+  .bar {
+    height: auto;
+    flex-wrap: wrap;
+    padding: 10px 0;
+    row-gap: 10px;
+  }
+  nav { order: 3; width: 100%; justify-content: space-evenly; }
+  .brand { font-size: 21px; }
+  main { width: 92%; }
+  .headline { margin: 22px 0 18px; }
+  h1 { font-size: 26px; }
+  .progress { font-size: 11px; }
+  progress { width: 108px; }
+  .stages { grid-template-columns: repeat(2, 1fr); margin-bottom: 14px; }
+  .stages button { padding: 9px 13px; }
+  .stages svg { height: 40px; width: 35px; }
+  .stages b { margin-top: 1px; font-size: 15px; }
+  .stages small { font-size: 9px; }
+  .workspace { display: flex; flex-direction: column; }
+  .visual { border-right: 0; border-bottom: 1px solid var(--line); }
+  .scene { height: clamp(245px, 76vw, 370px); }
+  .under { margin-bottom: 2px; }
+  .topline { left: 16px; right: 16px; top: 12px; }
+  .transport { padding: 4px 8px; }
+  .toggle button { padding: 8px; font-size: 12px; }
+  .toggle { gap: 2px; }
+  .headline:has(.toggle) { align-items: start; flex-direction: column; gap: 12px; }
+  footer { gap: 20px; }
+  footer button { flex: none; }
+  .record { gap: 12px; padding: 12px; }
+  .record svg:first-child { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  button { transition: none; }
+}

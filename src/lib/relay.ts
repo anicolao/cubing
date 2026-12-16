@@ -1,5 +1,5 @@
 import type { Plan } from './robotPlan.ts'
-import { apply, faces, ganTurn, solved } from './cube.ts'
+import { apply, faces, isFrame, ganTurn, solved } from './cube.ts'
 import { newSession, nextTurn } from './session.ts'
 export type Slot = 0 | 1
 export type RelayEvent =
@@ -107,7 +107,7 @@ export function receive(
   if (round.recovery === 'undoing') return { round }
   const invalid = { round: { ...idle, blocked: 'Incomplete scramble. Solve this cube and retry.' } }
   const { frame, turns } = event
-  if (!plan || frame?.length !== 6 || ![...faces].every((f) => frame.includes(f))) return invalid
+  if (!plan || !frame || !isFrame(frame)) return invalid
   const sensor = (m: string) => frame[faces.indexOf(m[0])] + m.slice(1)
   if (turns.length !== plan.motors.length || plan.motors.some((m, i) => sensor(m) !== turns[i]))
     return invalid

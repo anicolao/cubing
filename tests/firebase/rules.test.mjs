@@ -235,6 +235,7 @@ test('Practice guests share one board but cannot publish, hijack, or delete an u
   const board = { stage: 0, index: 0, seq: 0, mode: 'follow', round: 0, trail: '-' }
   const meta = {
     kind: 'practice',
+    release: { id: 'fridrich', version: '1', limits: { s0: 4, s1: 54, s2: 10, s3: 6 } },
     host: host.uid,
     listed: false,
     label: 'Friends',
@@ -258,6 +259,10 @@ test('Practice guests share one board but cannot publish, hijack, or delete an u
   await check(pathRequest(guest, path + '/board', 'PUT', { ...board, seq: 1, trail: '-U' }), 200)
   await check(pathRequest(guest, path + '/board', 'PUT', { ...board, seq: 1, trail: '-F' }), 401, 403)
   await check(pathRequest(guest, path + '/board', 'PUT', { ...board, seq: 2, trail: '-bad' }), 401, 403)
+  const selectF2L = (index) =>
+    pathRequest(guest, path + '/board', 'PUT', { ...board, stage: 1, index, seq: 2 })
+  await check(selectF2L(courses[1].length), 401, 403)
+  await check(selectF2L(courses[1].length - 1), 200)
   await check(pathRequest(guest, path + '/board', 'DELETE'), 401, 403)
   await check(pathRequest(guest, path, 'DELETE'), 401, 403)
   await check(pathRequest(host, path, 'DELETE'), 200)
@@ -438,4 +443,107 @@ test('Saved sequence positions are private, validated and cannot rewind', async 
   for (const next of [0, 1, 1000000000, '7']) await check(put(writer, next), 403)
   await check(put(writer, 5, path.replace('v1.cubing', 'v1.Invalid')), 403)
   await check(commit(writer, [{ delete: db + '/' + path }]), 403)
+})
+
+test('Collaborators require host admission and lose workspace access on removal', async () => {
+  const host = await identity(),
+    guest = await identity(),
+    other = await identity()
+  const room = id(),
+    path = 'rooms/' + room,
+    space = 'workspaces/' + room
+  const member = path + '/guests/' + guest.uid,
+    frame = space + '/frame',
+    action = space + '/actions/' + id()
+  const input = { from: guest.uid, body: '["page","History"]' }
+  await check(
+    pathRequest(host, path, 'PUT', {
+      kind: 'collaborate',
+      label: 'Team',
+      host: host.uid,
+      listed: true,
+      beat: { '.sv': 'timestamp' }
+    }),
+    200
+  )
+  await check(pathRequest(host, frame, 'PUT', { main: '[]' }), 200)
+  await check(pathRequest(guest, member, 'PUT', true), 401, 403)
+  await check(pathRequest(guest, member, 'PUT', 'waiting'), 200)
+  await check(pathRequest(guest, frame), 401, 403)
+  await check(pathRequest(guest, action, 'PUT', input), 401, 403)
+  await check(pathRequest(host, member, 'PUT', true), 200)
+  await check(pathRequest(guest, frame), 200)
+  await check(pathRequest(other, frame), 401, 403)
+  await check(pathRequest(guest, frame, 'PUT', { main: '[]' }), 401, 403)
+  await check(pathRequest(guest, action, 'PUT', { ...input, from: host.uid }), 401, 403)
+  await check(pathRequest(guest, action, 'PUT', input), 200)
+  await check(pathRequest(guest, action, 'PUT', input), 401, 403)
+  await check(pathRequest(host, action, 'DELETE'), 200)
+  await check(pathRequest(host, member, 'DELETE'), 200)
+  await check(pathRequest(guest, frame), 401, 403)
+  await check(pathRequest(guest, action, 'PUT', input), 401, 403)
+  await check(pathRequest(host, space, 'DELETE'), 200)
+  await check(pathRequest(host, path, 'DELETE'), 200)
+})
+
+test('Course drafts and progress stay private, even the author cannot write catalog releases directly', async () => {
+  const author = await identity(),
+    reader = await identity()
+  const course = id(),
+    version = id()
+  const write = (user, path, data) =>
+    commit(user, [{ update: { name: db + '/' + path, ...value(data).mapValue } }])
+  for (const [folder, record] of [
+    ['drafts', { version, payload: '{}' }],
+    ['enrollments', { payload: '{}' }]
+  ]) {
+    const path = 'users/' + author.uid + '/' + folder + '/' + course
+    await check(write(author, path, record), 200)
+    await check(read(reader, path), 403)
+    await check(write(reader, path, record), 403)
+  }
+  for (const path of ['catalog/' + course, 'catalog/' + course + '/releases/' + version]) {
+    await check(write(author, path, { version, payload: '{}', system: true }), 403)
+    await check(read(null, path), 403)
+  }
+})
+
+test('Private algorithms sync only for their owner and publication locks the edition', async () => {
+  const author = await identity(),
+    reader = await identity(),
+    alg = id()
+  const a = {
+    id: alg,
+    title: 'Insert',
+    category: 'F2L',
+    notation: "R U R'",
+    credit: '',
+    focus: '00001000000000001000'
+  }
+  const privatePath = 'users/' + author.uid + '/algorithms/' + alg,
+    publicPath = 'algorithms/' + alg
+  const write = (who, path, row, publish = false) =>
+    commit(who, [
+      {
+        update: { name: db + '/' + path, ...value(row).mapValue },
+        ...(publish
+          ? { updateTransforms: [{ fieldPath: 'publishedAt', setToServerValue: 'REQUEST_TIME' }] }
+          : {})
+      }
+    ])
+  await check(write(author, 'system/algorithms', a), 403)
+  await check(write(reader, privatePath, a), 403)
+  await check(write(author, privatePath, { ...a, notation: 'R x' }), 403)
+  for (const focus of ['0'.repeat(20), '1'.repeat(19), '1'.repeat(19) + 'x'])
+    await check(write(author, privatePath, { ...a, focus }), 403)
+  await check(write(author, privatePath, a), 200)
+  await check(read(reader, privatePath), 403)
+  await check(read(author, privatePath), 200)
+  await check(write(author, privatePath, { ...a, title: 'Changed' }), 403)
+  const shared = { ...a, author: author.uid }
+  await check(write(reader, publicPath, shared, true), 403)
+  await check(write(author, publicPath, shared, true), 200)
+  await check(read(reader, publicPath), 200)
+  await check(read(null, publicPath), 403)
+  await check(write(author, publicPath, { ...shared, title: 'Changed' }, true), 403)
 })

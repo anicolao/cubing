@@ -1,4 +1,5 @@
 {
+  "algorithm-grid": ["cases", "mobile"],
   "spaced": ["sets", "ready", "recognize", "solved", "correct", "review", "cumulative"],
   "sequence": ["seed", "compare"],
   "analysis": ["times", "corners"],
@@ -6,6 +7,7 @@
   "robot": ["pair", "armed", "swap", "parallel", "second"],
   "method": ["library", "edit", "result", "boundary", "shortest", "compare"],
   "learn": ["cross", "insert", "rotate", "pair", "oll", "pll"],
+  "fridrich": ["numbered", "mirror", "worked", "follow"],
   "triggers": ["isolate", "complete", "line", "repeat", "sledgehammer"],
   "review": ["start", "correct", "half", "complete", "restart"],
   "last-layer": ["oll", "pll", "line"],

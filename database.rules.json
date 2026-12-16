@@ -41,7 +41,7 @@
           ".validate": "newData.isString() && newData.val().matches(/^[0-9a-f]{32}$/)"
         },
         "kind": {
-          ".validate": "newData.val() === 'practice' || newData.val() === 'watch'"
+          ".validate": "newData.val() === 'practice' || newData.val() === 'watch' || newData.val() === 'collaborate'"
         },
         "label": {
           ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 40"
@@ -54,11 +54,39 @@
         }
       }
     },
+    "workspaces": {
+      "$id": {
+        ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && !newData.exists() && (root.child('rooms').child($id).child('host').val() === auth.uid || !root.child('rooms').child($id).exists())",
+        "frame": {
+          ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && root.child('rooms').child($id).child('kind').val() === 'collaborate' && root.child('rooms').child($id).child('beat').val() >= now-45000 && (root.child('rooms').child($id).child('host').val() === auth.uid || root.child('rooms').child($id).child('guests').child(auth.uid).val() === true)",
+          ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && root.child('rooms').child($id).child('kind').val() === 'collaborate' && root.child('rooms').child($id).child('beat').val() >= now-45000 && root.child('rooms').child($id).child('host').val() === auth.uid",
+          "$key": {
+            ".validate": "$key.matches(/^[a-z0-9]+$/) && newData.isString() && newData.val().length <= 200000"
+          }
+        },
+        "actions": {
+          ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && root.child('rooms').child($id).child('kind').val() === 'collaborate' && root.child('rooms').child($id).child('beat').val() >= now-45000 && root.child('rooms').child($id).child('host').val() === auth.uid",
+          "$key": {
+            ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && root.child('rooms').child($id).child('kind').val() === 'collaborate' && root.child('rooms').child($id).child('beat').val() >= now-45000 && ((!newData.exists() && root.child('rooms').child($id).child('host').val() === auth.uid) || (!data.exists() && root.child('rooms').child($id).child('guests').child(auth.uid).val() === true && newData.child('from').val() === auth.uid))",
+            ".validate": "newData.hasChildren(['from','body'])",
+            "from": {
+              ".validate": "newData.isString()"
+            },
+            "body": {
+              ".validate": "newData.isString() && newData.val().length <= 1024"
+            },
+            "$other": {
+              ".validate": false
+            }
+          }
+        }
+      }
+    },
     "rooms": {
       "$id": {
         ".read": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && (!data.exists() || data.child('host').val() === auth.uid || data.child('beat').val() >= now-45000)",
         ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && $id.matches(/^[0-9a-f]{32}$/) && ((!data.exists() && (!newData.exists() || newData.child('host').val() === auth.uid)) || data.child('host').val() === auth.uid)",
-        ".validate": "newData.hasChildren(['label','host','beat','kind','listed']) && (newData.child('kind').val() === 'practice') === newData.hasChild('board') && (!newData.hasChild('screen') || newData.child('kind').val() === 'watch') && (!data.exists() || (data.child('host').val() === newData.child('host').val() && data.child('kind').val() === newData.child('kind').val()))",
+        ".validate": "(data.exists() || !root.child('workspaces').child($id).exists()) && newData.hasChildren(['label','host','beat','kind','listed']) && (newData.child('kind').val() === 'practice') === newData.hasChild('board') && (newData.hasChild('board') === newData.hasChild('release')) && (!newData.hasChild('screen') || newData.child('kind').val() === 'watch') && (!data.exists() || (data.child('host').val() === newData.child('host').val() && data.child('kind').val() === newData.child('kind').val()))",
         "host": {
           ".validate": "newData.isString()"
         },
@@ -69,16 +97,23 @@
           ".validate": "newData.isNumber() && newData.val() >= now-45000 && newData.val() <= now+5000"
         },
         "kind": {
-          ".validate": "newData.val() === 'practice' || newData.val() === 'watch'"
+          ".validate": "newData.val() === 'practice' || newData.val() === 'watch' || newData.val() === 'collaborate'"
         },
         "listed": {
           ".validate": "newData.isBoolean()"
         },
+        "release": {
+          ".validate": "newData.hasChildren(['id','version','limits'])",
+          "id": {".validate":"newData.isString() && newData.val().matches(/^[a-zA-Z0-9_-]{1,64}$/) && (!data.exists() || data.val() === newData.val())"},
+          "version": {".validate":"newData.isString() && newData.val().matches(/^[a-zA-Z0-9_-]{1,64}$/) && (!data.exists() || data.val() === newData.val())"},
+          "limits": {"$chapter": {".validate":"$chapter.matches(/^s[0-9]{1,2}$/) && newData.isNumber() && newData.val() >= 1 && newData.val() <= 200"}},
+          "$other": {".validate":false}
+        },
         "board": {
           ".write": "auth != null && auth.token.firebase.sign_in_provider === 'google.com' && newData.exists() && data.exists() && data.parent().child('kind').val() === 'practice' && data.parent().child('beat').val() >= now-45000",
-          ".validate": "newData.hasChildren(['stage','index','seq','mode','round','trail']) && (!data.exists() || newData.child('seq').val() === data.child('seq').val()+1) && ((newData.child('stage').val() <= 1 && newData.child('index').val() < 4) || (newData.child('stage').val() === 2 && newData.child('index').val() < 10) || (newData.child('stage').val() === 3 && newData.child('index').val() < 6))",
+          ".validate": "newData.hasChildren(['stage','index','seq','mode','round','trail']) && (!data.exists() || newData.child('seq').val() === data.child('seq').val()+1) && newData.child('index').val() < newData.parent().child('release/limits').child('s'+newData.child('stage').val()).val()",
           "stage": {
-            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0 && newData.val() < 4"
+            ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0 && newData.val() < 32"
           },
           "index": {
             ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0"
@@ -122,8 +157,8 @@
         },
         "guests": {
           "$uid": {
-            ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider === 'google.com' && (!newData.exists() || root.child('rooms').child($id).child('beat').val() >= now-45000)",
-            ".validate": "newData.val() === true"
+            ".write": "auth != null && auth.uid === $uid && auth.token.firebase.sign_in_provider === 'google.com' && (!newData.exists() || (root.child('rooms').child($id).child('beat').val() >= now-45000 && (root.child('rooms').child($id).child('kind').val() !== 'collaborate' || newData.val() === 'waiting')))",
+            ".validate": "newData.val() === true || (newData.val() === 'waiting' && newData.parent().parent().child('kind').val() === 'collaborate')"
           }
         }
       }

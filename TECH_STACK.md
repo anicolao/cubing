@@ -12,10 +12,26 @@ The initial [GAN adapter](src-tauri/src/gan.rs) implements the Gen 2 move stream
 | --- | --- |
 | [Tauri 2 and SvelteKit](https://v2.tauri.app/start/frontend/sveltekit/) | Bundle Svelte and TypeScript with `@sveltejs/adapter-static` and client-side rendering. Show connection status, the virtual cube, timer, replay and training controls. |
 | Native Bluetooth Low Energy (BLE) | Start with [btleplug](https://github.com/deviceplug/btleplug) in Rust. Use Core Bluetooth on macOS and [BlueZ](https://bluez.readthedocs.io/en/latest/adapter-api/) on Linux. Keep platform and cube-specific details behind separate interfaces. |
-| Rust session engine | Own move ordering, cube state, timing, gestures, replay and stage detection. Run scramble generation and solution search away from the input path. |
+| Session engine | Rust orders and timestamps device reports. TypeScript handles the puzzle, timing, replay and stage detection. Web workers run scramble generation and solution search. |
 | [Tauri commands and channels](https://v2.tauri.app/develop/calling-frontend/) | Use commands for requests such as connecting a cube or loading a case. Stream ordered updates to Svelte over a channel so animation speed cannot affect recorded times. |
 | SQLite | Store attempts locally with their initial state, orientation, mode, moves, timestamps, timing source and completion status. Keep private device preferences separate from shareable records. |
 | [Firebase](BACKEND.md) | Use Google sign-in for optional cloud storage. Commit durable solver events to Cloud Firestore. Use Realtime Database for transient Bluetooth activity, public availability, shared practice and watch-only rooms. |
+
+## Dependency hierarchy
+
+The [page](src/routes/+page.svelte) connects features and owns navigation. Each feature owns its state for the lifetime of its screen or session. Pass shared data and callbacks through the page when two features need to cooperate. For example, both practice modes use the same scramble queue and clock implementation, and each running session has its own clock.
+
+| Layer | Responsibility |
+| --- | --- |
+| Routes | Compose screens, route input and manage dialogs. [Global styles](src/routes/style.css) import the shared rules in cascade order. |
+| Feature folders in `src/lib` | `training`, `solves`, `methods`, `pairing`, `robot` and `rooms` each own their views and controllers. |
+| Shared UI and accounts | [UI](src/lib/ui) provides the cube, playback, turn controls and timing. [Account](src/lib/account) coordinates authentication, backup, methods, progress and live rooms. |
+| Platform and workers | [Platform](src/lib/platform) adapts native commands and device events. [Workers](src/lib/workers) run CPU-intensive jobs off the UI thread. |
+| Core TypeScript | The files directly in [src/lib](src/lib) define cube moves, lessons, solve records, search, scoring and other shared logic. They run independently of Svelte and Tauri. |
+
+Import from the same folder or a lower layer. The [architecture test](tests/architecture.test.ts) checks local TypeScript and Svelte dependencies, including type imports and worker entry points, for cycles and layer violations.
+
+On the native side, [main.rs](src-tauri/src/main.rs) registers commands and application state. [Radio](src-tauri/src/radio.rs) owns adapter access and the active connection. [Relay](src-tauri/src/relay.rs) uses it to coordinate two cubes and delegates mounting, motion checks and recovery to [separate modules](src-tauri/src/relay). [SQLite history](src-tauri/src/history.rs) and [sign-in](src-tauri/src/signin.rs) operate independently of Bluetooth.
 
 ## Connecting a cube
 
@@ -49,6 +65,8 @@ Represent Roux and CFOP stages as goals over cube state and allowed orientations
 The [backend design](BACKEND.md) keeps signed-out practice entirely local. After Google sign-in, SQLite queues existing and new practice records for the solver’s private Firestore log. Replay and statistics use committed events and pending local changes. A separate Realtime Database stream carries short-lived activity. Local Bluetooth timing stays independent of network availability.
 
 Each shared practice room has one virtual cube. Realtime Database transactions order participants’ moves, case changes and resets. A watch-only room sends a snapshot of the host’s live position, timer and turn count. Signed-in solvers can list a room publicly or publish a short-lived exact email lookup in Firestore.
+
+In **Collaborate**, the host runs one trainer session for everyone. Approved guests render the [shared workspace](src/lib/rooms/workspace.ts) using their own layout and cube renderer. Their inputs return to the host through Realtime Database. Only changed view nodes travel back. Collaborative timings include network delay. Account and device management stay on each machine.
 
 For later discussion, share a versioned copy of the initial position, orientation, selected move range and goal. A partner can open it in controller mode and attach their own recorded continuation as a reply. Exclude Bluetooth identifiers and unrelated history. Enforce the chosen audience on posts and embedded attempts.
 

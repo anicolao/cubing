@@ -1,6 +1,22 @@
 # Cubing
 
-Cubing is an open-source speedcubing trainer for a Bluetooth 3×3×3 cube. The first desktop version teaches **CFOP (Fridrich)** through 24 interactive cases. Practise a case with the physical cube as a controller or time a full physical solve. Completed attempts stay on your device for replay.
+Cubing is an open-source speedcubing trainer for a Bluetooth 3×3×3 cube. The first desktop version teaches **CFOP (Fridrich)** through 74 interactive lessons. Practise a case with the physical cube as a controller or time a full physical solve. Completed attempts stay on your device for replay.
+
+## Courses
+
+Open **Learn → Courses** to switch between Fridrich, Roux and Petrus. Choose **New course** to start from a method or **Copy** to adapt an existing course. Add chapters, record algorithms on a connected cube, set completion rules and choose the cards for spaced practice. Save and open the draft to try it.
+
+Use **Courses → Algorithm library** to look up a case, play through its moves or save your own sequence. Choose **Grid** to compare starting cubes, names and moves side by side. Open a card to play or practise it, then choose **Back to grid** to resume browsing.
+
+In the course editor, select **Method → Add algorithm to this stage** or **Lessons → Choose algorithm**. Use **Fits goal only** to check candidates against the case.
+
+Cross lessons highlight the four white edges and centres. F2L adds the current pair. Last-layer drills keep the complete recognition pattern visible. For example, Line shows all four yellow edges and hides the four yellow corners. Other automatic masks include pieces solved in earlier stages and pieces the algorithm moves or reorients.
+
+Identical algorithms share a row. Choose a use, open **Edit cubie mask**, and select the pieces you want to follow. Set **Other cubies** to **Masked**, **Scrambled** or **Original**, then choose **Practise algorithm**. The [mask guide](COURSE_DESIGN.md#practise-with-a-cubie-mask) explains how this also works in virtual lessons and spaced practice.
+
+Open **Learn → Notation** to see where a lesson starts. In the editor, play the scramble from solved and the solution from the lesson start. For a partial solve like a cross, choose that stage as the goal. The [worked example](COURSE_DESIGN.md#try-a-case) shows how to diagnose a solution that leaves the top layer turned.
+
+Drafts work offline. Google sign-in enables private sync and publishing once the course backend is installed. See the [course design](COURSE_DESIGN.md) for the first version’s capabilities, storage and limits, and the [emulator guide](E2E_GUIDE.md#firebase-rules) to try publishing locally.
 
 ## Get started
 
@@ -46,7 +62,9 @@ Use `nix run .` for the local release build or `nix build` to keep it under `res
 
 **Virtual controller mode.** Pick a case and look at the on-screen cube. Your physical cube can start in any state. Its turns drive the virtual cube, whose colours and position can be completely different. Retry instantly or advance to the next case without undoing moves or scrambling the physical cube.
 
-For an untimed walkthrough, choose **Practice → Review lesson** or **Learn → Follow along**. Turn your cube to match the highlighted move. The trainer tracks your progress and shows how to undo a mistake. Turn the bottom face twice in the same direction (D2) or select **Reset to start** to repeat the case. Reviews stay out of solve history.
+Open **Learn → F2L** for the four introductory drills, all 24 solutions from [Fridrich’s table](https://ws2.binghamton.edu/fridrich/Mike/middle.html), 19 mirrors and seven worked routes. Use the lesson selector to jump to a case. In **Worked solves**, play any block separately or practise all four pairs from the same starting cross. See [the F2L guide](CFOP.md#2-solve-the-first-two-layers-in-pairs).
+
+For an untimed walkthrough, choose **Practice → Review lesson** or **Learn → Follow along**. Turn your cube to match the highlighted move. The trainer tracks your progress and shows how to undo a mistake. Turn the bottom face twice in the same direction (D2) or select **Reset to start** to repeat the case. When D2 is the highlighted move, it counts towards the solution. Reviews stay out of solve history.
 
 ## Solve the same scrambles
 
@@ -64,7 +82,7 @@ The [generator](src/lib/scramble.ts) samples legal random 3×3 positions, exclud
 
 ## Train with spaced repetition
 
-Open **Learn → Spaced** and choose Basic cross, Basic F2L, 2-look OLL, 2-look PLL or Triggers. Each session presents 20 virtual problems. With a connected cube, turn U to change sets and R to start. Keep yellow on top and green in front. The physical cube can be in any state.
+Open **Learn → Spaced** and choose Basic cross, Basic F2L, 2-look OLL, 2-look PLL, Triggers or Full F2L. **Full F2L** trains 41 distinct pair positions. The basic set keeps its original four cases and progress. Each session presents 20 virtual problems. With a connected cube, turn U to change sets and R to start. Keep yellow on top and green in front. The physical cube can be in any state.
 
 Wait for the three-second countdown. Recognize the case from the cube and perform the lesson algorithm. After **Solved!**, the next countdown starts automatically. Turns during a countdown or celebration are ignored. A disconnect pauses the current problem. Reconnect and turn R to restart it.
 
@@ -120,14 +138,16 @@ The robot uses the position selected in **Physical → Sequence**. The two cubes
 
 **Keep hands clear through all pauses.** Ending a session stops future commands. Up to four turns already sent can still finish. Wait for all movement to stop before touching the cube. Wake sends a turn and its inverse with a one-second pause.
 
-**If the cube reports an extra turn**, the app stops sending motor commands. In paced mode the warning shows the step, the 90° request and the last command the robot reports, when available. Both use the robot’s frame. The cube reports its own face names, so a bottom motor request of `D` can produce `U U` when the cube’s U face points down. That means the cube sensed a 180° turn. The app checks whether a fresh Bluetooth position agrees with those reports. Neither reading measures physical claw alignment.
+**If a quarter turn doubles during a mount check or scramble**, the app waits for a second of quiet and verifies the robot command, cube reports and fresh position. It sends one opposite quarter turn and continues only after verifying the correction. For example, if the robot received `D'` and the cube reports `D' D'`, the robot sends `D` once. The display counts only the intended turn. Robot and cube face names can differ with the mount.
+
+In **Fast** mode, a later move in the packet can prevent a single inverse from restoring the intended position. In that case the app stops for recovery. Conflicting feedback, a failed correction or an extra turn during **Undo to solved** also stops motion. Bluetooth readings cannot establish physical claw alignment.
 
 **If a turn stalls**, the app stops sending commands. For in-place recovery, keep the cube mounted in the same orientation. Wait for motion to stop. Only continue if the mechanism is free, the layers are aligned and hands are clear.
 
 - If the cube is solved, choose **Already solved · restart**. The app verifies its position before retrying the same scramble.
 - Otherwise, choose **Undo to solved**. The app reads the cube to see which turns completed, then checks each inverse turn. When the robot stops, check the faces and choose **Confirm solved and restart**. If undo is interrupted, the next undo checks the position again. Your solve on the other cube can continue throughout.
 - If a fast group misses a turn but later moves finish, the app can recover from the reported sequence when it matches the order of the original commands and the fresh cube position. It never retries a missed turn automatically.
-- If a forward mount check or scramble turns twice, the app can remember both turns for undo. This requires a matching robot readback, two reports of the expected turn and a matching cube position. For example, if the robot reports `B` and the cube confirms `B B`, undo requests `B'` twice, checking the first result before sending the second. A further mismatch stops the robot again.
+- If the correction stalls or loses feedback, **Undo to solved** checks the cube against the recorded positions to determine how many turns to reverse.
 - If either check finds a Bluetooth position that matches neither the solved reference nor a step of the interrupted scramble, the robot stays still. If all six faces are solved, leave the cube mounted, clear your hands and choose **Cube A is solved · calibrate and restart** (or cube B). The app checks the reading again, verifies the mount and restarts the same scramble. Calibration lasts for this session only.
 
 If the position doesn't match the interrupted scramble, the app refuses to guess. If the mechanism is physically stuck, disconnect power before clearing the jam. Check the grippers against the centre caps using [GAN's claw adjustment guide](https://www.youtube.com/watch?v=gwcz_phITTY). A disconnect ends the session and clears the recovery record.
@@ -175,12 +195,23 @@ The shortest sequence counts a half turn as one move. The split table still coun
 
 Choose **Sign in → Sign in with Google**, continue in your browser and return to Cubing. Check the email and local solve count before choosing **Back up and continue**. This attaches your local solves and method drafts to that account and restores its private history. Cubing remembers the confirmed account across restarts. Use **Rooms → Sign out** on a shared device. Signed-out practice stays on this device in a separate profile.
 
-Open **Rooms** and choose how others can find you. **By email** lets signed-in users enter your exact Google email under **Find room**. **Public** lists your room for all signed-in users. Use a name you are comfortable sharing. Anyone signed in who knows an unlisted room’s address or room ID can join.
+Open **Rooms** and choose how others can find you. **By email** lets signed-in users enter your exact Google email under **Find room**. **Public** lists your room for all signed-in users. Use a name you are comfortable sharing. Anyone signed in who knows an unlisted room’s address or ID can find it. Collaborate requires host approval before sharing the trainer.
 
+- **Collaborate** shares the host’s trainer. Both participants can navigate, move the camera, select and play lessons, turn the same cube, time a solve, run spaced exercises, edit methods, open history and explore replay splits.
 - **Shared practice** gives everyone control of one untimed virtual cube. Take turns on your Bluetooth cubes, select a lesson, switch between **Follow along** and **Free practice**, or reset for everyone. Camera angles are personal.
-- **Watch only** lets guests follow your cube, timer and turn count as you practise or solve. You keep control. Opening history or replay pauses sharing.
+- **Watch only** lets guests follow your cube, timer and turn count as you practise or solve. You keep control. Opening history, replay or spaced repetition pauses sharing.
 
 Select **Open room** to start and **End room** to close it for everyone. Guests choose a public room or enter the host’s email and select **Find room**. Choose **Leave room** to return to solo practice.
+
+### Working together
+
+Choose **Rooms → Collaborate → Open room**. The guest joins from the list or by email and reads their six-character guest code to the host. Match the code and select **Allow**. Select **Remove guest** to revoke that person’s access.
+
+**Only admit people you trust.** Guests can see the host’s history, private method drafts and sequence names through the shared screens. Either person can navigate there. Timed attempts, sequence progress and saved edits belong to the host. Changes already saved stay with the host after the guest leaves.
+
+Try opening **History**, picking a solve and playing a split. Have the other person drag the cube, focus on a pair or step through the suggested moves. Each device lays out the same view at its own screen size. Use matching app versions. Both cubes send turns to one session. The host timestamps inputs on arrival, so network delay can affect training times. For a physical solve, have one person turn the cube.
+
+Pairing and accounts are local. Opening these dialogs on the host pauses the shared view. Only the host can confirm publication or deletion and share or withdraw results. Leave the room before using the robot.
 
 See [Firebase storage and privacy](BACKEND.md) and the [emulator tests](E2E_GUIDE.md#firebase-rules).
 

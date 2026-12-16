@@ -6,8 +6,8 @@
       "id": "library",
       "caption": "Choose a starting method in Practice",
       "image": {
-        "blobDigest": "sha256:ca6e04cc11455e894d76e5c0085a2db8c1584cb3b6351f74441eb9a91c375789",
-        "byteLength": 111045,
+        "blobDigest": "sha256:cac56d5e638064568cda838220fb38ffd2de59a1bf231d57c6b7d6b7eba68803",
+        "byteLength": 111196,
         "width": 1240,
         "height": 944
       }
@@ -16,8 +16,8 @@
       "id": "edit",
       "caption": "Set the white cross target and name its split",
       "image": {
-        "blobDigest": "sha256:568823f9948f7bf0ef75b9c43d16689afe4495a1469cc92c62a5a5d17aa696ab",
-        "byteLength": 118323,
+        "blobDigest": "sha256:76665ba9e304929acd59ae9a20f23d35bae0b395b77ab42d19bbb3dbfc478a7b",
+        "byteLength": 116558,
         "width": 1240,
         "height": 944
       }
@@ -26,10 +26,10 @@
       "id": "result",
       "caption": "Solve the cross and check the split",
       "image": {
-        "blobDigest": "sha256:3128c311e2a6b4f1a514f40ba3726e2183cc9657ae13c21c270fcd1f30148d6b",
-        "byteLength": 273488,
+        "blobDigest": "sha256:a268a1ebb778956fbf092e12a0f770185ce798b7271fa416baa5e3a690384265",
+        "byteLength": 278626,
         "width": 1240,
-        "height": 944
+        "height": 962
       }
     },
     {

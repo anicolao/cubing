@@ -1,24 +1,26 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import {
-  algorithmSets,
-  buildDeck,
-  chooseProblem,
-  drillId,
-  readDrillId,
-  timedTurn,
-  type Drill
-} from '../src/lib/spaced.ts'
+import { algorithmSets, buildDeck, chooseProblem, timedTurn, type Drill } from '../src/lib/spaced.ts'
 import { quarters } from '../src/lib/sequence.ts'
 import { newReview, reviewTurn } from '../src/lib/review.ts'
 import { reached } from '../src/lib/cube.ts'
 
+import { initialContent } from '../src/lib/lessons.ts'
+import { evidence, skill } from '../src/lib/book.ts'
 const run = 'a'.repeat(32)
 function drill(number: number, lesson: number, recognition = 500, execution = 1000, stage = 1): Drill {
   const c = algorithmSets[stage].cases[lesson]
   const moves = quarters(c.moves)
   return {
     physical: false,
+    learning: evidence(
+      initialContent.book,
+      algorithmSets[stage].name,
+      c,
+      'review',
+      false,
+      algorithmSets[stage].id
+    ),
     stage,
     lesson,
     title: c.title,
@@ -55,10 +57,12 @@ test('Every case finishes on the last quarter turn, with either half-turn direct
         assert.ok(reached(review.state, c.goal), c.title)
         assert.equal(review.cursor, c.moves.length)
         assert.equal(buildDeck([a], stage).runs.get(run)![0].failed, false)
-        assert.deepEqual(readDrillId(drillId(a, a.spaced)), { stage, lesson, spaced: a.spaced })
+        assert.equal(a.learning!.skill, skill(c))
       }
     }
-  assert.throws(() => readDrillId('sr1.4.0.' + run + '.21.1'))
+  const a = drill(1, 0)
+  a.learning!.course = 'independent-fork'
+  assert.equal(buildDeck([a], 1).count, 0)
 })
 
 test('Measure recognition and execution independently against only earlier correct answers from this set', () => {

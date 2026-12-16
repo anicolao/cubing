@@ -1,0 +1,118 @@
+import {
+  collection,
+  doc,
+  limit,
+  onSnapshot,
+  orderBy,
+  query,
+  serverTimestamp,
+  setDoc,
+  type Firestore
+} from '@firebase/firestore'
+import { validAlgorithm, type Algorithm } from '../algorithms.ts'
+import bundled from '../catalog/algorithms.json'
+import { uid } from '../ids.ts'
+
+const key = (owner: string) => 'algorithms:' + owner
+function cached(owner: string): Algorithm[] {
+  return (JSON.parse(localStorage.getItem(key(owner)) ?? '[]') as Algorithm[]).filter(validAlgorithm)
+}
+
+export class Algorithms {
+  system = $state.raw<Algorithm[]>(bundled)
+  mine = $state.raw<Algorithm[]>([])
+  community = $state.raw<Algorithm[]>([])
+  message = $state('')
+  private owner = ''
+  private db?: Firestore
+  private stops: (() => void)[] = []
+  private cache(rows: Algorithm[]) {
+    localStorage.setItem(key(this.owner), JSON.stringify(rows))
+    this.mine = rows
+  }
+  open(owner = '', db?: Firestore, claim = false) {
+    this.stops.splice(0).forEach((stop) => stop())
+    this.db = db
+    this.owner = owner
+    this.message = ''
+    this.system = bundled
+    this.community = []
+    this.mine = cached(owner)
+    if (!db || !owner) return
+    if (claim) {
+      this.cache([...cached(''), ...this.mine])
+      localStorage.removeItem(key(''))
+    }
+    const fail = (e: Error) => {
+      if (this.db === db) this.message = 'Algorithm sync paused · ' + e.message
+    }
+    // One reconciliation per session. The SDK queues transient failures itself.
+    let reconciled = false
+    const personal = collection(db, 'users', owner, 'algorithms')
+    this.stops.push(
+      onSnapshot(
+        doc(db, 'system', 'algorithms'),
+        (snap) => {
+          if (db !== this.db || !snap.exists()) return
+          const rows = snap.data().entries
+          if (Array.isArray(rows) && rows.length && rows.every(validAlgorithm)) this.system = rows
+        },
+        fail
+      ),
+      onSnapshot(
+        personal,
+        { includeMetadataChanges: true },
+        (snap) => {
+          if (db !== this.db || snap.metadata.fromCache || snap.metadata.hasPendingWrites) return
+          // Editions are append-only. Reconcile offline additions after a restart.
+          const known = new Map(this.mine.map((a) => [a.id, a]))
+          const remote = new Set<string>()
+          for (const row of snap.docs) {
+            const a = row.data() as Algorithm
+            if (a.id === row.id && validAlgorithm(a)) {
+              known.set(row.id, a)
+              remote.add(row.id)
+            }
+          }
+          this.cache([...known.values()])
+          if (!reconciled) {
+            reconciled = true
+            for (const a of this.mine)
+              if (!remote.has(a.id)) void setDoc(doc(personal, a.id), a).catch(fail)
+          }
+        },
+        fail
+      ),
+      onSnapshot(
+        query(collection(db, 'algorithms'), orderBy('publishedAt', 'desc'), limit(100)),
+        (snap) => {
+          if (db !== this.db) return
+          this.community = snap.docs.flatMap((row) => {
+            const { author, publishedAt, ...a } = row.data()
+            return a.id === row.id && validAlgorithm(a as Algorithm) ? [a as Algorithm] : []
+          })
+        },
+        fail
+      )
+    )
+  }
+  save(fields: Omit<Algorithm, 'id'>) {
+    const a = { ...fields, id: uid() }
+    if (!validAlgorithm(a)) throw Error('Enter a name, category and 1–200 face turns.')
+    this.cache([a, ...this.mine])
+    const db = this.db
+    if (db)
+      void setDoc(doc(db, 'users', this.owner, 'algorithms', a.id), a).catch((e) => {
+        if (db === this.db) this.message = 'Saved locally · ' + e.message
+      })
+    return a
+  }
+  async publish(a: Algorithm) {
+    if (!this.db || !this.mine.includes(a)) throw Error('Select one of your algorithms to publish.')
+    await setDoc(doc(this.db, 'algorithms', a.id), {
+      ...a,
+      author: this.owner,
+      publishedAt: serverTimestamp()
+    })
+  }
+}

@@ -1,19 +1,34 @@
+import fridrichBook from './catalog/fridrich.json' with { type: 'json' }
+import rouxBook from './catalog/roux.json' with { type: 'json' }
+import petrusBook from './catalog/petrus.json' with { type: 'json' }
 import {
   apply,
   move,
   solved,
   stickers,
+  pieceSlots,
+  stickerAt,
+  goalTests,
+  moveNames,
   faces,
   normals,
   cross as vectorCross,
   dot,
+  type Turn,
   type Vec
 } from './cube.ts'
-import type { Turn } from './session.ts'
 
-export const moveNames = [...faces].flatMap((f) => [f, f + "'", f + '2'])
+export { moveNames, faceColours } from './cube.ts'
+export const toggleBit = (bits: string, i: number) =>
+  bits.slice(0, i) + (bits[i] === '1' ? '0' : '1') + bits.slice(i + 1)
 export const allMoves = '1'.repeat(moveNames.length)
-export type Stage = { name: string; mask: string; auf: boolean; allowed?: string }
+export type Stage = {
+  name: string
+  mask: string
+  auf: boolean
+  allowed?: string
+  test?: 'edges' | 'corners'
+}
 export const allowedMoves = (s: Stage) => moveNames.filter((_, i) => (s.allowed ?? allMoves)[i] === '1')
 export const validAllowed = (bits: unknown) =>
   typeof bits === 'string' && /^[01]{18}$/.test(bits) && bits.includes('1')
@@ -25,53 +40,23 @@ export const maxStages = 10
 function mask(matches: (pos: Vec, face: number) => boolean) {
   return stickers.map(({ pos, face }, i) => (i % 9 !== 4 && matches(pos, face) ? '1' : '0')).join('')
 }
-const cross = mask(([x, y, z]) => y === -1 && x * z === 0)
-const f2l = mask(([, y]) => y < 1)
-const firstBlock = mask(([x, y]) => x === -1 && y < 1)
-const blocks = mask(([x, y]) => x !== 0 && y < 1)
-export const full = mask(() => true)
+export const cfop: Method = fridrichBook.method
+export const roux: Method = rouxBook.method
+export const petrus = petrusBook.method as Method
+const cross = cfop.stages[0].mask
+const firstBlock = roux.stages[0].mask
+export const yellowCross = mask(goalTests.edges)
+export const alignedCorners = mask(goalTests.corners)
+export const full = mask(goalTests.solve)
 export const blank = mask(() => false)
 const stage = (name: string, mask: string, auf = false): Stage => ({ name, mask, auf })
-export const cfop: Method = {
-  id: 'cfop',
-  name: 'CFOP',
-  stages: [
-    stage('Cross', cross),
-    stage('F2L', f2l),
-    stage(
-      'OLL',
-      mask(([, y], face) => y < 1 || face === 0)
-    ),
-    stage('PLL', full)
-  ]
-}
-export const roux: Method = {
-  id: 'roux',
-  name: 'Roux',
-  stages: [
-    stage('First block', firstBlock),
-    stage('Second block', blocks),
-    stage(
-      'CMLL',
-      mask(([x, y, z]) => x !== 0 && (y < 1 || z !== 0)),
-      true
-    ),
-    stage('Last six edges', full)
-  ]
-}
 export const presets = [
   ...cfop.stages.slice(0, -1),
   ...roux.stages.slice(0, -1),
-  stage(
-    'Yellow cross',
-    mask(([x, y, z], face) => y < 1 || (face === 0 && x * z === 0))
-  ),
-  stage(
-    'Last layer corners',
-    mask(([x, y, z], face) => y < 1 || face === 0 || x * z !== 0),
-    true
-  ),
-  stage('All stickers', full)
+  stage('Yellow cross', yellowCross),
+  stage('Last layer corners', alignedCorners, true),
+  stage('All stickers', full),
+  ...petrus.stages.filter((_, i) => [0, 1, 2, 4, 5].includes(i))
 ]
 
 export function methodError(m: Method): string {
@@ -83,6 +68,8 @@ export function methodError(m: Method): string {
   for (const [i, s] of m.stages.entries()) {
     if (!s || typeof s.name !== 'string' || !s.name.trim() || s.name.length > 32)
       return 'Name stage ' + (i + 1) + '.'
+    if (s.test !== undefined && !['edges', 'corners'].includes(s.test))
+      return 'Choose a supported piece test.'
     if (s.allowed !== undefined && !validAllowed(s.allowed))
       return 'Choose at least one allowed move for stage ' + (i + 1) + '.'
     const key = s.name.trim().toLowerCase()
@@ -103,13 +90,18 @@ export function methodError(m: Method): string {
 
 // Rebuild in a stable key order for Firestore retry comparisons.
 export function readMethod(m: Method): Method {
-  if (methodError(m) || typeof m.id !== 'string' || !/^(cfop|roux|(?:draft-)?[0-9a-f]{32})$/.test(m.id))
+  if (
+    methodError(m) ||
+    typeof m.id !== 'string' ||
+    !/^(cfop|roux|petrus|(?:draft-|course-)?[0-9a-f]{32})$/.test(m.id)
+  )
     throw Error('Invalid method')
   return {
     id: m.id,
     name: m.name,
     stages: m.stages.map((s) => ({
       ...stage(s.name, s.mask, s.auf),
+      ...(s.test ? { test: s.test } : {}),
       ...(s.allowed !== undefined ? { allowed: s.allowed } : {})
     }))
   }
@@ -118,10 +110,29 @@ export function readMethod(m: Method): Method {
 // Analysis-only mapping from target locations to recorded sticker slots.
 // This never becomes part of a saved method or recording.
 export type Target = Stage & { alignment?: number[] }
-export function matches(state: number[], goal: Target, up = 'U') {
+// Prefer U/D stickers, then F/B when neither sticker belongs to U/D.
+// U and R turns preserve that order. The frame selects the two axes.
+function pieceTest(state: number[], test: Stage['test'], up: string, front: string) {
+  if (!test) return true
+  const axis = (colour: number) =>
+    colour % 3 === faces.indexOf(up) % 3 ? 0 : colour % 3 === faces.indexOf(front) % 3 ? 1 : 2
+  return pieceSlots.every((slot) => {
+    if (test === 'corners')
+      return slot.length !== 3 || slot.every((i) => slot.some((j) => state[i] === solved[j]))
+    const [i, j] = slot
+    if (slot.length !== 2) return true
+    const first = (colours: number[]) => axis(colours[i]) < axis(colours[j])
+    return first(state) === first(solved)
+  })
+}
+export function matches(state: number[], goal: Target, up = 'U', front = 'F') {
   if (goal.alignment) state = goal.alignment.map((i) => state[i])
   for (let i = 0; i < (goal.auf ? 4 : 1); i++) {
-    if (state.every((c, j) => goal.mask[j] === '0' || c === solved[j])) return true
+    if (
+      state.every((c, j) => goal.mask[j] === '0' || c === solved[j]) &&
+      pieceTest(state, goal.test, up, front)
+    )
+      return true
     if (i < 3 && goal.auf) state = move(state, up)
   }
   return false
@@ -144,6 +155,12 @@ export function analyse(
   code = startsWithBlock(method) ? 'LD' : ''
 ): Split[] {
   const result: Split[] = []
+  const front =
+    code.length === 2
+      ? faces[Math.floor(positions(code[1], code[0]).indexOf(22) / 9)]
+      : ['F', 'B'].includes(up)
+        ? 'U'
+        : 'F'
   const grips = code.length === 2 ? blockGrips(code) : undefined
   let view = grips?.poses[0].view
   let state = start
@@ -156,7 +173,7 @@ export function analyse(
     const check = (): BlockPose | undefined =>
       poses
         ? poses.find((p) => matches(state, { ...goal, alignment: p.alignment }, up))
-        : matches(state, goal, up)
+        : matches(state, goal, up, front)
           ? {}
           : undefined
     let hit = check()
@@ -184,7 +201,6 @@ export function analyse(
 
 // Rotate the targets as one rigid frame. Keep move notation and allowed
 // twists in the recorded grip, including when the first cross is on B.
-export const faceColours = ['Yellow', 'Orange', 'Green', 'White', 'Red', 'Blue']
 export const startsWithCross = (m: Method) => m.stages[0]?.mask === cross
 export const startsWithBlock = (m: Method) => m.stages[0]?.mask === firstBlock
 const opposite = (face: string) => faces[(faces.indexOf(face) + 3) % 6]
@@ -195,7 +211,7 @@ const blocksByFrame = [...'LRFBUD'].flatMap((left) =>
   downs.filter((down) => down !== left && down !== opposite(left)).map((down) => left + down)
 )
 export function frameChoices(method: Method) {
-  if (startsWithBlock(method)) return blocksByFrame
+  if (startsWithBlock(method) || method.stages.some((s) => s.test)) return blocksByFrame
   return startsWithCross(method) ? downs : []
 }
 
@@ -211,12 +227,8 @@ function positions(down: string, left?: string) {
       ? vectorCross(normals[faces.indexOf(opposite(left))], y)
       : normals[up === 'F' ? 3 : up === 'B' ? 0 : 2]
     const x = vectorCross(y, z)
-    const original = (v: Vec) => [dot(v, x), dot(v, y), dot(v, z)].join()
-    from = stickers.map((t) =>
-      stickers.findIndex(
-        (s) => s.pos.join() === original(t.pos) && s.normal.join() === original(t.normal)
-      )
-    )
+    const original = (v: Vec): Vec => [dot(v, x), dot(v, y), dot(v, z)]
+    from = stickers.map((t) => stickerAt(original(t.pos), original(t.normal)))
     permutations.set(code, from)
   }
   return from
@@ -263,6 +275,22 @@ export function analyseInFrame(method: Method, start: number[], turns: Turn[], c
     const down = code.at(-1)!
     return { ...frame(method, down, code.length === 2 ? code[0] : undefined), down, code }
   })
+  // A small opening block can extend along more than one axis.
+  // Prefer the earliest completed opening, then use subsequent splits to break ties.
+  if (method.stages.some((s) => s.test)) {
+    const ranked = candidates.map((c) => {
+      const rows = analyse(c.method, start, turns, c.up, c.code)
+      const times = method.stages.map((_, i) =>
+        ['complete', 'start', 'skip'].includes(rows[i]?.status) ? rows[i].end : Infinity
+      )
+      return { ...c, rows, at: times[0], times }
+    })
+    return ranked.sort((a, b) => {
+      for (let i = 0; i < a.times.length; i++)
+        if (a.times[i] !== b.times[i]) return a.times[i] - b.times[i]
+      return 0
+    })[0]
+  }
   // Walk the recording once to select the first completed opening.
   // Keep the selected block colours even when the middle slice moves.
   let state = start

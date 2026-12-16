@@ -290,14 +290,14 @@ test('Fast mode avoids L on both cubes, keeps undo paced and retries the same sc
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()
 })
 
-test('An extra base turn shows the full diagnostics and waits for the user', async ({ page }) => {
+test('An extra base turn with conflicting readback shows diagnostics and waits for the user', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await setup(page)
   await click(page, 'Connect all three')
   await click(page, 'Scramble cube A')
   expect(await jobs(page)).toHaveLength(1)
   const reason =
-    'Mount check 3 of 4 (motor D) · Sent D (90°, 0x6F). Robot readback: D. Cube reported U U. ' +
+    'Mount check 3 of 4 (motor D) · Sent D (90°, 0x6F). Robot readback: D2. Cube reported U U. ' +
     'Half turn (U2, 180°). 127 ms apart. Cube position matches the reports. Check alignment before retrying.'
   await emit(page, { kind: 'blocked', cube: 0, recoverable: true, reason })
   await expect(page.getByRole('alert')).toHaveText('Cube A · ' + reason)

@@ -1,4 +1,15 @@
-import type { Turn } from './session.ts'
+import type { Turn } from './cube.ts'
+export function recentTurns(records: { turns: Turn[] }[]) {
+  const history: Turn[][] = []
+  let remaining = 10000
+  for (const record of records) {
+    if (!remaining) break
+    const sample = record.turns.slice(-remaining)
+    history.push(sample)
+    remaining -= sample.length
+  }
+  return history
+}
 
 // A GAN records quarter turns. Treat a double as two timed gestures even
 // when it is written as one face turn in the search.

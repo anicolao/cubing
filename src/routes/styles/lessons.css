@@ -1,0 +1,117 @@
+.headline {
+  margin: 36px 0 25px;
+  align-items: flex-end;
+}
+.eyebrow,
+.stages small {
+  font-weight: 700;
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--mint);
+  text-transform: uppercase;
+}
+.eyebrow span {
+  margin: 0 6px;
+  color: #516173;
+}
+h1 {
+  font-size: 38px;
+  line-height: 1.18;
+  margin-top: 7px;
+}
+h2 {
+  font-size: 29px;
+  line-height: 1.17;
+  margin: 18px 0 12px;
+}
+h3 {
+  font-weight: 600;
+  font-size: 14px;
+}
+.progress {
+  font-size: 13px;
+  color: var(--muted);
+  padding-bottom: 4px;
+}
+.progress strong {
+  color: var(--text);
+  font-weight: 600;
+}
+progress {
+  display: block;
+  width: 183px;
+  height: 5px;
+  margin-top: 11px;
+  border: 0;
+  overflow: hidden;
+  border-radius: 5px;
+}
+progress::-webkit-progress-bar {
+  background: #262f3e;
+}
+progress::-webkit-progress-value {
+  background: var(--mint);
+}
+.stages {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 14px;
+  margin-bottom: 24px;
+}
+:is(.stages, .sets) button {
+  justify-content: start;
+  text-align: left;
+  border: 1px solid var(--line);
+  background: #141a25;
+  color: var(--accent);
+}
+.stages button {
+  position: relative;
+  gap: 17px;
+  border-radius: 15px;
+  padding: 19px 20px;
+}
+:is(.stages, .sets) button:hover,
+:is(.stages, .sets) button[aria-pressed='true'] {
+  border-color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 8%, #121a22);
+}
+.stages small {
+  color: var(--accent);
+  font-size: 10px;
+}
+.stages b {
+  display: block;
+  color: var(--text);
+  font-weight: 600;
+  margin-top: 5px;
+  font-size: 19px;
+  letter-spacing: -0.025em;
+}
+.headline,
+.stages button,
+.toggle.learn-mode {
+  flex-wrap: wrap;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.headline {
+  gap: 14px;
+}
+.stages {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.stages button span {
+  flex: 1;
+  min-width: 80px;
+}
+@media (max-width: 460px) {
+  .learn-mode button {
+    font-size: 12px;
+    padding: 8px 3px;
+    gap: 3px;
+  }
+  .learn-mode button svg {
+    display: none;
+  }
+}

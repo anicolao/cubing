@@ -1,0 +1,2089 @@
+{
+  "schema": 1,
+  "id": "fridrich",
+  "version": "3",
+  "title": "CFOP essentials",
+  "credits": "Jessica Fridrich · F2L examples and worked solves · https://ws2.binghamton.edu/fridrich/system.html",
+  "method": {
+    "id": "cfop",
+    "name": "CFOP",
+    "stages": [
+      {
+        "name": "Cross",
+        "mask": "000000000000000010000000010010101010000000010000000010",
+        "auf": false
+      },
+      {
+        "name": "F2L",
+        "mask": "000000000000101111000101111111101111000101111000101111",
+        "auf": false
+      },
+      {
+        "name": "OLL",
+        "mask": "111101111000101111000101111111101111000101111000101111",
+        "auf": false
+      },
+      {
+        "name": "PLL",
+        "mask": "111101111111101111111101111111101111111101111111101111",
+        "auf": false
+      }
+    ]
+  },
+  "chapters": [
+    {
+      "title": "Basic cross",
+      "color": "#57e5bd",
+      "guide": "Solve the four white edges on the bottom. Match each side sticker to its centre before inserting. Check the front, right, back and left centres in that order.",
+      "id": "chapter-0",
+      "steps": [
+        {
+          "id": "step-0",
+          "goal": "cross",
+          "title": "Align a white edge",
+          "tip": "Find the white–green edge on the top right. Turn the top clockwise to line green up with its centre. Turn the front twice to send white to the bottom.",
+          "moves": [
+            "U",
+            "F2"
+          ],
+          "finish": [
+            "R",
+            "U",
+            "R'",
+            "L'",
+            "U2",
+            "L",
+            "U",
+            "F'",
+            "U'",
+            "F"
+          ],
+          "stage": 0
+        },
+        {
+          "id": "step-1",
+          "goal": "cross",
+          "title": "Insert from the side",
+          "tip": "Look at the front-right edge. The white sticker faces right. Turn the front clockwise to drop it into the cross without moving the other white edges.",
+          "moves": [
+            "F"
+          ],
+          "finish": [
+            "R",
+            "U",
+            "R'",
+            "L'",
+            "U2",
+            "L",
+            "U",
+            "F'",
+            "U'",
+            "F"
+          ],
+          "stage": 0
+        },
+        {
+          "id": "step-2",
+          "goal": "cross",
+          "title": "Protect a solved edge",
+          "tip": "Track the white–green edge, then the white–orange edge. A half turn of each face brings both home. The second turn leaves the first edge in place.",
+          "moves": [
+            "F2",
+            "R2"
+          ],
+          "finish": [
+            "R",
+            "U",
+            "R'",
+            "L'",
+            "U2",
+            "L",
+            "U",
+            "F'",
+            "U'",
+            "F"
+          ],
+          "stage": 0
+        },
+        {
+          "id": "step-3",
+          "goal": "cross",
+          "title": "Plan all four edges",
+          "tip": "All four white stickers face up. Work clockwise around the sides, checking each edge against its centre. Plan all four half turns before moving.",
+          "moves": [
+            "F2",
+            "R2",
+            "B2",
+            "L2"
+          ],
+          "finish": [
+            "R",
+            "U",
+            "R'",
+            "L'",
+            "U2",
+            "L",
+            "U",
+            "F'",
+            "U'",
+            "F"
+          ],
+          "stage": 0
+        }
+      ]
+    },
+    {
+      "title": "F2L",
+      "color": "#ac99ff",
+      "guide": "Solve a white corner and its matching middle edge together. The two side colours tell you which slot to use. These exercises leave one pair out so you can check that the other three stay intact.",
+      "id": "chapter-1",
+      "steps": [
+        {
+          "id": "step-4",
+          "goal": "pair",
+          "title": "Insert on the right",
+          "tip": "Find the white, green and orange corner beside its edge. Lift the right slot, slide the pair across the top, then lower the right face to restore the cross.",
+          "moves": [
+            "R",
+            "U",
+            "R'"
+          ],
+          "group": "Basics",
+          "stage": 1
+        },
+        {
+          "id": "step-5",
+          "goal": "pair",
+          "title": "Insert from the front",
+          "tip": "The pair is joined on the other side of the slot. Open the slot with the front face, slide the pair in and close it. Watch the white sticker move to the bottom.",
+          "moves": [
+            "F'",
+            "U'",
+            "F"
+          ],
+          "group": "Basics",
+          "stage": 1
+        },
+        {
+          "id": "step-6",
+          "goal": "pair",
+          "title": "Set up a pair",
+          "tip": "Line the pair up with the empty front-right slot. The top turn sets the position, then the three-turn insert preserves the other slots.",
+          "moves": [
+            "U",
+            "R",
+            "U'",
+            "R'"
+          ],
+          "group": "Basics",
+          "stage": 1
+        },
+        {
+          "id": "step-7",
+          "goal": "pair",
+          "title": "Separate and reconnect",
+          "tip": "The pieces touch but do not form a solved pair. Use the first three moves to separate them. Reposition the top layer and finish with the right insert.",
+          "moves": [
+            "R",
+            "U'",
+            "R'",
+            "U",
+            "R",
+            "U",
+            "R'"
+          ],
+          "group": "Basics",
+          "stage": 1
+        },
+        {
+          "id": "step-8",
+          "goal": "pair",
+          "title": "F2L 1 · Twist the corner",
+          "moves": [
+            "F2",
+            "U2",
+            "F",
+            "U",
+            "F'",
+            "U",
+            "F",
+            "U2",
+            "F"
+          ],
+          "tip": "Corner at RFD, white facing right. Edge at RF, green facing front. The edge is already correct. Use the half turns to take the corner out and bring it back with white down.",
+          "group": "Fridrich",
+          "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
+          "stage": 1
+        },
+        {
+          "id": "step-9",
+          "goal": "pair",
+          "title": "F2L 2 · Flip the edge",
+          "moves": [
+            "F2",
+            "U2",
+            "R'",
+            "F2",
+            "R",
+            "U2",
+            "F",
+            "U'",
+            "F"
+          ],
+          "tip": "Corner at RFD, white facing down. Edge at RF, green facing right. Leave the correctly placed corner as your reference. Follow the edge through the two top half turns.",
+          "group": "Fridrich",
+          "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
+          "stage": 1
+        },
+        {
+          "id": "step-10",
+          "goal": "pair",
+          "title": "F2L 3 · Repair both pieces",
+          "moves": [
+            "F'",
+            "U",
+            "F'",
+            "U'",
+            "L'",
+            "U",
+            "L",
+            "F2"
+          ],
+          "tip": "Corner at RFD, white facing right. Edge at RF, green facing right. Both pieces are in their slot. Lift them out together and follow the white sticker through the final half turn.",
+          "group": "Fridrich",
+          "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
+          "stage": 1
+        },
+        {
+          "id": "step-11",
+          "goal": "pair",
+          "title": "F2L 4 · Keep the edge",
+          "moves": [
+            "U",
+            "F'",
+            "U",
+            "F",
+            "U2",
+            "F'",
+            "U",
+            "F"
+          ],
+          "tip": "Corner at URF, white facing right. Edge at RF, green facing front. Move the corner away before lifting the solved edge. The top half turn brings the two pieces together.",
+          "group": "Fridrich",
+          "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
+          "stage": 1
+        },
+        {
+          "id": "step-12",
+          "goal": "pair",
+          "title": "F2L 5a · White up · side lift",
+          "moves": [
+            "U2",
+            "F'",
+            "U",
+            "L'",
+            "U'",
+            "L",
+            "U'",
+            "F"
+          ],
+          "tip": "Corner at URF, white facing up. Edge at RF, green facing front. Keep track of the solved edge while you borrow the neighbouring face. Undo that lift before closing the slot.",
+          "group": "Fridrich",
+          "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
+          "stage": 1
+        },
+        {
+          "id": "step-13",
+          "goal": "pair",
+          "title": "F2L 5b · White up · half turns",
+          "moves": [
+            "F2",
+            "U'",
+            "F2",
+            "U'",
+            "F2",
+            "U2",
+            "F2"
+          ],
+          "tip": "Corner at URF, white facing up. Edge at RF, green facing front. Try the same position as 5a using just two faces. Make four half turns of the working face, changing only the top turns.",
+          "group": "Fridrich",
+          "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
+          "stage": 1,
+          "review": "set-5"
+        },
+        {
+          "id": "step-14",
+          "goal": "pair",
+          "title": "F2L 6 · Flip and insert",
+          "moves": [
+            "U",
+            "F'",
+            "U'",
+            "F",
+            "U'",
+            "R",
+            "U",
+            "R'"
+          ],
+          "tip": "Corner at URF, white facing right. Edge at RF, green facing right. The edge is backwards. Take it out under the corner, then change the working face for the insert.",
+          "group": "Fridrich",
+          "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
+          "stage": 1
+        },
+        {
+          "id": "step-15",
+          "goal": "pair",
+          "title": "F2L 7 · Flip under white",
+          "moves": [
+            "F'",
+            "U",
+            "F",
+            "R",
+            "U2",
+            "R'"
+          ],
+          "tip": "Corner at URF, white facing up. Edge at RF, green facing right. White faces up above a flipped edge. Follow the lifted edge into the top layer and use the half turn to line up the pair.",
+          "group": "Fridrich",
+          "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
+          "stage": 1
+        },
+        {
+          "id": "step-16",
+          "goal": "pair",
+          "title": "F2L 8 · Keep the corner",
+          "moves": [
+            "U",
+            "R",
+            "U'",
+            "R'",
+            "U'",
+            "F'",
+            "U",
+            "F"
+          ],
+          "tip": "Corner at RFD, white facing down. Edge at UF, green facing front. Use the first lift to take the solved corner out. Watch where the top edge goes before inserting them together.",
+          "group": "Fridrich",
+          "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
+          "stage": 1
+        },
+        {
+          "id": "step-17",
+          "goal": "pair",
+          "title": "F2L 9 · Turn the corner out",
+          "moves": [
+            "R",
+            "U'",
+            "R2",
+            "F",
+            "R",
+            "F'"
+          ],
+          "tip": "Corner at RFD, white facing front. Edge at UR, green facing up. The edge is on top and white points sideways in the slot. The half turn moves the corner past the edge. Watch the final four turns.",
+          "group": "Fridrich",
+          "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
+          "stage": 1
+        },
+        {
+          "id": "step-18",
+          "goal": "pair",
+          "title": "F2L 10 · Repeat the insert",
+          "moves": [
+            "F'",
+            "U'",
+            "F",
+            "U",
+            "F'",
+            "U'",
+            "F"
+          ],
+          "tip": "Corner at RFD, white facing front. Edge at UF, green facing front. Use the same three turns twice. The first pass frees the corner. A top turn lines it up with the edge for the second pass.",
+          "group": "Fridrich",
+          "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
+          "stage": 1
+        },
+        {
+          "id": "step-19",
+          "goal": "pair",
+          "title": "F2L 11 · Four-turn insert",
+          "moves": [
+            "R'",
+            "F",
+            "R",
+            "F'"
+          ],
+          "tip": "Corner at URF, white facing front. Edge at UR, green facing up. The pieces touch above the slot. Track the edge as you take the corner down, then restore the cross with the other face.",
+          "group": "Fridrich",
+          "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
+          "stage": 1
+        },
+        {
+          "id": "step-20",
+          "goal": "pair",
+          "title": "F2L 12 · Split with a half turn",
+          "moves": [
+            "U'",
+            "R",
+            "U2",
+            "R'",
+            "U",
+            "F'",
+            "U'",
+            "F"
+          ],
+          "tip": "Corner at URF, white facing front. Edge at UR, green facing right. Open the slot and send the edge to the far side. Watch the corner turn into position for the last three moves.",
+          "group": "Fridrich",
+          "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
+          "stage": 1
+        },
+        {
+          "id": "step-21",
+          "goal": "pair",
+          "title": "F2L 13 · Separate and rejoin",
+          "moves": [
+            "U",
+            "F'",
+            "U",
+            "F",
+            "U'",
+            "F'",
+            "U'",
+            "F"
+          ],
+          "tip": "Corner at URF, white facing front. Edge at UF, green facing front. Move the touching pieces away from their slot. Bring the corner back first, then pick up the edge.",
+          "group": "Fridrich",
+          "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
+          "stage": 1
+        },
+        {
+          "id": "step-22",
+          "goal": "pair",
+          "title": "F2L 14a · Wrap around the back",
+          "moves": [
+            "R",
+            "B",
+            "L",
+            "U'",
+            "L'",
+            "B'",
+            "R'"
+          ],
+          "tip": "Corner at URF, white facing front. Edge at UF, green facing up. The stickers touch without matching. Watch three faces open in succession, then close them in reverse order after one top turn.",
+          "group": "Fridrich",
+          "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
+          "stage": 1
+        },
+        {
+          "id": "step-23",
+          "goal": "pair",
+          "title": "F2L 14b · Rejoin above the slot",
+          "moves": [
+            "F'",
+            "U",
+            "F",
+            "U2",
+            "R",
+            "U",
+            "R'"
+          ],
+          "tip": "Corner at URF, white facing front. Edge at UF, green facing up. Compare this with 14a. Lift the corner, turn the top halfway to align the edge, then use a three-turn insert.",
+          "group": "Fridrich",
+          "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
+          "stage": 1,
+          "review": "set-5"
+        },
+        {
+          "id": "step-24",
+          "goal": "pair",
+          "title": "F2L 15 · White up · split",
+          "moves": [
+            "U2",
+            "F2",
+            "U2",
+            "F",
+            "U",
+            "F'",
+            "U",
+            "F2"
+          ],
+          "tip": "Corner at URF, white facing up. Edge at UR, green facing right. Move both pieces across the top before opening the slot with a half turn. Keep track of white until the final half turn.",
+          "group": "Fridrich",
+          "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
+          "stage": 1
+        },
+        {
+          "id": "step-25",
+          "goal": "pair",
+          "title": "F2L 16 · White up · reconnect",
+          "moves": [
+            "R",
+            "U2",
+            "R'",
+            "U'",
+            "R",
+            "U",
+            "R'"
+          ],
+          "tip": "Corner at URF, white facing up. Edge at UR, green facing up. Separate the pair with a top half turn. Look for a three-turn insert after the next top adjustment.",
+          "group": "Fridrich",
+          "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
+          "stage": 1
+        },
+        {
+          "id": "step-26",
+          "goal": "pair",
+          "title": "F2L 17 · Two top half turns",
+          "moves": [
+            "U'",
+            "R",
+            "U2",
+            "R'",
+            "U2",
+            "R",
+            "U'",
+            "R'"
+          ],
+          "tip": "Corner at URF, white facing front. Edge at UL, green facing up. The pieces are apart. Follow the corner through both top half turns and notice when its side sticker lines up with the edge.",
+          "group": "Fridrich",
+          "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
+          "stage": 1
+        },
+        {
+          "id": "step-27",
+          "goal": "pair",
+          "title": "F2L 18 · Three-turn pickup",
+          "moves": [
+            "F'",
+            "U'",
+            "F"
+          ],
+          "tip": "Corner at URF, white facing front. Edge at UL, green facing left. The edge is already on the path of the corner. Open the slot, bring the edge over, then lower both pieces together.",
+          "group": "Fridrich",
+          "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
+          "stage": 1
+        },
+        {
+          "id": "step-28",
+          "goal": "pair",
+          "title": "F2L 19 · Hide the corner",
+          "moves": [
+            "U'",
+            "R",
+            "U",
+            "R'",
+            "U2",
+            "R",
+            "U'",
+            "R'"
+          ],
+          "tip": "Corner at URF, white facing front. Edge at UB, green facing up. Move the corner out of the top layer before the half turn. Bring the edge across to meet it on the way back.",
+          "group": "Fridrich",
+          "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
+          "stage": 1
+        },
+        {
+          "id": "step-29",
+          "goal": "pair",
+          "title": "F2L 20 · Switch working faces",
+          "moves": [
+            "U'",
+            "R",
+            "U'",
+            "R'",
+            "U",
+            "F'",
+            "U'",
+            "F"
+          ],
+          "tip": "Corner at URF, white facing front. Edge at UB, green facing back. Keep the distant edge in sight. After the first lift, change faces to insert the pair from the other side.",
+          "group": "Fridrich",
+          "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
+          "stage": 1
+        },
+        {
+          "id": "step-30",
+          "goal": "pair",
+          "title": "F2L 21 · White up · long setup",
+          "moves": [
+            "U2",
+            "F'",
+            "U'",
+            "F2",
+            "R'",
+            "F'",
+            "R"
+          ],
+          "tip": "Corner at URF, white facing up. Edge at UB, green facing back. Turn the top halfway. Watch the corner move past the edge on the next half turn, then finish with the other face.",
+          "group": "Fridrich",
+          "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
+          "stage": 1
+        },
+        {
+          "id": "step-31",
+          "goal": "pair",
+          "title": "F2L 22 · White up · short setup",
+          "moves": [
+            "U",
+            "R",
+            "U2",
+            "R2",
+            "F",
+            "R",
+            "F'"
+          ],
+          "tip": "Corner at URF, white facing up. Edge at UB, green facing up. A single top turn puts the corner in reach. Compare the two half turns with the setup in 21.",
+          "group": "Fridrich",
+          "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
+          "stage": 1
+        },
+        {
+          "id": "step-32",
+          "goal": "pair",
+          "title": "F2L 1 mirror · Twist the corner",
+          "moves": [
+            "R2",
+            "U2",
+            "R'",
+            "U'",
+            "R",
+            "U'",
+            "R'",
+            "U2",
+            "R'"
+          ],
+          "tip": "Corner at RFD, white facing front. Edge at RF, green facing front. The edge is already correct. Use the half turns to take the corner out and bring it back with white down.",
+          "group": "Mirrors",
+          "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
+          "stage": 1
+        },
+        {
+          "id": "step-33",
+          "goal": "pair",
+          "title": "F2L 3 mirror · Repair both pieces",
+          "moves": [
+            "R",
+            "U'",
+            "R",
+            "U",
+            "B",
+            "U'",
+            "B'",
+            "R2"
+          ],
+          "tip": "Corner at RFD, white facing front. Edge at RF, green facing right. Both pieces are in their slot. Lift them out together and follow the white sticker through the final half turn.",
+          "group": "Mirrors",
+          "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
+          "stage": 1
+        },
+        {
+          "id": "step-34",
+          "goal": "pair",
+          "title": "F2L 4 mirror · Keep the edge",
+          "moves": [
+            "U'",
+            "R",
+            "U'",
+            "R'",
+            "U2",
+            "R",
+            "U'",
+            "R'"
+          ],
+          "tip": "Corner at URF, white facing front. Edge at RF, green facing front. Move the corner away before lifting the solved edge. The top half turn brings the two pieces together.",
+          "group": "Mirrors",
+          "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
+          "stage": 1
+        },
+        {
+          "id": "step-35",
+          "goal": "pair",
+          "title": "F2L 6 mirror · Flip and insert",
+          "moves": [
+            "U'",
+            "R",
+            "U",
+            "R'",
+            "U",
+            "F'",
+            "U'",
+            "F"
+          ],
+          "tip": "Corner at URF, white facing front. Edge at RF, green facing right. The edge is backwards. Take it out under the corner, then change the working face for the insert.",
+          "group": "Mirrors",
+          "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
+          "stage": 1
+        },
+        {
+          "id": "step-36",
+          "goal": "pair",
+          "title": "F2L 8 mirror · Keep the corner",
+          "moves": [
+            "U'",
+            "F'",
+            "U",
+            "F",
+            "U",
+            "R",
+            "U'",
+            "R'"
+          ],
+          "tip": "Corner at RFD, white facing down. Edge at UR, green facing up. Use the first lift to take the solved corner out. Watch where the top edge goes before inserting them together.",
+          "group": "Mirrors",
+          "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
+          "stage": 1
+        },
+        {
+          "id": "step-37",
+          "goal": "pair",
+          "title": "F2L 9 mirror · Turn the corner out",
+          "moves": [
+            "F'",
+            "U",
+            "F2",
+            "R'",
+            "F'",
+            "R"
+          ],
+          "tip": "Corner at RFD, white facing right. Edge at UF, green facing front. The edge is on top and white points sideways in the slot. The half turn moves the corner past the edge. Watch the final four turns.",
+          "group": "Mirrors",
+          "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
+          "stage": 1
+        },
+        {
+          "id": "step-38",
+          "goal": "pair",
+          "title": "F2L 10 mirror · Repeat the insert",
+          "moves": [
+            "R",
+            "U",
+            "R'",
+            "U'",
+            "R",
+            "U",
+            "R'"
+          ],
+          "tip": "Corner at RFD, white facing right. Edge at UR, green facing up. Use the same three turns twice. The first pass frees the corner. A top turn lines it up with the edge for the second pass.",
+          "group": "Mirrors",
+          "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
+          "stage": 1
+        },
+        {
+          "id": "step-39",
+          "goal": "pair",
+          "title": "F2L 11 mirror · Four-turn insert",
+          "moves": [
+            "F",
+            "R'",
+            "F'",
+            "R"
+          ],
+          "tip": "Corner at URF, white facing right. Edge at UF, green facing front. The pieces touch above the slot. Track the edge as you take the corner down, then restore the cross with the other face.",
+          "group": "Mirrors",
+          "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
+          "stage": 1
+        },
+        {
+          "id": "step-40",
+          "goal": "pair",
+          "title": "F2L 12 mirror · Split with a half turn",
+          "moves": [
+            "U",
+            "F'",
+            "U2",
+            "F",
+            "U'",
+            "R",
+            "U",
+            "R'"
+          ],
+          "tip": "Corner at URF, white facing right. Edge at UF, green facing up. Open the slot and send the edge to the far side. Watch the corner turn into position for the last three moves.",
+          "group": "Mirrors",
+          "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
+          "stage": 1
+        },
+        {
+          "id": "step-41",
+          "goal": "pair",
+          "title": "F2L 13 mirror · Separate and rejoin",
+          "moves": [
+            "U'",
+            "R",
+            "U'",
+            "R'",
+            "U",
+            "R",
+            "U",
+            "R'"
+          ],
+          "tip": "Corner at URF, white facing right. Edge at UR, green facing up. Move the touching pieces away from their slot. Bring the corner back first, then pick up the edge.",
+          "group": "Mirrors",
+          "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
+          "stage": 1
+        },
+        {
+          "id": "step-42",
+          "goal": "pair",
+          "title": "F2L 14a mirror · Wrap around the back",
+          "moves": [
+            "F'",
+            "L'",
+            "B'",
+            "U",
+            "B",
+            "L",
+            "F"
+          ],
+          "tip": "Corner at URF, white facing right. Edge at UR, green facing right. The stickers touch without matching. Watch three faces open in succession, then close them in reverse order after one top turn.",
+          "group": "Mirrors",
+          "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
+          "stage": 1
+        },
+        {
+          "id": "step-43",
+          "goal": "pair",
+          "title": "F2L 15 mirror · White up · split",
+          "moves": [
+            "U2",
+            "R2",
+            "U2",
+            "R'",
+            "U'",
+            "R",
+            "U'",
+            "R2"
+          ],
+          "tip": "Corner at URF, white facing up. Edge at UF, green facing up. Move both pieces across the top before opening the slot with a half turn. Keep track of white until the final half turn.",
+          "group": "Mirrors",
+          "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
+          "stage": 1
+        },
+        {
+          "id": "step-44",
+          "goal": "pair",
+          "title": "F2L 16 mirror · White up · reconnect",
+          "moves": [
+            "F'",
+            "U2",
+            "F",
+            "U",
+            "F'",
+            "U'",
+            "F"
+          ],
+          "tip": "Corner at URF, white facing up. Edge at UF, green facing front. Separate the pair with a top half turn. Look for a three-turn insert after the next top adjustment.",
+          "group": "Mirrors",
+          "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
+          "stage": 1
+        },
+        {
+          "id": "step-45",
+          "goal": "pair",
+          "title": "F2L 17 mirror · Two top half turns",
+          "moves": [
+            "U",
+            "F'",
+            "U2",
+            "F",
+            "U2",
+            "F'",
+            "U",
+            "F"
+          ],
+          "tip": "Corner at URF, white facing right. Edge at UB, green facing back. The pieces are apart. Follow the corner through both top half turns and notice when its side sticker lines up with the edge.",
+          "group": "Mirrors",
+          "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
+          "stage": 1
+        },
+        {
+          "id": "step-46",
+          "goal": "pair",
+          "title": "F2L 18 mirror · Three-turn pickup",
+          "moves": [
+            "R",
+            "U",
+            "R'"
+          ],
+          "tip": "Corner at URF, white facing right. Edge at UB, green facing up. The edge is already on the path of the corner. Open the slot, bring the edge over, then lower both pieces together.",
+          "group": "Mirrors",
+          "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
+          "stage": 1
+        },
+        {
+          "id": "step-47",
+          "goal": "pair",
+          "title": "F2L 19 mirror · Hide the corner",
+          "moves": [
+            "U",
+            "F'",
+            "U'",
+            "F",
+            "U2",
+            "F'",
+            "U",
+            "F"
+          ],
+          "tip": "Corner at URF, white facing right. Edge at UL, green facing left. Move the corner out of the top layer before the half turn. Bring the edge across to meet it on the way back.",
+          "group": "Mirrors",
+          "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
+          "stage": 1
+        },
+        {
+          "id": "step-48",
+          "goal": "pair",
+          "title": "F2L 20 mirror · Switch working faces",
+          "moves": [
+            "U",
+            "F'",
+            "U",
+            "F",
+            "U'",
+            "R",
+            "U",
+            "R'"
+          ],
+          "tip": "Corner at URF, white facing right. Edge at UL, green facing up. Keep the distant edge in sight. After the first lift, change faces to insert the pair from the other side.",
+          "group": "Mirrors",
+          "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
+          "stage": 1
+        },
+        {
+          "id": "step-49",
+          "goal": "pair",
+          "title": "F2L 21 mirror · White up · long setup",
+          "moves": [
+            "U2",
+            "R",
+            "U",
+            "R2",
+            "F",
+            "R",
+            "F'"
+          ],
+          "tip": "Corner at URF, white facing up. Edge at UL, green facing up. Turn the top halfway. Watch the corner move past the edge on the next half turn, then finish with the other face.",
+          "group": "Mirrors",
+          "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
+          "stage": 1
+        },
+        {
+          "id": "step-50",
+          "goal": "pair",
+          "title": "F2L 22 mirror · White up · short setup",
+          "moves": [
+            "U'",
+            "F'",
+            "U2",
+            "F2",
+            "R'",
+            "F'",
+            "R"
+          ],
+          "tip": "Corner at URF, white facing up. Edge at UL, green facing left. A single top turn puts the corner in reach. Compare the two half turns with the setup in 21.",
+          "group": "Mirrors",
+          "guide": "Find the white, green and orange corner and the green and orange edge. In a full solve, use F' U F to lift a trapped piece out of the front-right slot. Watch where its partner goes.",
+          "stage": 1
+        },
+        {
+          "id": "step-51",
+          "goal": "pair",
+          "title": "Cross I · Route 1",
+          "tip": "Start at back right. For the last two pairs the bottom turns temporarily shift the cross. Watch the final D′ line the cross back up with the centres.",
+          "moves": [
+            "F",
+            "U2",
+            "F'",
+            "U",
+            "B",
+            "U",
+            "B'",
+            "U",
+            "R",
+            "U'",
+            "R'",
+            "F'",
+            "U2",
+            "F",
+            "D'",
+            "U",
+            "L",
+            "U'",
+            "L'",
+            "D2",
+            "U'",
+            "F",
+            "U",
+            "F'",
+            "D'"
+          ],
+          "route": {
+            "scramble": "F R2 D F R B2 L2 U F B R L' B' U2 R'",
+            "cross": "B L' F' D L D L'",
+            "clips": [
+              {
+                "at": 0,
+                "length": 7,
+                "added": false
+              },
+              {
+                "at": 7,
+                "length": 7,
+                "added": false
+              },
+              {
+                "at": 14,
+                "length": 5,
+                "added": false
+              },
+              {
+                "at": 19,
+                "length": 6,
+                "added": false
+              }
+            ]
+          },
+          "group": "Worked solves",
+          "stage": 1,
+          "review": "set-5"
+        },
+        {
+          "id": "step-52",
+          "goal": "pair",
+          "title": "Cross I · Route 2",
+          "tip": "Start at back left. Compare the two front slots after the second insert and look for the back-right pair before turning again.",
+          "moves": [
+            "R'",
+            "U",
+            "R",
+            "U",
+            "L",
+            "U",
+            "L'",
+            "F'",
+            "U'",
+            "F",
+            "U'",
+            "R",
+            "U",
+            "R'",
+            "B",
+            "U",
+            "B'",
+            "U",
+            "B",
+            "U'",
+            "B'",
+            "U'",
+            "F",
+            "U2",
+            "F2",
+            "L",
+            "F",
+            "L'"
+          ],
+          "route": {
+            "scramble": "F R2 D F R B2 L2 U F B R L' B' U2 R'",
+            "cross": "B L' F' D L D L'",
+            "clips": [
+              {
+                "at": 0,
+                "length": 7,
+                "added": false
+              },
+              {
+                "at": 7,
+                "length": 7,
+                "added": false
+              },
+              {
+                "at": 14,
+                "length": 7,
+                "added": false
+              },
+              {
+                "at": 21,
+                "length": 7,
+                "added": false
+              }
+            ]
+          },
+          "group": "Worked solves",
+          "stage": 1,
+          "review": "set-5"
+        },
+        {
+          "id": "step-53",
+          "goal": "pair",
+          "title": "Cross I · Route 3",
+          "tip": "Start at front right. Watch how that changes the next back-right insert compared with route I.1.",
+          "moves": [
+            "U",
+            "F'",
+            "U'",
+            "F",
+            "U'",
+            "R",
+            "U",
+            "R'",
+            "B'",
+            "U'",
+            "B",
+            "U'",
+            "R'",
+            "U",
+            "R",
+            "L'",
+            "U'",
+            "L2",
+            "F'",
+            "L'",
+            "F",
+            "U2",
+            "B'",
+            "U'",
+            "B",
+            "U'",
+            "L",
+            "U",
+            "L'"
+          ],
+          "route": {
+            "scramble": "F R2 D F R B2 L2 U F B R L' B' U2 R'",
+            "cross": "B L' F' D L D L'",
+            "clips": [
+              {
+                "at": 0,
+                "length": 8,
+                "added": false
+              },
+              {
+                "at": 8,
+                "length": 7,
+                "added": false
+              },
+              {
+                "at": 15,
+                "length": 6,
+                "added": false
+              },
+              {
+                "at": 21,
+                "length": 8,
+                "added": false
+              }
+            ]
+          },
+          "group": "Worked solves",
+          "stage": 1,
+          "review": "set-5"
+        },
+        {
+          "id": "step-54",
+          "goal": "pair",
+          "title": "Cross II · Route 1",
+          "tip": "Use the open slots to start at front left. The second block uses two right half turns to place the back-right pair.",
+          "moves": [
+            "F'",
+            "U",
+            "F",
+            "U'",
+            "L'",
+            "U",
+            "L",
+            "R2",
+            "B'",
+            "R2",
+            "B",
+            "R2",
+            "U2",
+            "R'",
+            "U'",
+            "R",
+            "U'",
+            "R'",
+            "U2",
+            "R'",
+            "L",
+            "U'",
+            "L",
+            "U",
+            "F",
+            "U'",
+            "F'",
+            "L2"
+          ],
+          "route": {
+            "scramble": "F R2 D F R B2 L2 U F B R L' B' U2 R'",
+            "cross": "F' B L U' F2 D B",
+            "clips": [
+              {
+                "at": 0,
+                "length": 7,
+                "added": false
+              },
+              {
+                "at": 7,
+                "length": 4,
+                "added": false
+              },
+              {
+                "at": 11,
+                "length": 9,
+                "added": true
+              },
+              {
+                "at": 20,
+                "length": 8,
+                "added": true
+              }
+            ]
+          },
+          "group": "Worked solves",
+          "stage": 1,
+          "review": "set-5"
+        },
+        {
+          "id": "step-55",
+          "goal": "pair",
+          "title": "Cross II · Route 2",
+          "tip": "Start at back right. The first front turn displaces a cross edge. Follow it until the second block restores the cross.",
+          "moves": [
+            "F'",
+            "B",
+            "U'",
+            "B'",
+            "U2",
+            "F",
+            "U2",
+            "L'",
+            "U2",
+            "L",
+            "U'",
+            "L",
+            "U'",
+            "L",
+            "U",
+            "F",
+            "U'",
+            "F'",
+            "L2",
+            "R",
+            "U'",
+            "R2",
+            "F",
+            "R",
+            "F'"
+          ],
+          "route": {
+            "scramble": "F R2 D F R B2 L2 U F B R L' B' U2 R'",
+            "cross": "F' B L U' F2 D B",
+            "clips": [
+              {
+                "at": 0,
+                "length": 4,
+                "added": false
+              },
+              {
+                "at": 4,
+                "length": 6,
+                "added": false
+              },
+              {
+                "at": 10,
+                "length": 9,
+                "added": true
+              },
+              {
+                "at": 19,
+                "length": 6,
+                "added": true
+              }
+            ]
+          },
+          "group": "Worked solves",
+          "stage": 1,
+          "review": "set-5"
+        },
+        {
+          "id": "step-56",
+          "goal": "pair",
+          "title": "Cross II · Route 3",
+          "tip": "Start at front right, then fill the back right. The third block shifts the bottom to use a neighbouring slot.",
+          "moves": [
+            "L'",
+            "U2",
+            "L",
+            "U2",
+            "F'",
+            "U'",
+            "F",
+            "U",
+            "F",
+            "U",
+            "F'",
+            "U'",
+            "R'",
+            "U'",
+            "R",
+            "D",
+            "L'",
+            "U2",
+            "L",
+            "D'",
+            "U2",
+            "L",
+            "U",
+            "L'",
+            "U",
+            "B'",
+            "U'",
+            "B"
+          ],
+          "route": {
+            "scramble": "F R2 D F R B2 L2 U F B R L' B' U2 R'",
+            "cross": "F' B L U' F2 D B",
+            "clips": [
+              {
+                "at": 0,
+                "length": 7,
+                "added": false
+              },
+              {
+                "at": 7,
+                "length": 8,
+                "added": false
+              },
+              {
+                "at": 15,
+                "length": 5,
+                "added": false
+              },
+              {
+                "at": 20,
+                "length": 8,
+                "added": true
+              }
+            ]
+          },
+          "group": "Worked solves",
+          "stage": 1,
+          "review": "set-5"
+        },
+        {
+          "id": "step-57",
+          "goal": "pair",
+          "title": "Cross III · Route 1",
+          "tip": "A three-turn pickup fills the back right. Track the back-left corner during that pickup, then work towards the two front slots.",
+          "moves": [
+            "B",
+            "U2",
+            "B'",
+            "R",
+            "U2",
+            "R'",
+            "U",
+            "L",
+            "U",
+            "L'",
+            "R",
+            "U'",
+            "R'",
+            "U",
+            "R",
+            "U",
+            "R'",
+            "U2",
+            "L'",
+            "U",
+            "L",
+            "U2",
+            "F",
+            "U",
+            "F'"
+          ],
+          "route": {
+            "scramble": "F R2 D F R B2 L2 U F B R L' B' U2 R'",
+            "cross": "U2 B L' D' F' L D2",
+            "clips": [
+              {
+                "at": 0,
+                "length": 3,
+                "added": false
+              },
+              {
+                "at": 3,
+                "length": 7,
+                "added": false
+              },
+              {
+                "at": 10,
+                "length": 7,
+                "added": false
+              },
+              {
+                "at": 17,
+                "length": 8,
+                "added": false
+              }
+            ]
+          },
+          "group": "Worked solves",
+          "stage": 1,
+          "review": "set-5"
+        }
+      ]
+    },
+    {
+      "title": "2-look OLL",
+      "color": "#ffd664",
+      "guide": "Orient the last layer. First make a yellow cross, ignoring corners. Then count the yellow corners on top and check which way the other yellow stickers face. Skip a look if it is already complete.",
+      "id": "chapter-2",
+      "steps": [
+        {
+          "id": "step-58",
+          "goal": "edges",
+          "title": "Line",
+          "tip": "Ignore the corners. Hold the two yellow edges horizontally. Turn the front, perform the four middle moves and undo the front turn.",
+          "moves": [
+            "F",
+            "R",
+            "U",
+            "R'",
+            "U'",
+            "F'"
+          ]
+        },
+        {
+          "id": "step-59",
+          "goal": "edges",
+          "title": "L shape",
+          "tip": "Hold the two yellow edges at the back and left. The four inner moves are the inverse of the line trigger. Restore the front to finish the cross.",
+          "moves": [
+            "F",
+            "U",
+            "R",
+            "U'",
+            "R'",
+            "F'"
+          ]
+        },
+        {
+          "id": "step-60",
+          "goal": "edges",
+          "title": "Dot",
+          "tip": "No yellow edges face up. Use the line sequence, turn the top halfway, then use the L sequence. Check the edges after each group.",
+          "moves": [
+            "F",
+            "R",
+            "U",
+            "R'",
+            "U'",
+            "F'",
+            "U2",
+            "F",
+            "U",
+            "R",
+            "U'",
+            "R'",
+            "F'"
+          ]
+        },
+        {
+          "id": "step-61",
+          "goal": "orient",
+          "title": "Sune",
+          "tip": "One yellow corner faces up at front left. The yellow sticker of the front-right corner faces forward. Repeat the right lift twice, finishing with a double top turn and a drop.",
+          "moves": [
+            "R",
+            "U",
+            "R'",
+            "U",
+            "R",
+            "U2",
+            "R'"
+          ],
+          "stage": 2
+        },
+        {
+          "id": "step-62",
+          "goal": "orient",
+          "title": "Anti-Sune",
+          "tip": "The only yellow corner on top is at back right. This time begin with the double top turn. Follow the same corner as the right face rises and falls.",
+          "moves": [
+            "R",
+            "U2",
+            "R'",
+            "U'",
+            "R",
+            "U'",
+            "R'"
+          ],
+          "stage": 2
+        },
+        {
+          "id": "step-63",
+          "goal": "orient",
+          "title": "Headlights",
+          "tip": "The two back corners face up. The two front yellow stickers point toward you. Use the down turns to temporarily move a bottom corner out of the way.",
+          "moves": [
+            "R2",
+            "D",
+            "R'",
+            "U2",
+            "R",
+            "D'",
+            "R'",
+            "U2",
+            "R'"
+          ],
+          "stage": 2
+        },
+        {
+          "id": "step-64",
+          "goal": "orient",
+          "title": "Chameleon",
+          "tip": "Two adjacent corners face up on the right. The other yellow stickers point in opposite directions. Chain Sune and Anti-Sune with a reverse top turn between them.",
+          "moves": [
+            "R",
+            "U",
+            "R'",
+            "U",
+            "R",
+            "U2",
+            "R'",
+            "U'",
+            "R",
+            "U2",
+            "R'",
+            "U'",
+            "R",
+            "U'",
+            "R'"
+          ],
+          "stage": 2
+        },
+        {
+          "id": "step-65",
+          "goal": "orient",
+          "title": "Bow tie",
+          "tip": "Two diagonally opposite corners face up. Hold them at back left and front right. Watch how the front and back turns twist the other two corners.",
+          "moves": [
+            "R'",
+            "F",
+            "R",
+            "B'",
+            "R'",
+            "F'",
+            "R",
+            "B"
+          ],
+          "stage": 2
+        },
+        {
+          "id": "step-66",
+          "goal": "orient",
+          "title": "Pi shape",
+          "tip": "No yellow corner faces up. Find the matching yellow headlights on the left. Use the double right turns to keep the pattern in view.",
+          "moves": [
+            "R",
+            "U2",
+            "R2",
+            "U'",
+            "R2",
+            "U'",
+            "R2",
+            "U2",
+            "R"
+          ],
+          "stage": 2
+        },
+        {
+          "id": "step-67",
+          "goal": "orient",
+          "title": "H shape",
+          "tip": "None of the corners face up. Both the left and right sides have yellow headlights. Alternate the top turns carefully and finish with a half turn on top.",
+          "moves": [
+            "R",
+            "U",
+            "R'",
+            "U",
+            "R",
+            "U'",
+            "R'",
+            "U",
+            "R",
+            "U2",
+            "R'"
+          ],
+          "stage": 2
+        }
+      ]
+    },
+    {
+      "title": "2-look PLL",
+      "color": "#ff9077",
+      "guide": "Permute the last layer. First arrange the corners, then cycle the edges. Look for matching corner stickers on the same side (headlights). Finish with a U adjustment to line up the centres.",
+      "id": "chapter-3",
+      "steps": [
+        {
+          "id": "step-68",
+          "goal": "corners",
+          "title": "Adjacent corners",
+          "tip": "One pair of headlights is on the left. Hold it there and use the T permutation to swap the two right corners. Ignore edge placement until the corners line up.",
+          "moves": [
+            "R",
+            "U",
+            "R'",
+            "U'",
+            "R'",
+            "F",
+            "R2",
+            "U'",
+            "R'",
+            "U'",
+            "R",
+            "U",
+            "R'",
+            "F'"
+          ]
+        },
+        {
+          "id": "step-69",
+          "goal": "corners",
+          "title": "Diagonal corners",
+          "tip": "There are no headlights. Use the Y permutation to swap diagonal corners. Recheck all four sides before starting the edges.",
+          "moves": [
+            "F",
+            "R",
+            "U'",
+            "R'",
+            "U'",
+            "R",
+            "U",
+            "R'",
+            "F'",
+            "R",
+            "U",
+            "R'",
+            "U'",
+            "R'",
+            "F",
+            "R",
+            "F'"
+          ]
+        },
+        {
+          "id": "step-70",
+          "goal": "solve",
+          "title": "Ua permutation",
+          "tip": "Keep the solved bar at the back. The front edge belongs on the right. Cycle three edges using right and top turns.",
+          "moves": [
+            "R",
+            "U'",
+            "R",
+            "U",
+            "R",
+            "U",
+            "R",
+            "U'",
+            "R'",
+            "U'",
+            "R2"
+          ],
+          "stage": 3
+        },
+        {
+          "id": "step-71",
+          "goal": "solve",
+          "title": "Ub permutation",
+          "tip": "Keep the solved bar behind you. The front edge belongs on the left. Use the reverse cycle, beginning with a right half turn.",
+          "moves": [
+            "R2",
+            "U",
+            "R",
+            "U",
+            "R'",
+            "U'",
+            "R'",
+            "U'",
+            "R'",
+            "U",
+            "R'"
+          ],
+          "stage": 3
+        },
+        {
+          "id": "step-72",
+          "goal": "solve",
+          "title": "H permutation",
+          "tip": "All four edges belong on opposite sides. Use half turns of the top between right turns. The four corners return to their original positions.",
+          "moves": [
+            "R2",
+            "U2",
+            "R",
+            "U2",
+            "R2",
+            "U2",
+            "R2",
+            "U2",
+            "R",
+            "U2",
+            "R2"
+          ],
+          "stage": 3
+        },
+        {
+          "id": "step-73",
+          "goal": "solve",
+          "title": "Z permutation",
+          "tip": "Front and right edges exchange places, as do back and left. Use two Ua cycles with a reverse top turn between them, then realign the top.",
+          "moves": [
+            "R",
+            "U'",
+            "R",
+            "U",
+            "R",
+            "U",
+            "R",
+            "U'",
+            "R'",
+            "U'",
+            "R2",
+            "U'",
+            "R",
+            "U'",
+            "R",
+            "U",
+            "R",
+            "U",
+            "R",
+            "U'",
+            "R'",
+            "U'",
+            "R2",
+            "U"
+          ],
+          "stage": 3
+        }
+      ]
+    }
+  ],
+  "triggers": [
+    {
+      "title": "Right insert",
+      "cases": 10,
+      "steps": [
+        {
+          "cue": "A trigger is a short sequence you learn as one gesture. Say “lift, flick, lower” slowly, then repeat without pausing between turns.",
+          "label": "In isolation",
+          "step": {
+            "title": "Right insert",
+            "moves": [
+              "R",
+              "U",
+              "R'"
+            ],
+            "tip": "Lift the right face with your right wrist. Flick the top with your right index finger, then lower the right face. Watch the pair drop into the front-right slot.",
+            "goal": "solve",
+            "id": "trigger-0-0"
+          }
+        },
+        {
+          "cue": "The first three moves separate the pieces. Pause after the next U to spot the joined pair, then use the right insert to finish F2L.",
+          "label": "Example 1",
+          "ref": "step-7"
+        },
+        {
+          "cue": "Start Sune with the right insert. Turn U once more, then repeat the same wrist motion with a double flick on top.",
+          "label": "Example 2",
+          "ref": "step-61"
+        }
+      ]
+    },
+    {
+      "title": "Reverse insert",
+      "cases": 10,
+      "steps": [
+        {
+          "cue": "This undoes the right insert. Alternate the two slowly. Keep the wrist motion the same and change only the finger that turns the top.",
+          "label": "In isolation",
+          "step": {
+            "title": "Reverse insert",
+            "moves": [
+              "R",
+              "U'",
+              "R'"
+            ],
+            "tip": "Lift the right face as before. Use your left index finger for U′, moving the front row to the right. Lower the right face with your right wrist.",
+            "goal": "solve",
+            "id": "trigger-1-0"
+          }
+        },
+        {
+          "cue": "Anti-Sune ends with the reverse insert. After U2 and the first drop, use U′ to set up the last three turns. Watch the yellow corners finish.",
+          "label": "Example 1",
+          "ref": "step-62"
+        },
+        {
+          "cue": "Open the Y permutation with F. Do the reverse insert, then a separate U′. Notice how the next insert uses the opposite top turn.",
+          "label": "Example 2",
+          "ref": "step-69"
+        }
+      ]
+    },
+    {
+      "title": "Reverse sexy",
+      "cases": 6,
+      "steps": [
+        {
+          "cue": "Think of it as U followed by the reverse insert. Start with both thumbs on the front and listen for four even beats.",
+          "label": "In isolation",
+          "step": {
+            "title": "Reverse sexy",
+            "moves": [
+              "U",
+              "R",
+              "U'",
+              "R'"
+            ],
+            "tip": "Lead with a right index flick on top. Lift the right face, flick back with the left index finger, then lower the right face.",
+            "goal": "solve",
+            "id": "trigger-2-0"
+          }
+        },
+        {
+          "cue": "Hold the yellow L at the back left. Turn F, do reverse sexy, then undo F with F′ to make the yellow cross.",
+          "label": "Example 1",
+          "ref": "step-59"
+        },
+        {
+          "cue": "Keep the solved bar at the back. After the third R, use reverse sexy in one rhythm. Only U′ and R2 remain to finish the edge cycle.",
+          "label": "Example 2",
+          "ref": "step-70"
+        }
+      ]
+    },
+    {
+      "title": "Sexy move",
+      "cases": 5,
+      "steps": [
+        {
+          "cue": "This undoes reverse sexy. Try it slowly and watch the white corner settle into the bottom layer before the final U′.",
+          "label": "In isolation",
+          "step": {
+            "title": "Sexy move",
+            "moves": [
+              "R",
+              "U",
+              "R'",
+              "U'"
+            ],
+            "tip": "Do the right insert, then use your left index finger to flick the top back. Let your right wrist return to its starting grip before that last flick.",
+            "goal": "solve",
+            "id": "trigger-3-0"
+          }
+        },
+        {
+          "cue": "Hold the yellow line horizontally. Frame the sexy move with F and F′. The yellow cross appears when you undo the front turn.",
+          "label": "Example 1",
+          "ref": "step-58"
+        },
+        {
+          "cue": "Keep the matching corner stickers on the left. Open the T permutation with the sexy move, then go straight into R′ F R2.",
+          "label": "Example 2",
+          "ref": "step-68"
+        }
+      ]
+    },
+    {
+      "title": "U2 insert",
+      "cases": 4,
+      "steps": [
+        {
+          "cue": "Count U2 as one beat with two flicks. Start slowly and check that the top has turned halfway before you close the slot.",
+          "label": "In isolation",
+          "step": {
+            "title": "U2 insert",
+            "moves": [
+              "R",
+              "U2",
+              "R'"
+            ],
+            "tip": "Lift the right face. Flick the top twice in the same direction with your index finger and then your middle finger. Lower the right face after the second flick.",
+            "goal": "solve",
+            "id": "trigger-4-0"
+          }
+        },
+        {
+          "cue": "Compare the three lifts in this H case. The first has U, the second has U′, and the last has U2. Save the double flick for the finish.",
+          "label": "Example 1",
+          "ref": "step-67"
+        },
+        {
+          "cue": "The first U2 insert ends Sune. A single U′ separates it from the second, which starts Anti-Sune. Play each one and compare the yellow corners.",
+          "label": "Example 2",
+          "ref": "step-64"
+        }
+      ]
+    },
+    {
+      "title": "Sledgehammer",
+      "cases": 1,
+      "steps": [
+        {
+          "cue": "Keep green in front. Watch the white sticker at the top right of the green face. The last F′ brings it home to the bottom.",
+          "label": "In isolation",
+          "step": {
+            "title": "Sledgehammer",
+            "moves": [
+              "R'",
+              "F",
+              "R",
+              "F'"
+            ],
+            "tip": "Bring the right face down with R′. Use your right forefinger for F. As you lift the right face back up with R, free your right thumb for F′.",
+            "goal": "solve",
+            "id": "trigger-5-0"
+          }
+        },
+        {
+          "cue": "Start with the sexy move. Pause after U′, then do Sledgehammer to finish the yellow face. Try joining the two groups without changing your grip.",
+          "label": "Example 1",
+          "step": {
+            "goal": "orient",
+            "title": "OLL 33 · T shape",
+            "tip": "Hold the yellow T with its stem pointing left. Look for two yellow stickers facing you on the left of the front row.",
+            "moves": [
+              "R",
+              "U",
+              "R'",
+              "U'",
+              "R'",
+              "F",
+              "R",
+              "F'"
+            ],
+            "id": "trigger-5-1"
+          }
+        },
+        {
+          "cue": "The last eight moves of the Y permutation are exactly OLL 33. Find the sexy move after F′, then finish with Sledgehammer to line up the corners.",
+          "label": "Example 2",
+          "ref": "step-69"
+        }
+      ]
+    }
+  ],
+  "sets": [
+    {
+      "name": "Basic cross",
+      "id": "set-0",
+      "color": "#57e5bd",
+      "cards": [
+        "step-0",
+        "step-1",
+        "step-2",
+        "step-3"
+      ]
+    },
+    {
+      "name": "Basic F2L",
+      "id": "set-1",
+      "color": "#ac99ff",
+      "cards": [
+        "step-4",
+        "step-5",
+        "step-6",
+        "step-7"
+      ]
+    },
+    {
+      "name": "2-look OLL",
+      "id": "set-2",
+      "color": "#ffd664",
+      "cards": [
+        "step-58",
+        "step-59",
+        "step-60",
+        "step-61",
+        "step-62",
+        "step-63",
+        "step-64",
+        "step-65",
+        "step-66",
+        "step-67"
+      ]
+    },
+    {
+      "name": "2-look PLL",
+      "id": "set-3",
+      "color": "#ff9077",
+      "cards": [
+        "step-68",
+        "step-69",
+        "step-70",
+        "step-71",
+        "step-72",
+        "step-73"
+      ]
+    },
+    {
+      "name": "Triggers",
+      "id": "set-4",
+      "color": "#bcabff",
+      "cards": [
+        "trigger-0-0",
+        "trigger-1-0",
+        "trigger-2-0",
+        "trigger-3-0",
+        "trigger-4-0",
+        "trigger-5-0"
+      ]
+    },
+    {
+      "name": "Full F2L",
+      "id": "set-5",
+      "color": "#ac99ff",
+      "cards": [
+        "step-8",
+        "step-9",
+        "step-10",
+        "step-11",
+        "step-12",
+        "step-14",
+        "step-15",
+        "step-16",
+        "step-17",
+        "step-18",
+        "step-19",
+        "step-20",
+        "step-21",
+        "step-22",
+        "step-24",
+        "step-25",
+        "step-26",
+        "step-27",
+        "step-28",
+        "step-29",
+        "step-30",
+        "step-31",
+        "step-32",
+        "step-33",
+        "step-34",
+        "step-35",
+        "step-36",
+        "step-37",
+        "step-38",
+        "step-39",
+        "step-40",
+        "step-41",
+        "step-42",
+        "step-43",
+        "step-44",
+        "step-45",
+        "step-46",
+        "step-47",
+        "step-48",
+        "step-49",
+        "step-50"
+      ]
+    }
+  ]
+}

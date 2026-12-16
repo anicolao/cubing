@@ -1,0 +1,310 @@
+<script lang="ts">
+  import { BookOpen, Radio, Trash2, Check } from '@lucide/svelte'
+  import MaskEditor from './MaskEditor.svelte'
+  import PracticeDisplay from '../ui/PracticeDisplay.svelte'
+  import { appearance, type DisplayMode } from '../focus.ts'
+  import {
+    lessonClips,
+    lessonFocus,
+    checkStep,
+    goals,
+    startingMoves,
+    solution,
+    type Step
+  } from '../book.ts'
+  import { inverse, moveNames } from '../cube.ts'
+  import { recordTurn } from '../algorithms.ts'
+  import type { Method } from '../method.ts'
+  import SequencePreview from './SequencePreview.svelte'
+  import MoveField from './MoveField.svelte'
+  let {
+    step = $bindable(),
+    method,
+    recording = $bindable(),
+    browse
+  }: {
+    step: Step
+    method: Method
+    recording: boolean
+    browse: (index: number, save?: boolean) => void
+  } = $props()
+  let index = $state(0)
+  let mode = $state<DisplayMode>('masked'),
+    draw = $state(0)
+  const clips = $derived(lessonClips(step, index))
+  const mask = $derived(lessonFocus(step, method, index, clips))
+  const display = $derived.by(() => {
+    draw
+    return appearance(mask, mode, clips)
+  })
+  let capturingSetup = $state(false)
+  const answer = $derived(index ? step.alternatives![index - 1] : step.moves)
+  const setup = $derived(startingMoves(step))
+  const source = $derived(step.sources?.[index])
+  const goal = $derived(
+    step.stage !== undefined
+      ? method.stages[step.stage]?.name
+      : step.goal === 'stage'
+        ? ''
+        : goals[step.goal]
+  )
+  const problem = $derived.by(() => {
+    if (!step.moves.length) return 'Enter the primary solution or pick an algorithm.'
+    if (!setup.length) return 'Enter a scramble or generate one from the solution.'
+    if (!answer.length) return 'Enter a solution or pick an algorithm.'
+    try {
+      checkStep(step, method)
+      return ''
+    } catch (e) {
+      return (e as Error).message
+    }
+  })
+  function custom(moves: string[]) {
+    step.setup = [...moves]
+    delete step.route
+    delete step.finish
+  }
+  function auto() {
+    delete step.route
+    delete step.setup
+    delete step.finish
+  }
+  function update(moves: string[]) {
+    if (step.route && !index) custom(setup)
+    solution(step, index, moves)
+  }
+  function toggle(first: boolean) {
+    if (!recording) {
+      capturingSetup = first
+      if (first) custom([])
+      else update([])
+    }
+    recording = !recording
+  }
+  export function record(token: string) {
+    if (!recording) return
+    if (capturingSetup) custom(recordTurn(setup, token))
+    else update(recordTurn(answer, token))
+  }
+  export function show(n: number) {
+    index = n
+  }
+</script>
+
+<div class="line">
+  <label>
+    Goal<select
+      value={step.stage !== undefined ? String(step.stage) : step.goal}
+      onchange={(e) => {
+        const v = e.currentTarget.value
+        if (v in goals) {
+          step.goal = v as keyof typeof goals
+          delete step.stage
+        } else {
+          step.goal = 'stage'
+          step.stage = Number(v)
+        }
+      }}
+    >
+      {#if step.stage === -1}<option disabled value="-1">Select a new goal…</option>{/if}
+      <optgroup label={method.name}>
+        {#each method.stages as s, i}<option value={String(i)}>{s.name}</option>{/each}
+      </optgroup>
+      <optgroup label="Practice targets">
+        {#each Object.entries(goals) as [key, title]}<option value={key}>{title}</option>{/each}
+      </optgroup>
+    </select>
+  </label>
+  <small class="hint">
+    Choose a stage for a partial solve. The goal must first be met on the last turn.
+  </small>
+</div>
+
+<div class="line">
+  <b>1 · Scramble</b>
+  {#if step.route || step.finish}
+    <button class="link" disabled={recording} onclick={() => custom(setup)}>Edit scramble</button>
+  {/if}
+  {#if step.setup || step.finish || step.route}
+    <button class="link" disabled={recording} onclick={auto}>Generate from solution</button>
+  {:else}
+    <button class="link" disabled={recording} onclick={() => custom(setup)}>Custom scramble</button>
+  {/if}
+  {#if !recording || capturingSetup}
+    <button class="link" onclick={() => toggle(true)}>
+      <Radio size={14} />{recording ? 'Stop recording' : 'Record scramble'}
+    </button>
+  {/if}
+</div>
+{#if step.route}
+  <small>
+    Worked example · Scramble <strong>{step.route.scramble}</strong> then solve the cross with
+    <strong>{step.route.cross}</strong>. Editing these moves converts the {step.route.clips.length} clips to
+    one sequence.
+  </small>
+{:else if step.finish}
+  <small>
+    From solved, apply <strong>{step.finish.join(' ')}</strong> to mix the other pieces while keeping the goal
+    intact. Then undo the primary solution.
+  </small>
+{:else if step.setup}
+  <MoveField label="Scramble from solved" moves={setup} change={custom} readonly={recording} />
+  <small>
+    This scramble stays fixed when you change the solution. Start with yellow up and green in front.
+  </small>
+{:else}
+  <small>
+    Automatic · Start solved and undo the primary solution, last move first.
+    {#if step.title === 'New lesson' && step.moves.join(' ') === "R U R'" && !source}
+      Replace the example R U R′ below to build your case.
+    {:else}Changing the solution updates the scramble.{/if}
+  </small>
+{/if}
+
+<div class="line">
+  <b>2 · Solution</b>
+  {#if step.alternatives?.length}
+    <select aria-label="Preview solution" disabled={recording} bind:value={index}>
+      <option value={0}>Primary</option>
+      {#each step.alternatives as _, i}<option value={i + 1}>Alternative {i + 1}</option>{/each}
+    </select>
+  {/if}
+  <button class="link" disabled={recording} onclick={() => browse(index)}>
+    <BookOpen size={15} />Choose algorithm
+  </button>
+  {#if (step.alternatives?.length ?? 0) < 10}
+    <button
+      class="link"
+      disabled={recording}
+      onclick={() => {
+        step.alternatives = [...(step.alternatives ?? []), []]
+        index = step.alternatives.length
+      }}
+    >
+      + Alternative solution
+    </button>
+  {/if}
+</div>
+<div class="line">
+  <MoveField
+    label={index ? 'Alternative ' + index : 'Algorithm'}
+    moves={answer}
+    change={update}
+    readonly={recording}
+  />
+  {#if index}
+    <button
+      title="Remove alternative"
+      disabled={recording}
+      onclick={() => {
+        step.alternatives!.splice(index - 1, 1)
+        step.sources?.splice(index, 1)
+        index = 0
+      }}
+    >
+      <Trash2 size={15} />
+    </button>
+  {/if}
+  {#if !recording || !capturingSetup}
+    <button class="link" onclick={() => toggle(false)}>
+      <Radio size={14} />{recording ? 'Stop recording' : 'Record from cube'}
+    </button>
+  {/if}
+</div>
+<div class="line">
+  {#if source}<small>
+      {source.title} · {source.category}
+      {source.credit ? ' · ' + source.credit : ''}
+    </small>
+  {:else}<button class="link" disabled={recording || !answer.length} onclick={() => browse(index, true)}>
+      Save to algorithm library
+    </button>{/if}
+  {#if step.setup}
+    <button
+      class="link"
+      disabled={recording || !setup.length || !setup.every((m) => moveNames.includes(m))}
+      onclick={() => update(inverse(setup))}
+    >
+      Use inverse scramble
+    </button>
+  {/if}
+</div>
+
+<div class="line">
+  {#if clips.length}<small>
+      The mask follows each insert. A custom mask covers the entire route.
+    </small>{/if}
+  <PracticeDisplay {mask} bind:mode shuffle={() => draw++} />
+</div>
+<MaskEditor
+  {mask}
+  change={(value) => {
+    step.focus = value
+    if (mode === 'original') mode = 'masked'
+  }}
+  reset={() => delete step.focus}
+/>
+<SequencePreview {setup} {answer} appearance={display}>
+  <div class="feedback" class:issue={!!problem} role="status">
+    {#if problem}{problem}
+      {#if step.goal === 'solve' && step.stage === undefined && problem.includes('does not reach')}For a
+        partial solve, change the goal above.{/if}
+    {:else}<Check size={15} /> Reaches {goal} on the last turn{/if}
+  </div>
+</SequencePreview>
+
+<style>
+  .line {
+    display: flex;
+    align-items: center;
+    gap: 6px 12px;
+    flex-wrap: wrap;
+  }
+  .line b {
+    font: 600 16px var(--display);
+    margin-right: auto;
+  }
+  button {
+    padding: 5px;
+    font-size: 12px;
+  }
+  label,
+  small {
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.55;
+  }
+  label,
+  .hint {
+    flex: 1;
+    min-width: 144px;
+  }
+  label select {
+    display: block;
+    width: 100%;
+    margin-top: 4px;
+  }
+  strong {
+    color: var(--text);
+  }
+  select {
+    max-width: 100%;
+    background: #0e141e;
+    padding: 9px;
+    color: var(--text);
+    border: 1px solid #364158;
+    border-radius: 8px;
+    font-size: 14px;
+  }
+  .feedback {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--mint);
+    font-size: 13px;
+    line-height: 1.5;
+  }
+  .issue {
+    color: #ffac93;
+  }
+</style>

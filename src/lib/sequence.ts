@@ -1,3 +1,5 @@
+import { randomHex } from './ids.ts'
+
 export type Sequence = { seed: string; number: number }
 export const maxNumber = 999999999
 export function sequenceId({ seed, number }: Sequence) {
@@ -12,10 +14,7 @@ export function parseId(id: string): Sequence {
   return value
 }
 export function fresh(): Sequence {
-  const seed = Array.from(crypto.getRandomValues(new Uint8Array(12)), (b) =>
-    b.toString(16).padStart(2, '0')
-  ).join('')
-  return { seed, number: 1 }
+  return { seed: randomHex(12), number: 1 }
 }
 export const following = (s: Sequence) => ({ ...s, number: s.number + 1 })
 export const quarters = (tokens: string[]) =>

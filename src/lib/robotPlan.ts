@@ -1,7 +1,7 @@
 // Plan in the robot's frame. A handoff is an exact cube state, not a
 // count of how many turns of the original scramble happened to be usable.
 import { claws } from './robotHealth.ts'
-import { apply, cross, faces, inverse, move, normals, ganTurn } from './cube.ts'
+import { apply, cross, faces, inverse, inverseTurn, isFrame, move, normals, ganTurn } from './cube.ts'
 
 import { labels, corners, edges, cs, es, cubies, build } from './twoPhase.ts'
 import { quarters as expand } from './sequence.ts'
@@ -28,7 +28,7 @@ function translate(turns: string[], from: string, to: string) {
 const reverseSteps = quarters.map((token) => {
   const p = move(labels, token)
   const { e } = cubies(p)
-  return { dest: move(labels, inverse([token])[0]), e }
+  return { dest: move(labels, inverseTurn(token)), e }
 })
 
 // A working face moves every cubie that touches it. The remaining pieces
@@ -65,8 +65,8 @@ function backward(target: number[], enabled: string) {
       if (trackFlip) for (let k = 0; k < 12; k++) next |= (((flip >> e.from[k]) & 1) ^ e.twist[k]) << k
       for (const pos of positions) next = next * 54 + dest[pos]
       if (next === home) {
-        const manual = [inverse([quarters[j]])[0]]
-        for (let k = i; k > 0; k = parents[k]) manual.push(inverse([quarters[steps[k]]])[0])
+        const manual = [inverseTurn(quarters[j])]
+        for (let k = i; k > 0; k = parents[k]) manual.push(inverseTurn(quarters[steps[k]]))
         return manual
       }
       if (seen.has(next)) continue
@@ -162,6 +162,6 @@ export function plan(target: string[], enabled: string): Plan {
 // A scramble is in the app's fixed colour frame. Invert the measured
 // motor -> GAN mapping before restricting the available faces.
 export function mountedPlan(target: string[], enabled: string, mount: string) {
-  if (mount.length !== 6 || ![...faces].every((f) => mount.includes(f))) throw Error('Invalid mount')
+  if (!isFrame(mount)) throw Error('Invalid mount')
   return plan(translate(target.map(ganTurn), mount, faces), enabled)
 }
