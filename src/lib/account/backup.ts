@@ -116,10 +116,9 @@ export function backup(
     const status = count ? count + ' pending' : ''
     render(
       checkpoint,
-      failure ||
-        (!online
-          ? 'Waiting for network' + (count ? ' · ' + status : '')
-          : status || (target > checkpoint.revision ? 'Restoring history…' : 'Backed up'))
+      failure || !online
+        ? [failure || 'Waiting for network', status].filter(Boolean).join(' · ')
+        : status || (target > checkpoint.revision ? 'Restoring history…' : 'Backed up')
     )
     const selected = preferences.at(-1)?.value ?? checkpoint.grip
     if (selected) orient(selected)
@@ -136,7 +135,12 @@ export function backup(
   }
   async function restore() {
     const page = await getDocsFromServer(
-      query(events, orderBy('revision'), startAfter(checkpoint.revision), limit(pageSize))
+      query(
+        events,
+        orderBy('revision'),
+        startAfter(checkpoint.revision),
+        limit(Math.min(pageSize, target - checkpoint.revision))
+      )
     )
     if (closed) return
     if (page.empty) throw Error('Missing backup revision')
@@ -194,7 +198,10 @@ export function backup(
             existing.body.value !== pref.value
           )
             throw Error('Conflicting preference ID')
-        } else conflict(row!, decode(id, existing as ReturnType<typeof encode>))
+        } else {
+          if (existing.kind !== 'AttemptRecorded') throw Error('Conflicting attempt ID')
+          conflict(row!, decode(id, existing as ReturnType<typeof encode>))
+        }
         return existing.revision as number
       }
       const revision = ((await tx.get(head)).data()?.revision ?? 0) + 1
@@ -228,6 +235,10 @@ export function backup(
       working = false
     }
   }
+  function offline() {
+    online = false
+    display()
+  }
   function listen() {
     if (closed) return
     clearTimeout(timer)
@@ -235,12 +246,13 @@ export function backup(
     failure = ''
     online = false
     display()
+    if (!navigator.onLine) return
     off = onSnapshot(
       head,
       { includeMetadataChanges: true },
       (snap) => {
         if (closed || snap.metadata.hasPendingWrites) return
-        online = !snap.metadata.fromCache
+        online = navigator.onLine && !snap.metadata.fromCache
         if (online) {
           const data = snap.data()
           const revision = data?.revision ?? 0
@@ -259,6 +271,7 @@ export function backup(
   }
   listen()
   window.addEventListener('online', listen)
+  window.addEventListener('offline', offline)
   return {
     get revision() {
       return checkpoint.revision
@@ -282,6 +295,7 @@ export function backup(
       clearTimeout(timer)
       off()
       window.removeEventListener('online', listen)
+      window.removeEventListener('offline', offline)
     }
   }
 }

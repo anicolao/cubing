@@ -71,12 +71,15 @@
   {/if}
 {:else}
   <p class="identity">
-    <b>{cloud.email}</b><br />{cloud.status} · {rooms.connected
-      ? 'Rooms online'
-      : 'Connecting to rooms…'}
+    <b>{cloud.email}</b><br />{cloud.pendingDetails && cloud.status === 'Backed up'
+      ? 'History backed up'
+      : cloud.status} · {rooms.connected ? 'Rooms online' : 'Connecting to rooms…'}
+    {#if cloud.pendingDetails}<br />Sync pending · {cloud.pendingDetails}{/if}
+    {#if cloud.books.cache.drafts.some((d) => d.conflict)}<br />Draft conflict · Choose Keep both in
+      Courses.{/if}
   </p>
-  {#if cloud.status.includes('paused') || cloud.status.includes('pending') || cloud.status.includes('Waiting')}
-    <button class="outline" onclick={() => cloud.sync?.retry()}>Retry backup</button>
+  {#if cloud.pendingDetails || cloud.status.includes('paused') || cloud.status.includes('pending') || cloud.status.includes('Waiting')}
+    <button class="outline" onclick={() => cloud.retryBackup()}>Retry backup</button>
   {/if}
   {#if rooms.room}
     <h3>{rooms.room.label}</h3>

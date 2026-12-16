@@ -81,9 +81,13 @@ The [cube engine](src/lib/cube.ts) uses yellow up and green front, converts GAN 
 
 The first implementation keeps virtual moves fixed and adapts colours and coaching to the grip. Physical solves preserve canonical stickers and rotate the displayed directions. The recorded grip travels with the attempt. Revisit explicit colour requirements in the course-format review.
 
-## First reliability pass
+## Reliability verification
 
-The checked items below have a first implementation. The remaining validation work is listed here. [The testing guide](E2E_GUIDE.md) describes the automated checks and [the backend guide](BACKEND.md) covers release verification. Physical state checking starts with the GAN connection packet and follows subsequent turn reports. Real-device validation remains item 7. Warm startup reads per-profile totals and checkpoints. History fetches 50 recordings per page and spaced practice updates the chosen set incrementally. The macOS and Linux workflow still needs its first hosted run and reviewed Linux screenshots. The full ledger design above remains separate future work.
+- **History and statistics (#4).** Warm startup reads per-profile totals and checkpoints. History loads 50 recordings at a time. Spaced practice updates only the chosen set. The [large-profile test](tests/e2e/reliability.spec.ts) measures reads and compares incremental results with a full rebuild.
+- **Continuous integration (#6).** The [workflow](.github/workflows/check.yml) builds the desktop app and runs the automated checks on Ubuntu 24.04 and macOS 15. Both compare 69 screenshots with reviewed platform-specific images. See the [testing guide](E2E_GUIDE.md#reliability-checks) for approval and reproduction.
+- **Offline sync (#3).** Rooms lists pending writes and offers retry. Courses can keep both versions of a conflicting draft. The [emulator tests](tests/firebase/rooms.spec.ts) cover account boundaries, duplicate and conflicting IDs, interrupted acknowledgements, a missing revision, and devices reconnecting in both orders.
+
+The [backend guide](BACKEND.md) covers checkpoints, conflict handling and production verification. Physical state checking starts with the GAN connection packet and follows subsequent turn reports. Testing real devices remains item 7. The full ledger design above is separate future work.
 
 ## Backlog
 
@@ -91,10 +95,10 @@ The checked items below have a first implementation. The remaining validation wo
 
 - [x] **1. Interrupted attempts.** Preserve partial turns, timestamps and interruption reasons through disconnects and restarts. Allow replay and exclude incomplete attempts from normal results.
 - [x] **2. Physical state.** Check the starting position when supported. Explain calibration, gaps in turn reports and how to recover when the physical and virtual cubes disagree.
-- [ ] **3. Offline sync.** Make pending writes, retry and conflicts visible. Test account changes, duplicate delivery, two devices editing offline and reconnecting in either order.
+- [x] **3. Offline sync.** Make pending writes, retry and conflicts visible. Test account changes, duplicate delivery, two devices editing offline and reconnecting in either order.
 - [x] **4. Large histories.** Page local history, checkpoint confirmed revisions and rebuild statistics incrementally. Compare a fresh rebuild with a resumed one.
 - [x] **5. Production releases.** Make rules deployment, system content installation, readback and release verification reproducible with billing disabled.
-- [ ] **6. Continuous integration.** Run the Nix build, type checks, unit, Rust, rules, emulator and browser tests on supported runners. Keep screenshot approval explicit.
+- [x] **6. Continuous integration.** Run the Nix build, type checks, unit, Rust, rules, emulator and browser tests on supported runners. Keep screenshot approval explicit.
 - [ ] **7. Hardware coverage.** Record pairing, wake, reconnect, turn timing and dropped-report results for Monster Go, GAN iCarry and i3 on macOS and Linux.
 
 ### Practice and learning

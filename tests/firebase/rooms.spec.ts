@@ -1,14 +1,19 @@
+import { admin } from './emulator.mjs'
+import { value } from '../../scripts/content.mjs'
 import { firstRecording, clearHistory } from '../history.ts'
 import { test, expect, type Page } from '@playwright/test'
 import { emit, simulateRadio } from '../radio.ts'
 import { randomUUID } from 'node:crypto'
 const click = (p: Page, name: string) => p.getByRole('button', { name, exact: true }).click()
-async function login(p: Page, email: string) {
+async function signIn(p: Page, email: string) {
   await click(p, 'Sign in')
   await p.getByLabel('Emulator account').fill(email)
   await click(p, 'Sign in with Google')
   await click(p, 'Back up and continue')
   await expect(p.getByText(/Rooms online/)).toBeVisible()
+}
+async function login(p: Page, email: string) {
+  await signIn(p, email)
   await expect(p.getByText(/Backed up/)).toBeVisible()
 }
 test('Restore a local solve, practise together, then watch without control', async ({
@@ -698,5 +703,282 @@ test('Two offline devices reconcile in either order and replay after complete ca
   await expect(other.locator('.record')).toHaveCount(4)
   await click(other, 'Connect cube')
   await expect(other.getByLabel('Up (U)')).toHaveValue('U')
+  await other.close()
+})
+
+test('Keep both offline course edits in either reconnect order, including after restart', async ({
+  page,
+  browser
+}, info) => {
+  test.setTimeout(60000)
+  const other = await browser.newPage({ baseURL: info.project.use.baseURL })
+  const account = randomUUID() + '@example.test'
+  for (const p of [page, other]) {
+    await p.goto('/')
+    await login(p, account)
+    await click(p, 'Close')
+    await click(p, 'Courses')
+  }
+  const row = (p: Page, name: string) =>
+    p.locator('.book').filter({ has: p.getByText(name, { exact: true }) })
+  const synced = (p: Page, name: string) =>
+    expect(row(p, name).getByRole('button', { name: 'Publish', exact: true })).toBeEnabled({
+      timeout: 10000
+    })
+  const save = async (p: Page, name: string) => {
+    await p.getByLabel('Course title').fill(name)
+    await click(p, 'Save draft')
+  }
+  let title = 'Shared draft'
+  await click(page, 'Copy Petrus foundations')
+  await save(page, title)
+  for (const [first, second] of [
+    [page, other],
+    [other, page]
+  ]) {
+    const online = title + ' A',
+      local = title + ' B'
+    for (const p of [first, second]) {
+      await synced(p, title)
+      await p.context().setOffline(true)
+      await row(p, title).getByRole('button', { name: 'Edit' }).click()
+      const next = p === first ? online : local
+      await save(p, next)
+      await expect(row(p, next)).toContainText('Sync pending')
+    }
+    await first.context().setOffline(false)
+    await synced(first, online)
+    await second.context().setOffline(false)
+    await expect(row(second, local)).toContainText('Draft conflict', { timeout: 10000 })
+    await second.reload()
+    await click(second, 'Rooms')
+    await expect(second.getByText(/Draft conflict/)).toContainText('Course drafts (1)')
+    await click(second, 'Close')
+    await click(second, 'Courses')
+    await click(second, 'Keep both')
+    for (const p of [first, second]) {
+      await synced(p, online)
+      await synced(p, local + ' copy')
+      await expect(p.getByText(/Draft conflict/)).toHaveCount(0)
+    }
+    title = online
+  }
+  await other.reload()
+  await click(other, 'Courses')
+  for (const name of [title, 'Shared draft B copy', 'Shared draft A B copy']) await synced(other, name)
+  await other.close()
+})
+
+test('Account switch with offline writes keeps history and grip private until the owner returns', async ({
+  page
+}) => {
+  const account = randomUUID() + '@example.test'
+  await page.goto('/')
+  await login(page, account)
+  await click(page, 'Close')
+  await page.context().setOffline(true)
+  await click(page, 'Connect cube')
+  await page.getByLabel('Up (U)').selectOption('D')
+  await click(page, 'Close')
+  await click(page, 'Practice')
+  for (const t of ['U', 'F', 'F']) await click(page, t)
+  await click(page, 'Rooms')
+  await expect(page.getByText(/2 pending/)).toBeVisible()
+  await click(page, 'Sign out')
+  await expect(page.getByRole('button', { name: 'Sign in', exact: true })).toBeVisible()
+  await page.context().setOffline(false)
+  for (const email of [randomUUID() + '@example.test', account]) {
+    await login(page, email)
+    await click(page, 'Close')
+    await click(page, 'Connect cube')
+    await expect(page.getByLabel('Up (U)')).toHaveValue(email === account ? 'D' : 'U')
+    await click(page, 'Close')
+    await click(page, 'History')
+    await expect(page.locator('.record')).toHaveCount(email === account ? 1 : 0)
+    await click(page, 'Rooms')
+    await click(page, 'Sign out')
+  }
+})
+
+const documents = 'projects/demo-cubing/databases/(default)/documents'
+async function ownerPath(p: Page) {
+  const uid = await p.evaluate(
+    () =>
+      Object.keys(localStorage)
+        .find((k) => k.startsWith('scramble-positions:') && k !== 'scramble-positions:')
+        ?.split(':')[1]
+  )
+  expect(uid).toBeTruthy()
+  return documents + '/users/' + uid
+}
+
+test('Retry after an interrupted acknowledgement and duplicate journal delivery appends once', async ({
+  page,
+  browser
+}, info) => {
+  const account = randomUUID() + '@example.test'
+  await page.goto('/')
+  await login(page, account)
+  const path = await ownerPath(page)
+  await click(page, 'Close')
+  // Fail the local acknowledgement after the event and head have committed together.
+  await page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put
+    IDBObjectStore.prototype.put = function (row, key) {
+      if (this.name === 'attempts' && row.pending === 0) {
+        IDBObjectStore.prototype.put = put
+        throw Error('Interrupted acknowledgement')
+      }
+      return put.call(this, row, key)
+    }
+  })
+  await click(page, 'Practice')
+  for (const t of ['U', 'F', 'F']) await click(page, t)
+  await click(page, 'Rooms')
+  await expect(page.getByText(/Backup paused · Interrupted acknowledgement · 1 pending/)).toBeVisible()
+  const recording = await firstRecording(page)
+  const head = async () => (await admin.get('/' + path)).body.fields
+  const committed = await head()
+  expect(committed.revision.integerValue).toBe('1')
+  expect(committed.lastEventId.stringValue).toBe(recording.id)
+  await click(page, 'Retry backup')
+  await expect(page.getByText(/Backed up/)).toBeVisible()
+  await page.reload()
+  await click(page, 'History')
+  await expect(page.locator('.record')).toHaveCount(1)
+  for (const conflict of [false, true]) {
+    const other = await browser.newPage({ baseURL: info.project.use.baseURL })
+    const title = conflict ? 'Other recording' : recording.title
+    await other.addInitScript((a) => localStorage.setItem('recording::' + a.id, JSON.stringify(a)), {
+      ...recording,
+      title
+    })
+    await other.goto('/')
+    await signIn(other, account)
+    if (conflict) {
+      const error = other.getByText(/Backup paused · Conflicting attempt ID · 1 pending/)
+      await expect(error).toBeVisible()
+      await click(other, 'Retry backup')
+      await expect(error).toBeVisible()
+    } else await expect(other.getByText(/Backed up/)).toBeVisible()
+    await click(other, 'Close')
+    await click(other, 'History')
+    await expect(other.locator('.record')).toHaveCount(1)
+    expect((await firstRecording(other)).title).toBe(title)
+    await other.close()
+    expect(await head()).toEqual(committed)
+    expect(
+      (await admin.get('/' + path + '/events/' + recording.id)).body.fields.body.mapValue.fields.title
+        .stringValue
+    ).toBe(recording.title)
+  }
+})
+
+test('Restore three pages of events and retry a missing revision from the last complete page', async ({
+  page
+}) => {
+  await page.goto('/')
+  await login(page, randomUUID() + '@example.test')
+  const path = await ownerPath(page)
+  const revision = 201
+  const eventId = (n: number) => n.toString(16).padStart(32, '0')
+  const events = Array.from({ length: revision }, (_, i) => ({
+    update: {
+      name: path + '/events/' + eventId(i + 1),
+      ...value({
+        version: 1,
+        kind: 'PreferenceSet',
+        revision: i + 1,
+        occurredAtMs: Date.now(),
+        body: { key: 'grip', value: i + 1 === revision ? 'DF' : 'RF' }
+      }).mapValue
+    }
+  }))
+  const missing = events.splice(150, 1)
+  await admin.post('/' + documents + ':commit', {
+    writes: [
+      ...events,
+      {
+        update: {
+          name: path,
+          ...value({ version: 1, revision, lastEventId: eventId(revision) }).mapValue
+        }
+      }
+    ]
+  })
+  await expect(page.getByText(/Backup paused · Unexpected backup revision/)).toBeVisible({
+    timeout: 10000
+  })
+  const checkpoint = () =>
+    page.evaluate(
+      async (uid) =>
+        new Promise<number>((resolve, reject) => {
+          const r = indexedDB.open('cubing-history')
+          r.onsuccess = () => {
+            const q = r.result.transaction('profiles').objectStore('profiles').get(uid!)
+            q.onsuccess = () => resolve(q.result.revision)
+            q.onerror = () => reject(q.error)
+            r.result.close()
+          }
+        }),
+      path.split('/').at(-1)
+    )
+  expect(await checkpoint()).toBe(100)
+  await admin.post('/' + documents + ':commit', { writes: missing })
+  await click(page, 'Retry backup')
+  await expect(page.getByText(/Backed up/)).toBeVisible()
+  expect(await checkpoint()).toBe(revision)
+  await page.reload()
+  await click(page, 'Connect cube')
+  await expect(page.getByLabel('Up (U)')).toHaveValue('D')
+})
+
+test('Offline algorithm and scramble changes show pending counts and sync on reconnect', async ({
+  page,
+  browser
+}, info) => {
+  const account = randomUUID() + '@example.test'
+  const title = 'Offline ' + randomUUID()
+  await page.goto('/')
+  await login(page, account)
+  await click(page, 'Close')
+  // Load the web preview's worker before cutting its HTTP connection.
+  // The desktop package carries this asset locally.
+  await click(page, 'Practice')
+  await click(page, 'Physical')
+  await expect(page.getByRole('button', { name: 'New scramble' })).toBeEnabled()
+  await page.context().setOffline(true)
+  await click(page, 'New scramble')
+  await click(page, 'New scramble')
+  await click(page, 'Learn')
+  await click(page, 'Courses')
+  await click(page, 'Algorithm library')
+  await click(page, 'New algorithm')
+  await page.getByLabel('Algorithm name').fill(title)
+  await page.getByLabel('Algorithm', { exact: true }).fill("R U R' U'")
+  await click(page, 'Save algorithm')
+  await click(page, 'Close')
+  await click(page, 'Rooms')
+  const identity = page.locator('.identity')
+  await expect(identity).toContainText('Waiting for network')
+  await expect(identity).toContainText('Algorithms (1)')
+  await expect(identity).toContainText('Scramble sequences (1)')
+  await click(page, 'Retry backup')
+  await expect(identity).toContainText('Waiting for network')
+  await page.context().setOffline(false)
+  await expect(identity).toContainText('Backed up', { timeout: 15000 })
+  await expect(identity).not.toContainText('pending')
+  const other = await browser.newPage({ baseURL: info.project.use.baseURL })
+  await other.goto('/')
+  await login(other, account)
+  await click(other, 'Close')
+  await click(other, 'Practice')
+  await click(other, 'Physical')
+  await expect(other.locator('article .eyebrow').first()).toHaveText('cubing · #3')
+  await click(other, 'Learn')
+  await click(other, 'Courses')
+  await click(other, 'Algorithm library')
+  await other.getByLabel('Find an algorithm').fill(title)
+  await expect(other.locator('dialog strong')).toHaveText(title)
   await other.close()
 })

@@ -36,6 +36,27 @@ export class Cloud extends Profile {
     localStorage.setItem('grip:' + this.owner, code)
     if (!remote) this.sync?.setGrip(code)
   }
+  get pendingDetails() {
+    const { drafts, pendingPlaces } = this.books.cache
+    const counts: [string, number][] = [
+      ['Course drafts', drafts.filter((d) => d.pending).length],
+      ['Lesson progress', pendingPlaces?.length ?? 0],
+      ['Methods', this.methods.pendingCount],
+      ['Algorithms', this.algorithms.pendingCount],
+      ['Scramble sequences', this.progress.pendingCount]
+    ]
+    return counts
+      .filter(([, n]) => n)
+      .map(([label, n]) => label + ' (' + n + ')')
+      .join(', ')
+  }
+  retryBackup() {
+    this.sync?.retry()
+    this.books.retry()
+    this.methods.retry()
+    this.algorithms.retry()
+    this.progress.retry()
+  }
   busy = $state('')
   status = $state('')
   private app?: FirebaseApp

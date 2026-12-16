@@ -129,7 +129,10 @@
           </strong>
           <small>
             {b.method.name} · {size(b.chapters.length, b.chapters.flatMap((c) => c.steps).length)}
-            {#if saved?.pending}
+            {#if saved?.conflict}
+              · Draft conflict. Keep both to restore the online version and save your edits as a private
+              copy.
+            {:else if saved?.pending}
               · Sync pending{:else if mine}
               · {books.owner ? 'Private' : 'Local'}{/if}
           </small>
@@ -137,6 +140,15 @@
         </div>
         <div class="tools">
           {#if mine}
+            {#if saved?.conflict}
+              <button
+                data-owner
+                disabled={!!busy}
+                onclick={() => work('Saving both versions…', () => books.keepBoth(b))}
+              >
+                Keep both
+              </button>
+            {/if}
             <button onclick={() => edit(b)}><Pencil size={15} />Edit</button>
             {#if books.owner && listing?.version !== b.version}
               <button data-owner disabled={saved?.pending || !!busy} onclick={() => (confirm = b.id)}>

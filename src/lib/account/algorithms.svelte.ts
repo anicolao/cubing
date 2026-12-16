@@ -9,6 +9,7 @@ import {
   setDoc,
   type Firestore
 } from '@firebase/firestore'
+import { PendingWrites } from './pending.ts'
 import { validAlgorithm, type Algorithm } from '../algorithms.ts'
 import bundled from '../catalog/algorithms.json'
 import { uid } from '../ids.ts'
@@ -23,6 +24,26 @@ export class Algorithms {
   mine = $state.raw<Algorithm[]>([])
   community = $state.raw<Algorithm[]>([])
   message = $state('')
+  private pending = new PendingWrites()
+  get pendingCount() {
+    return this.pending.ids.size
+  }
+  retry = () => {
+    for (const a of this.mine) if (this.pending.ids.has(a.id)) this.push(a)
+  }
+  private push(a: Algorithm) {
+    const db = this.db
+    if (!db || !this.pending.start(a.id)) return
+    void setDoc(doc(db, 'users', this.owner, 'algorithms', a.id), a)
+      .then(() => {
+        if (db === this.db) this.pending.finish(a.id, true)
+      })
+      .catch((e) => {
+        if (db !== this.db) return
+        this.pending.finish(a.id, false)
+        this.message = 'Saved locally · ' + e.message
+      })
+  }
   private owner = ''
   private db?: Firestore
   private stops: (() => void)[] = []
@@ -32,6 +53,7 @@ export class Algorithms {
   }
   open(owner = '', db?: Firestore, claim = false) {
     this.stops.splice(0).forEach((stop) => stop())
+    this.pending.open(owner && 'pending-algorithms:' + owner)
     this.db = db
     this.owner = owner
     this.message = ''
@@ -39,6 +61,8 @@ export class Algorithms {
     this.community = []
     this.mine = cached(owner)
     if (!db || !owner) return
+    window.addEventListener('online', this.retry)
+    this.stops.push(() => window.removeEventListener('online', this.retry))
     if (claim) {
       this.cache([...cached(''), ...this.mine])
       localStorage.removeItem(key(''))
@@ -72,13 +96,13 @@ export class Algorithms {
             if (a.id === row.id && validAlgorithm(a)) {
               known.set(row.id, a)
               remote.add(row.id)
+              this.pending.finish(row.id, true)
             }
           }
           this.cache([...known.values()])
           if (!reconciled) {
             reconciled = true
-            for (const a of this.mine)
-              if (!remote.has(a.id)) void setDoc(doc(personal, a.id), a).catch(fail)
+            for (const a of this.mine) if (!remote.has(a.id)) this.push(a)
           }
         },
         fail
@@ -100,11 +124,7 @@ export class Algorithms {
     const a = { ...fields, id: uid() }
     if (!validAlgorithm(a)) throw Error('Enter a name, category and 1–200 face turns.')
     this.cache([a, ...this.mine])
-    const db = this.db
-    if (db)
-      void setDoc(doc(db, 'users', this.owner, 'algorithms', a.id), a).catch((e) => {
-        if (db === this.db) this.message = 'Saved locally · ' + e.message
-      })
+    this.push(a)
     return a
   }
   async publish(a: Algorithm) {
