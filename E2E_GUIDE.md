@@ -47,8 +47,11 @@ The [method story](tests/baselines/darwin-arm64/method/README.md) edits the targ
 
 The [orientation story](tests/e2e/reliability.spec.ts) selects white up and green front, follows the white face, reloads during an attempt and replays the partial result. Other tests exercise physical calibration and replay after changing grips. The [grip tests](tests/grip.test.ts) check all 24 orientations and move permutations. The [history tests](tests/reliability.test.ts) verify that interruptions cannot advance results. The large-profile story instruments IndexedDB reads, checks keyset pages and compares resumed statistics with a fresh rebuild after clearing projections. SQLite tests cover inserts during paging, duplicate IDs and claiming older signed-out attempts.
 
+[Course tests](tests/e2e/course.spec.ts) follow one case from Learn through Practice and Train, open Algorithms directly and try temporary turns from a paused editor preview. F2L tests check exact moves and alternative insertions. [Focus tests](tests/focus.test.ts) replay library cases, lesson alternatives and worked routes against randomized backgrounds.
+
 The [Firebase browser suite](tests/firebase/rooms.spec.ts) exercises the following failures against the loopback emulators. The rules suite also denies publication of incomplete times.
 
+- Join a collaboration room with a simulated guest cube. Rotate the preview, try a turn, reset, and complete a library drill with alternating host and guest inputs. Check that the demo behind the dialog stays at its original position.
 - Reconnect two offline solvers in either order. Confirm that both attempts survive, the last committed grip wins and removing the local history and preferences yields the same results after replay.
 - Edit the same course on both devices. Restart during the conflict and use **Keep both**. Confirm that each device has the original and a private copy, then reverse the order.
 - Switch accounts with unsent attempts and grip changes. Verify that only the original account can see and upload them. Check pending algorithm and sequence counts offline and verify the results from another device.
@@ -113,7 +116,7 @@ Run `npm run tauri dev` on macOS and Linux. Repeat with a Monster Go, GAN iCarry
 - Test the default yellow up and green front, then white up and green front and a side colour on top. Turn each face once and back. Confirm notation and direction. Turn rapidly, including double turns. Compare to a video for misses and duplicates.
 - In **Learn**, turn F twice with a pause between turns. Check for two mint flashes and an F beside the device name while the demo stays still. On the i3, check that gyro traffic lights up blue without changing the last turn or advancing the lesson.
 - Leave the physical cube scrambled. Finish a virtual cross, retry and complete a pair. Check that retry restores only the on-screen case. Reopen a saved attempt and step through the recorded moves.
-- Open **Review lesson** on the first cross case. Turn U, then R by mistake. Check that the trainer asks for R′ and keeps F2 highlighted. Undo R and finish with two F′ turns. Check that D2 restarts the case, **Reset to start** works midway through F2 and neither review appears in history.
+- Open **Practice** on the first cross case. Turn U, then R by mistake. Check that the trainer asks for R′ and keeps F2 highlighted. Undo R and finish with two F′ turns. Check that D2 restarts the case, **Reset to start** works midway through F2 and neither review appears in history.
 - Disconnect mid-attempt. Verify the interrupted sequence cannot become a valid result. Reconnect and repeat from a fresh position.
 - For physical practice, first connect an unsolved cube and verify the warning. Solve it and check the warning clears. Follow the scramble, solve and compare the saved sequence with the real turns. Check first and last turn times, including rapid final turns.
 
@@ -129,7 +132,7 @@ The [health walkthrough](tests/baselines/darwin-arm64/robot-health/README.md) sa
 
 For a hardware check, close other clients and start the desktop app with a GAN robot and two solved, aligned cubes. **Keep hands clear before wake, scramble, retry and the first turn of each solve.** The robot identifies the mounted cube through turn feedback. It cannot detect an empty gripper before the initial movement.
 
-1. Open **Practice → Physical → Robot session**, choose the robot, save the working claws in **Robot health**, select both cubes and seat A. Verify that connecting leaves the motors idle. If only one axis works, mount white up and green front.
+1. Open **Train → Physical → Robot session**, choose the robot, save the working claws in **Robot health**, select both cubes and seat A. Verify that connecting leaves the motors idle. If only one axis works, mount white up and green front.
 2. Request the first scramble. Check that all probes and motor turns use enabled claws. Compare A with the display in the yellow-up, green-front frame once motion stops. If any hand turns remain, follow them and verify the timer stays idle.
 3. At **Swap the cubes**, mount solved B. Check that the first solve turn of A starts one timer and one preparation of B. Finish A, complete any hand turns on B and swap again. Open **History** during the session, replay both solves and select **Return to session**. Confirm the connections and time list survive, then end the session. Check the full starting positions, timed turns and selected method.
 4. In a fresh session, try an unsolved A. Check that it blocks before motion. Restore it to solved, reseat it and retry explicitly. Check a disconnect while idle ends the session. On exit during preparation, allow the current packet to finish and verify no further packet starts.

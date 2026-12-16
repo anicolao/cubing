@@ -14,7 +14,7 @@
   import TurnControls from '../lib/ui/TurnControls.svelte'
   import MoveTokens from '../lib/ui/MoveTokens.svelte'
   import SolveStats from '../lib/ui/SolveStats.svelte'
-  import { share, type Page, type Link } from '../lib/rooms/workspace.ts'
+  import { share, acceptsTurns, type Page, type Link } from '../lib/rooms/workspace.ts'
   import { mirror } from '../lib/rooms/mirror.svelte.ts'
   import { onMount, onDestroy, untrack } from 'svelte'
   import {
@@ -112,7 +112,7 @@
   let practiceClip = $state(0)
   const mask = $derived(lessonFocus(lesson, course.content.book.method, 0, clips))
   const displayMode = $derived(choice ?? defaultDisplay(lesson, course.content.book.method))
-  const f2l = $derived(f2lLesson(lesson,course.content.book.method))
+  const f2l = $derived(f2lLesson(lesson, course.content.book.method))
   const look = $derived.by(() => {
     variation
     return appearance(mask, displayMode, clips, f2l)
@@ -243,9 +243,9 @@
     signal: (kind, token) => rooms.signal(kind, token),
     turn: (token, time) => turn(token, time, true),
     ready(automatic) {
-      if (practice && !automatic) reset()
+      if (training && !automatic) reset()
       if (
-        practice &&
+        training &&
         automatic &&
         !session.done &&
         (session.turns.length || (physical && session.state !== solved))
@@ -254,7 +254,7 @@
       if (popup === 'pair') close()
     },
     lost() {
-      if (practice && !session.done)
+      if (training && !session.done)
         interrupt(radio.state.problem.includes('Lost turns') ? 'gap' : 'disconnect')
       if (view === 'Spaced') spacedJournal.finish('disconnect')
     }
@@ -282,12 +282,12 @@
       ? courses.flat().find((l) => l.id === lesson.requires)
       : undefined
   )
-  let practice = $derived(view === 'Train'),
+  let training = $derived(view === 'Train'),
     guided = $derived(view === 'Learn' || view === 'Replay')
   const locked = $derived(
     robotOpen ||
       (view === 'Spaced' && !!trainer?.active()) ||
-      (practice &&
+      (training &&
         !interrupted &&
         !session.done &&
         (solving || (physical && session.state !== solved))) ||
@@ -314,10 +314,10 @@
   let samples = $state.raw<Attempt['turns'][]>([])
   let gridShortcut = $state(false)
   function open(name: string) {
-    gridShortcut=name==='algorithms'
-    if(gridShortcut)name='courses'
+    gridShortcut = name === 'algorithms'
+    if (gridShortcut) name = 'courses'
     stop()
-    if (name === 'rooms' && practice && solving) interrupt()
+    if (name === 'rooms' && training && solving) interrupt()
     if (name === 'pair' && quietScan) cancelScan()
     popup = name
     modal.showModal()
@@ -370,8 +370,8 @@
   }
   function turn(token: string, time: number, bluetooth = false) {
     if (guest) {
-      if (!popup && (!remotePopup || remotePopup==='courses' || remotePopup==='notation') && (bluetooth || !device || remotePopup))
-        channel?.send(['turn', token, bluetooth,remotePopup])
+      if (!popup && acceptsTurns(remotePopup) && (bluetooth || !device || remotePopup))
+        channel?.send(['turn', token, bluetooth, remotePopup])
       return
     }
     // One monotonic timebase for mixed input from different Bluetooth clocks.
@@ -380,19 +380,13 @@
       if (!popup && rooms.room?.kind === 'practice' && (bluetooth || !device)) rooms.act({ turn: token })
       return
     }
-    if (popup === 'notation') {
-      notationPreview?.turn(token)
+    if (popup) {
+      if (training && physical && bluetooth && !session.done) interrupt()
+      if (popup === 'notation') notationPreview?.turn(token)
+      if (popup === 'courses') catalog?.record(token)
       return
     }
-    if (popup === 'courses') {
-      if (practice && physical && !session.done) interrupt()
-      catalog?.record(token)
-      return
-    }
-    if (popup && practice && physical && bluetooth && !session.done) {
-      interrupt()
-    }
-    if (popup || !ready || interrupted || generationError || checkStart) return
+    if (!ready || interrupted || generationError || checkStart) return
     if (generating) {
       if (bluetooth) interrupt()
       return
@@ -436,7 +430,7 @@
       if (token === 'B' && view === 'Learn') go('Practice')
       return
     }
-    if (!practice || (!bluetooth && device && !rooms.collaborating)) return
+    if (!training || (!bluetooth && device && !rooms.collaborating)) return
     if (session.done) {
       if (token === 'U' && !physical) advance(1)
       if (token === 'R' && !physical) reset()
@@ -471,11 +465,12 @@
     if (e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement) return
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
     const face = e.key.toUpperCase()
-    if(popup){
-      if ((popup==='courses'||popup==='notation') && faces.includes(face)) turn(face+(e.shiftKey?"'":''),performance.now())
+    if (popup) {
+      if (acceptsTurns(popup) && faces.includes(face))
+        turn(face + (e.shiftKey ? "'" : ''), performance.now())
       return
     }
-    if ((practice || reviewing || view === 'Spaced' || rooms.onBoard) && faces.includes(face))
+    if ((training || reviewing || view === 'Spaced' || rooms.onBoard) && faces.includes(face))
       turn(face + (e.shiftKey ? "'" : ''), performance.now())
     if (guest && !remotePopup) {
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft')
@@ -509,11 +504,17 @@
   }
   function navigate(page: Page) {
     if (guest) channel?.send(['page', page])
-    else if(page==='Algorithms') open('algorithms')
+    else if (page === 'Algorithms') open('algorithms')
     else go(page)
   }
   const navPage = $derived(
-    guest ? remotePage : popup==='courses' && gridShortcut ? 'Algorithms' : view === 'Spaced' || view==='Robot' ? 'Train' : view === 'Replay' ? 'History' : view
+    guest
+      ? remotePage
+      : popup === 'courses' && gridShortcut
+        ? 'Algorithms'
+        : view === 'Spaced' || view === 'Robot'
+          ? 'Train'
+          : view === 'Replay' ? 'History' : view
   )
   $effect(() => {
     const id = rooms.roomId
@@ -572,7 +573,7 @@
               : position.map((c) => facing.palette[c])
             ).join(''),
             title: physical ? 'Physical solve' : lesson.title,
-            status: practice
+            status: training
               ? interrupted
                 ? 'Interrupted'
                 : session.setup.length
@@ -583,7 +584,7 @@
               : reviewing
                 ? 'Guided practice'
                 : 'Learn',
-            count: practice ? session.turns.length : reviewing ? review.cursor : cursor
+            count: training ? session.turns.length : reviewing ? review.cursor : cursor
           }
       return frame
     })
@@ -625,7 +626,7 @@
           <button
             disabled={robotOpen && p.label !== 'Train' && p.label !== 'History'}
             class:active={navPage === p.label}
-            aria-current={navPage===p.label?'page':undefined}
+            aria-current={navPage === p.label ? 'page' : undefined}
             onclick={() => navigate(p.label)}
           >
             <p.icon size={17} />{p.label}
@@ -772,7 +773,7 @@
               ? undefined
               : atMove(
                   look,
-                  reviewing ? review.cursor : practice ? (clips[practiceClip]?.at ?? 0) : cursor
+                  reviewing ? review.cursor : training ? (clips[practiceClip]?.at ?? 0) : cursor
                 )}
           >
             <TurnControls
@@ -820,7 +821,7 @@
                 history={samples}
               />
             {:else if unit}
-              <TriggerIntro {course} practice={() => go('Train')} />
+              <TriggerIntro {course} training={() => go('Train')} />
             {:else if physical}
               <div class="casebar">
                 <div class="eyebrow">
@@ -891,7 +892,7 @@
                 </div>
               </div>
               <h2>{displayed.cue(lesson.title)}</h2>
-              {#if !practice && !reviewing && completed.has(lesson.id) && recommended}
+              {#if !training && !reviewing && completed.has(lesson.id) && recommended}
                 <button class="link" onclick={() => choose(...course.address(recommended?.id))}>
                   Continue · {displayed.cue(recommended.title)}<ChevronRight size={15} />
                 </button>
@@ -927,7 +928,7 @@
                   {/each}
                 </select>
               {/if}
-              {#if !practice || hint}<p>{facing.cue(lesson.tip)}</p>
+              {#if !training || hint}<p>{facing.cue(lesson.tip)}</p>
               {:else if !session.done}<p>
                   Goal · {facing.cue(lesson.target?.name ?? goals[lesson.goal])}. Hold {facing.hold}.
                   Follow the screen, regardless of your cube’s colours.
@@ -937,11 +938,11 @@
               <PracticeDisplay
                 {mask}
                 bind:mode={() => displayMode, chooseMode}
-                disabled={practice && solving}
+                disabled={training && solving}
                 shuffle={() => variation++}
               />
             {/if}
-            {#if practice}
+            {#if training}
               {#if interrupted}<p class="warning">Attempt interrupted. Reset before continuing.</p>
               {:else if session.done}
                 <div class="success">
@@ -1045,7 +1046,7 @@
                   ? moves.includes('D2')
                     ? 'Follow the written D2 · select Reset to start for another try'
                     : 'Turn your cube to follow the sequence · D2 restarts'
-                  : practice
+                  : training
                     ? nextStage && !physical
                       ? `After solving · R retries and U starts ${nextStage}.`
                       : 'Virtual cases · R retries and U advances.'
@@ -1053,7 +1054,7 @@
                       ? 'U / U′ step through moves · R starts training'
                       : 'U / U′ step through moves · R starts training · B starts practice · ' +
                         (nextStage ? `L starts ${nextStage}` : 'L skips case')
-              : practice || reviewing
+              : training || reviewing
                 ? 'Face keys turn clockwise · Shift reverses direction'
                 : 'Use ← and → to step through moves'}
           </span>
@@ -1088,7 +1089,7 @@
   oncancel={close}
 >
   <div class="casebar">
-    <h2>{popup==='courses' && gridShortcut ? 'Algorithms' : dialogTitles[popup] ?? 'Move notation'}</h2>
+    <h2>{popup === 'courses' && gridShortcut ? 'Algorithms' : dialogTitles[popup] ?? 'Move notation'}</h2>
     <button title="Close" onclick={close}><X /></button>
   </div>
   {#if popup === 'results' && comparing}

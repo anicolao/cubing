@@ -510,6 +510,9 @@ test('Collaborate across lessons, camera, practice, history and the editor', asy
   await click(guest, 'Use for training')
   await expect(guest.getByTitle('Choose or edit a method')).toContainText('Shared draft')
   await click(guest, 'Learn')
+  // Both Train and Learn have a Spaced shortcut. Wait for the host's new controls.
+  await expect(guest.locator('nav [aria-current=page]')).toHaveText('Learn')
+  await expect(guest.locator('h1')).toHaveText('CFOP essentials')
   await click(guest, 'Spaced repetition')
   await guest.getByRole('button', { name: /Full F2L/ }).click()
   await expect(host.getByRole('heading', { name: 'Full F2L' })).toBeVisible()

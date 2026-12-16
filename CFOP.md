@@ -15,7 +15,7 @@ A centre has one colour, an edge has two and a corner has three. The centres tel
 
 Read moves from left to right. A bare letter means a clockwise quarter turn **looking directly at that face**. A prime reverses it. A 2 means a half turn. For example, in `U F2`, turn the top once clockwise, then turn the front twice. A smart cube reports those as three quarter turns.
 
-Try **Follow along** on the first lesson. Turn U and watch the highlight move to F2. Turn F once in either direction, then repeat it in the same direction to finish. If you miss a move, follow the undo prompt to get back on track. Use D2 or **Reset to start** to try again. You can also open this view from **Review lesson** during practice.
+Try **Practice** on the first lesson. Turn U and watch the highlight move to F2. Turn F once in either direction, then repeat it in the same direction to finish. If you miss a move, follow the undo prompt to get back on track. Use D2 or **Reset to start** to try again. You can also open this view from **Practice with guidance** during training.
 
 ## Learn six triggers
 
@@ -69,7 +69,7 @@ Try **Mirrors** when the stickers face the other way. Reflecting swaps front wit
 
 **Worked solves** follows [seven routes from one scramble](https://ws2.binghamton.edu/fridrich/examples.html). The trainer uses the same moves with its usual centre colours. Each route starts immediately after its cross. Expand **Starting scramble and cross** to see how it got there.
 
-- **Cross I** has three routes. Compare the first slot chosen on each. In Route 1 the bottom face moves partway through. Play the last two blocks together and check when all the side colours line up. In **Follow along**, the written `D2` counts as a move. Use **Reset to start** to retry.
+- **Cross I** has three routes. Compare the first slot chosen on each. In Route 1 the bottom face moves partway through. Play the last two blocks together and check when all the side colours line up. In **Practice**, the written `D2` counts as a move. Use **Reset to start** to retry.
 - **Cross II** has three openings. Stop after the last numbered block and try to find your own finish. Fridrich leaves the remaining pairs to the reader. Blocks labelled **Trainer finish** supply one way to complete them. In timed practice any complete F2L succeeds.
 - **Cross III** has one route. During the first three turns, try to locate the pieces for the second slot before watching the next block.
 
@@ -107,6 +107,6 @@ Finish by aligning the top and checking all six faces. The library shows each ca
 
 ## A short practice session
 
-Try one case slowly. Pause before each move and predict where one piece will land. Repeat it from memory in **Practice**, then check **History** and step through your turns. When you can identify and solve the case consistently, look for it during a full solve.
+Try one case slowly. Pause before each move and predict where one piece will land. Repeat it from memory in **Train**, then check **History** and step through your turns. When you can identify and solve the case consistently, look for it during a full solve.
 
 For additional reference, compare the recognition diagrams in J Perm’s [beginner OLL](https://jperm.net/algs/2look/oll) and [beginner PLL](https://jperm.net/algs/2look/pll) guides.

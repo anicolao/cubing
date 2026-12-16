@@ -4,7 +4,7 @@
   import { Check, Timer } from '@lucide/svelte'
 
   import { type Course } from './course.svelte.ts'
-  let { course, practice }: { course: Course; practice: () => void } = $props()
+  let { course, training }: { course: Course; training: () => void } = $props()
   const { stages, sets } = $derived(course.content)
   const { trigger, unit, lesson, part, triggerIndex, selectTrigger, rehearsed } = $derived(course)
 </script>
@@ -35,7 +35,7 @@
             ' cases'}
     </div>
     {#if unit.source}
-      <button class="link" onclick={practice}>
+      <button class="link" onclick={training}>
         <Timer size={15} /> Train this case
       </button>
     {/if}
