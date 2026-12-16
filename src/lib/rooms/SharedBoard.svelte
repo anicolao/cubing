@@ -66,7 +66,7 @@
       </select>
       <div class="toggle">
         <button class:active={board.mode === 'follow'} onclick={() => rooms.act({ mode: 'follow' })}>
-          Follow along
+          Guided practice
         </button>
         <button class:active={board.mode === 'free'} onclick={() => rooms.act({ mode: 'free' })}>
           Free practice

@@ -63,6 +63,7 @@ export function setScroll(el: Element, value: number) {
 }
 // New dialogs must explicitly opt in before they are ever sent to another user.
 const sharedDialogs = new Set(['', 'cases', 'notation', 'methods', 'courses', 'sequence', 'results'])
+export const acceptsTurns = (popup: string) => !popup || popup === 'courses' || popup === 'notation'
 export const privatePopup = (name: string) => !sharedDialogs.has(name)
 export function share(link: Link, main: HTMLElement, dialog: HTMLDialogElement, controls: Controls) {
   const ids = new WeakMap<Element, number>()
@@ -191,7 +192,7 @@ export function share(link: Link, main: HTMLElement, dialog: HTMLDialogElement, 
     if (kind === 'turn') {
       if (
         (command[3] ?? '') === popup &&
-        (!popup || popup === 'courses' || popup === 'notation') &&
+        acceptsTurns(popup) &&
         typeof id === 'string' &&
         isQuarterTurn(id)
       )

@@ -2,19 +2,27 @@
 
 Cubing is an open-source speedcubing trainer for a Bluetooth 3×3×3 cube. The first desktop version teaches **CFOP (Fridrich)** through 74 interactive lessons. Practise a case with the physical cube as a controller or time a full physical solve. Completed attempts stay on your device for replay.
 
+## Choose a mode
+
+- **Learn** shows the demonstration and coaching for a case.
+- **Practice** guides you through that case without a timer. Follow the highlighted moves or reset to try again.
+- **Train** times a virtual case or a physical solve. Choose **Spaced** for a review set.
+- **Algorithms** opens the searchable starting-position grid directly. Closing it returns you to your previous screen.
+- **History** lets you replay a recording or inspect its splits.
+
 ## Courses
 
 Open **Learn → Courses** to switch between Fridrich, Roux and Petrus. Choose **New course** to start from a method or **Copy** to adapt an existing course. Add chapters, record algorithms on a connected cube, set completion rules and choose the cards for spaced practice. Save and open the draft to try it.
 
-Use **Courses → Algorithm library** to look up a case, play through its moves or save your own sequence. Choose **Grid** to compare starting cubes, names and moves side by side. Open a card to play or practise it, then choose **Back to grid** to resume browsing.
+Open **Algorithms** to compare starting cubes, names and moves side by side. **Learn → Courses → Algorithm library** still opens the list. Open a card to play or practise it, then choose **Back to grid** to resume browsing.
 
 In the course editor, select **Method → Add algorithm to this stage** or **Lessons → Choose algorithm**. Use **Fits goal only** to check candidates against the case.
 
-Cross lessons highlight the four white edges and centres. F2L adds the current pair. Last-layer drills keep the complete recognition pattern visible. For example, Line shows all four yellow edges and hides the four yellow corners. Other automatic masks include pieces solved in earlier stages and pieces the algorithm moves or reorients.
+Cross lessons highlight the four white edges and centres. F2L adds the current pair. In the algorithm library, choose **Exact moves** to rehearse the sequence or **Any solution** to try your own insertion. Finish with the cross and all four slots restored. Scrambled backgrounds leave those pieces intact. Last-layer drills keep the complete recognition pattern visible. For example, Line shows all four yellow edges and hides the four yellow corners. Other automatic masks include pieces solved in earlier stages and pieces the algorithm moves or reorients.
 
-Identical algorithms share a row. Choose a use, open **Edit cubie mask**, and select the pieces you want to follow. Set **Other cubies** to **Masked**, **Scrambled** or **Original**, then choose **Practise algorithm**. The [mask guide](COURSE_DESIGN.md#practise-with-a-cubie-mask) explains how this also works in virtual lessons and spaced practice.
+Identical algorithms share a row. Choose a use, open **Edit cubie mask**, and select the pieces you want to follow. Set **Other cubies** to **Masked**, **Scrambled** or **Original**, then choose **Practice algorithm**. The [mask guide](COURSE_DESIGN.md#practise-with-a-cubie-mask) explains how this also works in virtual lessons and spaced practice.
 
-Open **Learn → Notation** to see where a lesson starts. In the editor, play the scramble from solved and the solution from the lesson start. For a partial solve like a cross, choose that stage as the goal. The [worked example](COURSE_DESIGN.md#try-a-case) shows how to diagnose a solution that leaves the top layer turned.
+Open **Learn → Notation** to see where a lesson starts. In the editor, play the scramble from solved and the solution from the lesson start. Pause at any move and turn your cube or select **Try moves**. **Undo turn** backs up one turn. **Reset preview** returns to the paused position. Only explicit recording changes the move fields. For a partial solve like a cross, choose that stage as the goal. The [worked example](COURSE_DESIGN.md#try-a-case) shows how to diagnose a solution that leaves the top layer turned.
 
 Drafts work offline. Google sign-in enables private sync and publishing. Choose **Publish → Publish release** on a synced draft to share an immutable version with signed-in solvers. See the [course design](COURSE_DESIGN.md) for the first version’s capabilities, storage and limits, and the [emulator guide](E2E_GUIDE.md#firebase-rules) to try publishing locally.
 
@@ -33,7 +41,7 @@ The flake targets Apple Silicon Macs and Linux desktops on x86-64 and ARM64. The
 3. In **Learn**, use U and U′ to step forward and back, L to advance to the next case, B to follow along or R to begin timed virtual practice. After a timed case, R retries and U advances.
 4. Without a connected cube, use the on-screen buttons or the U, R, F, D, L and B keys. Hold Shift to reverse a turn.
 
-Watch the light beside the connected cube’s name. It flashes mint for each turn and blue for other incoming data, such as gyro readings. The last turn stays visible even when it has no action in the current mode. For example, F leaves the demo in place in **Learn**. Choose **Follow along** to perform the algorithm yourself. A grey light means the link is quiet.
+Watch the light beside the connected cube’s name. It flashes mint for each turn and blue for other incoming data, such as gyro readings. The last turn stays visible even when it has no action in the current mode. For example, F leaves the demo in place in **Learn**. Choose **Practice** to perform the algorithm yourself. A grey light means the link is quiet.
 
 When no cube is connected, the desktop app scans quietly in the background. Wake a previously paired cube by turning a face. Cubing recognizes saved Bluetooth IDs and reconnects automatically, including after a dropped connection. The previous version remembered only your most recent cube. Pair any others once to add them to the list.
 
@@ -68,19 +76,19 @@ Use `nix run .` for the local release build or `nix build` to keep it under `res
 
 ## Two ways to use the same cube
 
-**Physical solves.** Start with the real cube solved. Select **Practice → Physical** and follow the scramble. The app tracks your turns from that solved reference and displays corrections. Timing begins with the first solving turn after setup and ends when the tracked state is solved. Use **History** to replay the attempt.
+**Physical solves.** Start with the real cube solved. Select **Train → Physical** and follow the scramble. The app tracks your turns from that solved reference and displays corrections. Timing begins with the first solving turn after setup and ends when the tracked state is solved. Use **History** to replay the attempt.
 
 **Virtual controller mode.** Pick a case and look at the on-screen cube. Your physical cube can start in any state. Its turns drive the virtual cube, whose colours and position can be completely different. Retry instantly or advance to the next case without undoing moves or scrambling the physical cube.
 
 Open **Learn → F2L** for the four introductory drills, all 24 solutions from [Fridrich’s table](https://ws2.binghamton.edu/fridrich/Mike/middle.html), 19 mirrors and seven worked routes. Use the lesson selector to jump to a case. In **Worked solves**, play any block separately or practise all four pairs from the same starting cross. See [the F2L guide](CFOP.md#2-solve-the-first-two-layers-in-pairs).
 
-For an untimed walkthrough, choose **Practice → Review lesson** or **Learn → Follow along**. Turn your cube to match the highlighted move. The trainer tracks your progress and shows how to undo a mistake. Turn the bottom face twice in the same direction (D2) or select **Reset to start** to repeat the case. When D2 is the highlighted move, it counts towards the solution. Reviews stay out of solve history.
+For an untimed walkthrough, choose **Practice** or select **Practice with guidance** from a lesson. Turn your cube to match the highlighted move. The trainer tracks your progress and shows how to undo a mistake. Turn the bottom face twice in the same direction (D2) or select **Reset to start** to repeat the case. When D2 is the highlighted move, it counts towards the solution. Reviews stay out of solve history.
 
 ## Solve the same scrambles
 
 Everyone starts on **cubing** at **#1**. If no sequence is selected, the app opens **cubing** at your saved number. A previously selected sequence stays selected on that device.
 
-Open **Practice → Physical → Sequence**. Select a saved sequence to resume, or type a name such as `club` to start another one. Each name has its own next scramble. Switch back to `cubing` to pick up where you left off. To practise with a friend, use the same name and starting number. Neither person needs an account or a network connection to generate the positions.
+Open **Train → Physical → Sequence**. Select a saved sequence to resume, or type a name such as `club` to start another one. Each name has its own next scramble. Switch back to `cubing` to pick up where you left off. To practise with a friend, use the same name and starting number. Neither person needs an account or a network connection to generate the positions.
 
 - Follow the displayed turns in your chosen grip. For a half turn such as R2, turn the face twice in either direction.
 - Completing a solve or choosing **New scramble** advances your place. Leaving an unfinished scramble keeps it available. You can deliberately repeat an older scramble without moving your saved place backward. Progress stays on this device when signed out and syncs privately when signed in.
@@ -92,7 +100,7 @@ The [generator](src/lib/scramble.ts) samples legal random 3×3 positions, exclud
 
 ## Train with spaced repetition
 
-Open **Learn → Spaced** and choose Basic cross, Basic F2L, 2-look OLL, 2-look PLL, Triggers or Full F2L. **Full F2L** trains 41 distinct pair positions. The basic set keeps its original four cases and progress. Each session presents 20 virtual problems. With a connected cube, turn U to change sets and R to start. Keep yellow on top and green in front. The physical cube can be in any state.
+Open **Train → Spaced** and choose Basic cross, Basic F2L, 2-look OLL, 2-look PLL, Triggers or Full F2L. **Full F2L** trains 41 distinct pair positions. The basic set keeps its original four cases and progress. Each session presents 20 virtual problems. With a connected cube, turn U to change sets and R to start. Keep yellow on top and green in front. The physical cube can be in any state.
 
 Wait for the three-second countdown. Recognize the case from the cube and perform the lesson algorithm. After **Solved!**, the next countdown starts automatically. Turns during a countdown or celebration are ignored. A disconnect pauses the current problem. Reconnect and turn R to restart it.
 
@@ -106,11 +114,11 @@ Expand a problem in **Session review** to see your turns, the expected algorithm
 
 ## Learn CFOP triggers
 
-Open **Learn → Triggers**. Each lesson starts with a short sequence to practise as one gesture. Choose **Follow along** and turn your Bluetooth cube in any starting state. Once you can repeat the sequence smoothly, open the two examples to see it inside full algorithms.
+Open **Learn → Triggers**. Each lesson starts with a short sequence to practise as one gesture. Choose **Practice** and turn your Bluetooth cube in any starting state. Once you can repeat the sequence smoothly, open the two examples to see it inside full algorithms.
 
-In a demonstration, **Play trigger** jumps to the position just before the highlighted moves and stops after the last one. The cube’s play button continues the algorithm. Use **Timed practice** on a course example to record the original case. Sledgehammer also includes an untimed bonus algorithm, OLL 33. The trigger checkmarks count distinct sequences completed in **Follow along** during this session.
+In a demonstration, **Play trigger** jumps to the position just before the highlighted moves and stops after the last one. The cube’s play button continues the algorithm. Use **Train this case** on a course example to record the original case. Sledgehammer also includes an untimed bonus algorithm, OLL 33. The trigger checkmarks count distinct sequences completed in **Practice** during this session.
 
-With a connected cube, B starts **Follow along**. R also starts it for an isolated trigger or bonus algorithm and starts timed practice for a course example. L advances during a demonstration or after you complete a sequence. D2 restarts a review.
+With a connected cube, B starts **Practice**. R also starts it for an isolated trigger or bonus algorithm and starts timed practice for a course example. L advances during a demonstration or after you complete a sequence. D2 restarts a review.
 
 See the [trigger lessons](CFOP.md#learn-six-triggers) and [illustrated walkthrough](tests/baselines/darwin-arm64/triggers/README.md).
 
@@ -134,7 +142,7 @@ Press `?` for help or `q` to quit. Each tap sends one quarter turn. The CLI wait
 
 ## Alternate two cubes with a GAN robot
 
-In the desktop app, leave any shared room, choose your method and open **Practice → Physical → Robot session**. This releases the single-cube connection. Start with two solved GAN Gen 2 compatible cubes, including the Monster Go and iCarry.
+In the desktop app, leave any shared room, choose your method and open **Train → Physical → Robot session**. This releases the single-cube connection. Start with two solved GAN Gen 2 compatible cubes, including the Monster Go and iCarry.
 
 1. Select the robot and open **Robot health** before waking or connecting. Switch off any claw that cannot turn freely in both directions. All five installed claws start enabled. Top has no claw. **Save health** syncs to your signed-in account for this robot. Signed-out settings stay local and separate. Check the selection when you change accounts. The separate bench CLI has its own controls.
 2. Seat cube A. With only one working axis, mount white up and green front. Otherwise the app checks orientation by turning two perpendicular enabled faces and undoing each. To wake a sleeping cube, clear your hands and choose **Wake mounted cube**. This uses an enabled claw. If all claws are off, wake both cubes by hand.
@@ -166,11 +174,11 @@ If the position doesn't match the interrupted scramble, the app refuses to guess
 
 The session shows both cubes. The queued cube advances as the robot verifies each group of turns. The timer follows the active cube. **Ao5** and **Ao12** use the last five and twelve completed solves across both cubes in this session. Each drops one fastest and one slowest time. A dash means there are too few solves.
 
-Select a recent time or open **History** to review any solve and its splits. Both cubes remain connected. The timer, turn capture and automatic preparation keep running while you review. The first solve turn still starts the robot, so keep your hands clear. Choose **Return to session** or **Practice** to see both cubes again. **End session** disconnects the devices. Each completed solve stays in History with its starting position, method and timed turns. [See the two-cube walkthrough](tests/baselines/darwin-arm64/robot/README.md).
+Select a recent time or open **History** to review any solve and its splits. Both cubes remain connected. The timer, turn capture and automatic preparation keep running while you review. The first solve turn still starts the robot, so keep your hands clear. Choose **Return to session** or **Train** to see both cubes again. **End session** disconnects the devices. Each completed solve stays in History with its starting position, method and timed turns. [See the two-cube walkthrough](tests/baselines/darwin-arm64/robot/README.md).
 
 ## Choose a method and review splits
 
-In **Practice**, open **Method · CFOP** before starting a timed solve. Choose **CFOP**, **Roux**, a private draft or a community method. Select **Use for practice**. The first timed turn locks the choice for this attempt. The method controls analysis for both physical solves and virtual drills. Virtual drills use the selected lesson’s starting position and goal.
+In **Train**, open **Method · CFOP** before starting a timed solve. Choose **CFOP**, **Roux**, a private draft or a community method. Select **Use for training**. The first timed turn locks the choice for this attempt. The method controls analysis for both physical solves and virtual drills. Virtual drills use the selected lesson’s starting position and goal.
 
 **Build your own method.** Choose **New method** or **Duplicate**. Name the method and its ordered stages. Click stickers on the unfolded cube to mark which ones must match their centres. Grey stickers can be any colour. Each stage describes its whole target, so include any pieces from earlier stages you want to preserve. New stages inherit the previous target. Use the arrows to reorder them. The last stage always requires a solved cube.
 
@@ -207,8 +215,8 @@ Choose **Sign in → Sign in with Google**, continue in your browser and return 
 
 Open **Rooms** and choose how others can find you. **By email** lets signed-in users enter your exact Google email under **Find room**. **Public** lists your room for all signed-in users. Use a name you are comfortable sharing. Anyone signed in who knows an unlisted room’s address or ID can find it. Collaborate requires host approval before sharing the trainer.
 
-- **Collaborate** shares the host’s trainer. Both participants can navigate, move the camera, select and play lessons, turn the same cube, time a solve, run spaced exercises, edit methods, open history and explore replay splits.
-- **Shared practice** gives everyone control of one untimed virtual cube. Take turns on your Bluetooth cubes, select a lesson, switch between **Follow along** and **Free practice**, or reset for everyone. Camera angles are personal.
+- **Collaborate** shares the host’s trainer. Both participants can navigate, move the camera, select and play lessons, turn the same cube, time a solve, run spaced exercises, edit methods, open history and explore replay splits. Both cubes work inside shared algorithm drills and editor previews. Drag the preview to change its camera.
+- **Shared practice** gives everyone control of one untimed virtual cube. Take turns on your Bluetooth cubes, select a lesson, switch between **Guided practice** and **Free practice**, or reset for everyone. Camera angles are personal.
 - **Watch only** lets guests follow your cube, timer and turn count as you practise or solve. You keep control. Opening history, replay or spaced repetition pauses sharing.
 
 Select **Open room** to start and **End room** to close it for everyone. Guests choose a public room or enter the host’s email and select **Find room**. Choose **Leave room** to return to solo practice.

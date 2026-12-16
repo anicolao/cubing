@@ -251,7 +251,7 @@
 <SequencePreview
   bind:this={preview}
   capture={recording ? (capturingSetup ? 'setup' : 'answer') : undefined}
-  {setup}
+  setup={recording && !capturingSetup && !index && !step.setup && !step.finish ? [] : setup}
   {answer}
   appearance={display}
 >

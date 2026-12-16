@@ -421,7 +421,7 @@
             <SequencePreview
               bind:this={explorer}
               capture={recording ? 'answer' : undefined}
-              {setup}
+              setup={recording ? [] : setup}
               {answer}
               appearance={display}
             >

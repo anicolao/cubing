@@ -31,7 +31,7 @@
   }: Props = $props()
   const total = $derived(course.content.courses.flat().length)
   const triggerTotal = $derived(course.content.triggers.flatMap((t) => t.steps).length)
-  const practice = $derived(view === 'Train')
+  const training = $derived(view === 'Train')
   const trigger = $derived(course.trigger)
   const titles = $derived({
     Learn: course.content.book.title,
@@ -59,11 +59,11 @@
   }
 </script>
 
-<div class="headline" class:with-method={practice || view === 'Replay'}>
+<div class="headline" class:with-method={training || view === 'Replay'}>
   <div>
     <div class="eyebrow">
       3×3×3 <span>/</span>
-      {practice || view === 'Replay'
+      {training || view === 'Replay'
         ? 'SOLVE ANALYSIS'
         : view === 'History'
           ? 'PERSONAL RECORDS'
@@ -99,11 +99,11 @@
       <progress aria-label={trigger ? 'Sequences completed this session' : undefined} {max} {value}
       ></progress>
     </div>
-  {:else if practice || view === 'Replay'}
+  {:else if training || view === 'Replay'}
     <div class="method-tools">
       <button
         class="outline pick"
-        disabled={practice && running}
+        disabled={training && running}
         onclick={methods}
         title="Choose or edit a method"
       >
@@ -111,7 +111,7 @@
           {view === 'Replay' ? 'Analyse as' : done ? 'Next method' : 'Method'} · {method}
         </span>
       </button>
-      {#if practice}
+      {#if training}
         <div class="toggle">
           {#if course.content.sets.length}<button aria-label="Spaced repetition" onclick={spaced}>
               <Repeat2 size={15} />Spaced

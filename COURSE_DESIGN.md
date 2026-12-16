@@ -16,7 +16,7 @@ A few cross examples first mix the other pieces to avoid ending on a fully solve
 
 ## Algorithm library
 
-**Learn → Courses → Algorithm library** opens [standalone algorithms](src/lib/catalog/algorithms.json). Search by move sequence, title or source. Filter by category or by system, community and personal entries. Identical turn sequences appear once. The system library groups 196 named uses into 182 sequences. The **Same moves** selector retains the matching uses, credits and masks. Search and category filters apply before grouping. For example, **Right insert** and **Insert on the right** both use `R U R′`. Filter by F2L to focus on the pair and white cross. **New algorithm** records a connected cube or accepts typed face turns. Saving requires a name, category and legal moves. It has no stage or solved-state requirement.
+**Algorithms** opens the grid. **Learn → Courses → Algorithm library** opens the list of [standalone algorithms](src/lib/catalog/algorithms.json). Search by move sequence, title or source. Filter by category or by system, community and personal entries. Identical turn sequences appear once. The system library groups 196 named uses into 182 sequences. The **Same moves** selector retains the matching uses, credits and masks. Search and category filters apply before grouping. For example, **Right insert** and **Insert on the right** both use `R U R′`. Filter by F2L to focus on the pair and white cross. **New algorithm** records a connected cube or accepts typed face turns. Saving requires a name, category and legal moves. It has no stage or solved-state requirement.
 
 Switch between **List** and **Grid** without losing the filters. Each grid card shows the category, starting cube without mirrors, one line of moves and the algorithm name. Pages fit the available window. In a shared room, everyone sees the same page sized to fit all participants’ screens. Longer sequences end in an ellipsis. Hover over a card to play the solution once. The moves scroll to keep the current turn in view and in bold. Moving away restores the starting position. Select a card to see its other uses, step through the moves or practise it. **Back to grid** returns to the selected card. Thumbnails show the authored starting position with the recognition mask by default. **Original** shows all stickers. Random backgrounds apply in the full preview and practice.
 
@@ -34,7 +34,9 @@ Other automatic masks combine pieces solved in any earlier stage with pieces who
 
 Open **Edit cubie mask** in the library or lesson editor. Select a preset or click a sticker on the solved net to toggle its entire edge or corner. The coloured pieces stay in focus as they move. Centres remain visible for orientation. **Save mask** saves a private edition. A lesson can also override the mask for its own case.
 
-Use **Practise algorithm** to rehearse the exact sequence directly in the library. Connect a cube or use the turn buttons. **Try again** starts a fresh repetition. These quick repetitions are untimed. Open a course for timed practice and spaced repetition.
+Use **Practice algorithm** to rehearse the exact sequence directly in the library. Connect a cube or use the turn buttons. **Try again** starts a fresh repetition. These quick repetitions are untimed. Open a course for timed practice and spaced repetition.
+
+F2L also offers **Any solution**. It accepts a different sequence when the cross and all four slots are solved. **To finish** lists the remaining slots. The display mask determines visibility independently of the goal. Even with a custom mask, scrambled backgrounds vary only the remaining top-layer pieces for F2L.
 
 Set **Other cubies** in the library to preview the three options. In **Learn → Courses**, the same setting applies to the current training session, including spaced practice. **Learn → Notation** also lets you change it on an existing lesson.
 

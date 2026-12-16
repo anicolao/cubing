@@ -1,9 +1,8 @@
 <script lang="ts">
-  import { f2lLesson } from '../book.ts'
   import { orientation } from '../ui/orientation.ts'
   const facing = orientation()
   import { atMove, appearance, type DisplayMode } from '../focus.ts'
-  import { lessonClips, defaultDisplay, lessonFocus } from '../book.ts'
+  import { f2lLesson, lessonClips, defaultDisplay, lessonFocus } from '../book.ts'
   import TurnPad from '../ui/TurnPad.svelte'
   import { untrack } from 'svelte'
   import { ArrowLeft, ChevronRight, CircleCheck, Play, Sparkles, Zap } from '@lucide/svelte'
