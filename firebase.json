@@ -1,9 +1,7 @@
 {
-  "functions": { "source": "functions", "predeploy": ["npm run catalog:build"] },
   "firestore": { "rules": "firestore.rules" },
   "database": { "rules": "database.rules.json" },
   "emulators": {
-    "functions": { "host": "127.0.0.1", "port": 15312 },
     "auth": { "host": "127.0.0.1", "port": 19312 },
     "firestore": { "host": "127.0.0.1", "port": 18312 },
     "database": { "host": "127.0.0.1", "port": 19012 },

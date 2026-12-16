@@ -107,7 +107,7 @@ export class Cloud extends Profile {
     const positionsReady = this.progress.watchPositions()
     this.methods.open(user.uid, this.db, claim)
     this.algorithms.open(user.uid, this.db, claim)
-    this.books.open(user.uid, this.db, claim, () => user.getIdToken())
+    this.books.open(user.uid, this.db, claim)
     this.render(rows)
     this.status = 'Checking backup…'
     this.sync = backup(this.db, user.uid, rows, (all, status) => {

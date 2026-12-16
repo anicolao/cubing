@@ -64,14 +64,14 @@ For this small first suite we keep each environment’s reviewed PNGs alongside 
 Run the [rules tests](tests/firebase/rules.test.mjs) and the [two-account stories](tests/firebase/rooms.spec.ts) from the repository root. The Firebase shell pins the CLI, Java and emulator binaries. The application shell supplies the browser. The demo project needs no Google login.
 
 ```sh
-nix develop -c bash -ec 'npm --prefix functions ci && npm run catalog:build && VITE_FIREBASE_EMULATORS=true npm run build'
+nix develop -c bash -ec 'VITE_FIREBASE_EMULATORS=true npm run build'
 nix develop .#firebase -c firebase emulators:exec --non-interactive \
-  --project demo-cubing --only auth,firestore,database,functions \
-  'node functions/seed.js && node --test tests/firebase/rules.test.mjs && nix develop -c node_modules/.bin/playwright test -c tests/firebase/playwright.config.ts'
+  --project demo-cubing --only auth,firestore,database \
+  'node tests/firebase/seed.mjs && node --test tests/firebase/rules.test.mjs && nix develop -c node_modules/.bin/playwright test -c tests/firebase/playwright.config.ts'
 nix develop -c npm run build
 ```
 
-The algorithm tests cover playthrough of an incorrect scramble, repair by inversion, partial goals, library reuse, private sync and explicit publication. The course test creates a private Petrus copy, publishes it through the verified callable, exercises a shared lesson and checks credit from a separate browser context. The local seed refuses any project except demo-cubing on the configured loopback Firestore port. Give a changed system export a new version before seeding. For an interactive preview, start the same emulators with `emulators:start`, then run `GCLOUD_PROJECT=demo-cubing FIRESTORE_EMULATOR_HOST=127.0.0.1:18312 node functions/seed.js` and `VITE_FIREBASE_EMULATORS=true npm run dev -- --host 127.0.0.1` from a development shell.
+The algorithm tests cover playthrough of an incorrect scramble, repair by inversion, partial goals, library reuse, private sync and explicit publication. The course test creates a private Petrus copy, publishes it in a Firestore transaction, exercises a shared lesson and checks credit from a separate browser context. The rules tests exercise a full Fridrich copy, a second revision, partial writes, stale drafts, invalid digests, forged ownership and rollback. The local seed refuses any project except demo-cubing on the configured loopback Firestore port. Give a changed system export a new version before seeding. For an interactive preview, start the same emulators with `emulators:start`, then run `GCLOUD_PROJECT=demo-cubing FIRESTORE_EMULATOR_HOST=127.0.0.1:18312 node tests/firebase/seed.mjs` and `VITE_FIREBASE_EMULATORS=true npm run dev -- --host 127.0.0.1` from a development shell.
 
 The build flag enables simulated Google identities on `127.0.0.1` only. The last command restores the ordinary preview build. The rules tests cover private logs, atomic writes, exact email discovery, guest permissions, live updates and cleanup. The browser story imports an offline solve, joins a public room, shares a case and overlapping turns, then finds a watch-only room by email. It signs out and restores the original account on the other device. The method story publishes an imported draft, selects it by ID under a different account and verifies the saved analysis on a fresh profile. The rules tests cover publication immutability, private draft isolation, invalid move sets and ten-stage snapshots with move restrictions. Run the Rust tests for SQLite migration and local account separation.
 

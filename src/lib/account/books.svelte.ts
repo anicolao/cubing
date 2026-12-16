@@ -7,9 +7,12 @@ import {
   query,
   limit,
   runTransaction,
+  serverTimestamp,
   setDoc,
   type Firestore
 } from '@firebase/firestore'
+import { publication, readRelease } from '../publication.ts'
+import { validId } from '../ids.ts'
 import { bundled } from '../lessons.ts'
 import { validate } from '../validateBook.ts'
 import type { Book } from '../book.ts'
@@ -32,10 +35,6 @@ const key = (owner: string) => 'course-library:' + owner
 function read(owner: string): Cache {
   return JSON.parse(localStorage.getItem(key(owner)) ?? 'null') ?? empty()
 }
-async function digest(payload: string) {
-  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(payload))
-  return [...new Uint8Array(bytes)].map((x) => x.toString(16).padStart(2, '0')).join('')
-}
 export class Books {
   owner = $state('')
   cache = $state.raw(empty())
@@ -45,7 +44,6 @@ export class Books {
   private db?: Firestore
   private stops: (() => void)[] = []
   private running = new Set<string>()
-  private token?: () => Promise<string>
   private timers = new Map<string, ReturnType<typeof setTimeout>>()
   private save(next: Partial<Cache>) {
     const cache = { ...this.cache, ...next }
@@ -90,14 +88,13 @@ export class Books {
         }, 350)
       )
   }
-  open(owner = '', db?: Firestore, claim = false, token?: () => Promise<string>) {
+  open(owner = '', db?: Firestore, claim = false) {
     this.timers.forEach(clearTimeout)
     this.timers.clear()
     this.stops.splice(0).forEach((stop) => stop())
     this.running = new Set()
     this.owner = owner
     this.db = db
-    this.token = token
     this.listings = []
     this.system = bundled
     this.message = ''
@@ -242,28 +239,29 @@ export class Books {
     const v = version ?? (await getDocFromServer(ref)).data()?.version
     if (!v || !/^[a-zA-Z0-9_-]{1,64}$/.test(v)) throw Error('Unknown course version.')
     const data = (await getDocFromServer(doc(ref, 'releases', v))).data()
-    if (!data || (await digest(data.payload)) !== data.digest || this.db !== db)
-      throw Error('Release unavailable or incomplete.')
-    const book = validate(JSON.parse(data.payload))
-    if (book.id !== id || book.version !== v) throw Error('Unexpected course version.')
-    return book
+    if (!data || this.db !== db) throw Error('Release unavailable or incomplete.')
+    return readRelease(data, id, v)
   }
   async publish(book: Book) {
-    const db = this.db
-    if (!db || !this.token) throw Error('Sign in to publish.')
-    const project = db.app.options.projectId!
-    const url =
-      project === 'demo-cubing'
-        ? 'http://127.0.0.1:15312/demo-cubing/us-central1/'
-        : 'https://us-central1-' + project + '.cloudfunctions.net/'
-    const token = await this.token()
-    if (this.db !== db) return
-    const response = await fetch(url + 'publishCourse', {
-      method: 'POST',
-      headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
-      body: JSON.stringify({ data: { id: book.id, version: book.version } })
+    const { db, owner } = this
+    if (!db || !owner) throw Error('Sign in to publish.')
+    const { id, version } = book
+    if (!validId(id) || !validId(version)) throw Error('Copy this course first.')
+    const { metadata, payload } = await publication(book, owner)
+    const ref = doc(db, 'catalog', id)
+    const release = doc(ref, 'releases', version)
+    await runTransaction(db, async (tx) => {
+      const current = (await tx.get(ref)).data()
+      if (current && (current.author !== owner || current.system)) throw Error('Copy this course first.')
+      if (current?.version === version && current.digest === metadata.digest) return
+      const draft = (await tx.get(doc(db, 'users', owner, 'drafts', id))).data()
+      if (draft?.version !== version || draft.payload !== payload)
+        throw Error('Wait for the latest draft to sync.')
+      if ((await tx.get(release)).exists()) throw Error('Save a new revision first.')
+      if (this.db !== db || this.owner !== owner) throw Error('Account changed. Sign in to publish.')
+      const listing = { ...metadata, publishedAt: serverTimestamp() }
+      tx.set(ref, listing)
+      tx.set(release, { ...listing, payload })
     })
-    const body = await response.json()
-    if (!response.ok || !body.result) throw Error(body.error?.message ?? 'Publication failed.')
   }
 }
