@@ -518,7 +518,11 @@ test('Collaborate across lessons, camera, practice, history and the editor', asy
   await expect(guest.locator('h1')).toHaveText('CFOP essentials')
   await click(guest, 'Spaced repetition')
   await guest.getByRole('button', { name: /Full F2L/ }).click()
-  await expect(host.getByRole('heading', { name: 'Full F2L' })).toBeVisible()
+  // The heading changes before the saved deck has loaded and can accept a cube start.
+  for (const p of [host, guest]) {
+    await expect(p.getByRole('heading', { name: 'Full F2L' })).toBeVisible()
+    await expect(p.getByRole('button', { name: 'Start 20 problems' })).toBeEnabled()
+  }
   await emit(guest, 'L', 600) // R starts the shared countdown.
   await expect(cube(host)).toBeVisible()
   await expect(cube(guest)).toHaveAttribute('data-state', (await cube(host).getAttribute('data-state'))!)
