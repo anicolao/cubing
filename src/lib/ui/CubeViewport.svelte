@@ -10,16 +10,18 @@
     position: number[]
     appearance?: Appearance
     physical: boolean
+    physicalView?: number[]
     replayAnalysis?: Breakdown
     children: Snippet
   }
-  let { player, position, appearance, physical, replayAnalysis, children }: Props = $props()
+  let { player, position, appearance, physical, physicalView, replayAnalysis, children }: Props =
+    $props()
   const { state, phase, home, selectPhase } = $derived(player)
   const { pitch, yaw, cursor, showAll, expanded, motion } = $derived(state)
   let drag: { x: number; y: number } | null = null
   const grip = $derived(
     (phase ? replayAnalysis?.rows[phase.index] : replayAnalysis?.rows.find((row) => cursor <= row.end))
-      ?.view
+      ?.view ?? physicalView
   )
   const displayedMotion = $derived(
     motion && grip ? { from: viewState(motion.from, grip), token: viewTurn(motion.token, grip) } : motion
@@ -61,6 +63,7 @@
   >
     <Cube
       state={viewState(position, grip)}
+      palette={physical || physicalView ? [0, 1, 2, 3, 4, 5] : undefined}
       focus={phase ? (showAll ? undefined : phase.focus) : appearance?.focus}
       background={phase ? undefined : appearance?.background}
       {yaw}

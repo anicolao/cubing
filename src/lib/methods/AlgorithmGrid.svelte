@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { orientation } from '../ui/orientation.ts'
+  const facing = orientation()
   import { Check, ChevronLeft, ChevronRight } from '@lucide/svelte'
   import type { Algorithm } from '../algorithms.ts'
   import { apply, solved, validPrefix } from '../cube.ts'
@@ -128,7 +130,7 @@
         {:else}
           <span class="notation" title={a.notation}>{a.notation}</span>
         {/if}
-        <b title={playing ? undefined : a.title}>{a.title}</b>
+        <b title={playing ? undefined : facing().cue(a.title)}>{facing().cue(a.title)}</b>
       </button>
     {/each}
   </div>

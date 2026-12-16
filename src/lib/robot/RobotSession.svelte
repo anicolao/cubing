@@ -1,10 +1,14 @@
 <script lang="ts">
+  import { viewState } from '../phase.ts'
+  import { orientation } from '../ui/orientation.ts'
+  const facing = orientation()
   import SolveStats from '../ui/SolveStats.svelte'
   import MoveTokens from '../ui/MoveTokens.svelte'
   import { ArrowLeftRight, Bluetooth, RefreshCw, Square, Activity } from '@lucide/svelte'
   import { robotDevices } from './robotDevices.svelte.ts'
   import { other, prepare, type Slot } from '../relay.ts'
   import type { Attempt } from '../session.ts'
+  import type { Recording } from '../platform/recording.ts'
   import { robotRun, label } from './robotRun.svelte.ts'
   import RobotTimes from './RobotTimes.svelte'
   import RobotHealth from './RobotHealth.svelte'
@@ -20,7 +24,7 @@
     sequence,
     switchSequence,
     queue,
-    save,
+    journal,
     exit,
     cloud,
     background,
@@ -35,7 +39,7 @@
     resume: () => void
     review: (solve: Attempt) => void
     method: Method
-    save: (attempt: Attempt) => void
+    journal: Recording
     exit: () => void
   } = $props()
   let health = $state(false)
@@ -49,7 +53,7 @@
     sequence,
     positions: cloud.progress.positions,
     method,
-    save,
+    journal,
     queue,
     enabled,
     authorized: selection === pinned,
@@ -272,7 +276,10 @@
                 {#if (round.blocked && slot === target) || (undoing && slot === job)}
                   <span>Checking position</span>
                 {:else}
-                  <Cube state={state ?? (slot === job ? round.partial : solved)} />
+                  <Cube
+                    palette={[0, 1, 2, 3, 4, 5]}
+                    state={viewState(state ?? (slot === job ? round.partial : solved), facing().view)}
+                  />
                 {/if}
               </div>
               <small class="seed-name">{position.seed}</small>
@@ -281,7 +288,7 @@
             </section>
           {/each}
         </div>
-        <div class="under">Yellow up · green front</div>
+        <div class="under">{facing().name(0)} up · {facing().name(2).toLowerCase()} front</div>
       </div>
       <article>
         <div class="eyebrow">
@@ -325,13 +332,14 @@
             {:else}
               Complete this scramble by hand.
             {/if}
-            Hold yellow up and green front. Follow the highlighted turn.
+            Hold {facing().name(0).toLowerCase()} up and {facing().name(2).toLowerCase()} front. Follow the
+            highlighted turn.
           </p>
           <div class="eyebrow" role="status">
             {manual.length}
             {manual.length === 1 ? 'turn' : 'turns'} left · Untimed
           </div>
-          <MoveTokens label="Remaining scramble" moves={manual} current={0} />
+          <MoveTokens label="Remaining scramble" moves={manual.map(facing().relative)} current={0} />
           <p class="note">A wrong turn adds its correction to the front.</p>
         {:else if current}
           <p>
@@ -430,16 +438,28 @@
   {/if}
 {/if}
 
-<style> .tools, .health-row { gap: 10px; }
+<style>
+  .tools,
+  .health-row {
+    gap: 10px;
+  }
   .health-row {
     flex-wrap: wrap;
     color: var(--muted);
     font-size: 13px;
     margin: -6px 0 22px;
   }
-  .setup { grid-template-columns: 1fr 1fr; }
-  .setup > div, aside { padding: clamp(20px, 4vw, 48px); min-width: 0; }
-  aside { background: #111925; }
+  .setup {
+    grid-template-columns: 1fr 1fr;
+  }
+  .setup > div,
+  aside {
+    padding: clamp(20px, 4vw, 48px);
+    min-width: 0;
+  }
+  aside {
+    background: #111925;
+  }
   label {
     display: grid;
     gap: 6px;
@@ -447,10 +467,22 @@
     font-size: 13px;
     font-weight: 600;
   }
-  details { font-size: 13px; color: var(--muted); margin: 12px 0; }
-  .tools { margin: 16px 0 20px; }
-  hr { border: none; border-top: 1px solid var(--line); margin: 26px 0; }
-  .board { min-width: 0; }
+  details {
+    font-size: 13px;
+    color: var(--muted);
+    margin: 12px 0;
+  }
+  .tools {
+    margin: 16px 0 20px;
+  }
+  hr {
+    border: none;
+    border-top: 1px solid var(--line);
+    margin: 26px 0;
+  }
+  .board {
+    min-width: 0;
+  }
   .models {
     display: grid;
     grid-template-columns: 1.5fr 1fr;
@@ -468,8 +500,15 @@
     border-radius: 14px;
     border: 1px solid var(--line);
   }
-  .puzzle.front { background: #14312f44; border-color: #30685e; }
-  .cube-heading { display: grid; gap: 6px; font-size: 17px; }
+  .puzzle.front {
+    background: #14312f44;
+    border-color: #30685e;
+  }
+  .cube-heading {
+    display: grid;
+    gap: 6px;
+    font-size: 17px;
+  }
   .model {
     width: 100%;
     aspect-ratio: 1.05;
@@ -477,8 +516,15 @@
     place-items: center;
     min-width: 0;
   }
-  .puzzle small { color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
-  .puzzle strong { font-size: 13px; color: var(--mint); }
+  .puzzle small {
+    color: var(--muted);
+    font-size: 12px;
+    overflow-wrap: anywhere;
+  }
+  .puzzle strong {
+    font-size: 13px;
+    color: var(--mint);
+  }
   .session-bar {
     position: sticky;
     top: 8px;
@@ -497,17 +543,44 @@
     gap: 8px 16px;
     flex-wrap: wrap;
   }
-  .session-bar b { color: var(--mint); }
-  .session-bar strong { color: #ffce85; }
-  .session-bar button { flex: none; }
-  progress { width: 100%; margin-bottom: 15px; }
-  .note { font-size: 13px; margin: 14px 0 0; color: var(--muted); }
+  .session-bar b {
+    color: var(--mint);
+  }
+  .session-bar strong {
+    color: #ffce85;
+  }
+  .session-bar button {
+    flex: none;
+  }
+  progress {
+    width: 100%;
+    margin-bottom: 15px;
+  }
+  .note {
+    font-size: 13px;
+    margin: 14px 0 0;
+    color: var(--muted);
+  }
   @media (max-width: 760px) {
-    .setup { grid-template-columns: 1fr; }
-    .models { grid-template-columns: 1.24fr 1fr; gap: 6px; }
-    .board { padding: 10px; }
-    .session-bar { font-size: 12px; flex-wrap: wrap; }
-    .puzzle strong { font-size: 11px; }
-    .puzzle small { font-size: 10px; }
+    .setup {
+      grid-template-columns: 1fr;
+    }
+    .models {
+      grid-template-columns: 1.24fr 1fr;
+      gap: 6px;
+    }
+    .board {
+      padding: 10px;
+    }
+    .session-bar {
+      font-size: 12px;
+      flex-wrap: wrap;
+    }
+    .puzzle strong {
+      font-size: 11px;
+    }
+    .puzzle small {
+      font-size: 10px;
+    }
   }
 </style>

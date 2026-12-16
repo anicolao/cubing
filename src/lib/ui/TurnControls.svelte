@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { orientation } from '../ui/orientation.ts'
+  const facing = orientation()
   import { Check, RotateCcw, ChevronLeft, ChevronRight, Play, Pause } from '@lucide/svelte'
   import TurnPad from './TurnPad.svelte'
   import type { Playback } from './playback.svelte.ts'
@@ -58,7 +60,7 @@
   </div>
 {:else if !review || !device}
   {#if device}
-    <div class="entry"><small>{device.name} · Yellow up · Green front</small></div>
+    <div class="entry"><small>{device.name} · {facing().label}</small></div>
   {:else}
     <TurnPad {turn} {disabled} />
   {/if}

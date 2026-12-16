@@ -29,7 +29,13 @@ export type Listing = {
 }
 type Draft = { book: Book; base: string; pending: boolean }
 type Place = { step: string; version: string; preferences: Record<string, number> }
-type Cache = { active: string; drafts: Draft[]; installed: Book[]; places: Record<string, Place> }
+type Cache = {
+  pendingPlaces?: string[]
+  active: string
+  drafts: Draft[]
+  installed: Book[]
+  places: Record<string, Place>
+}
 const empty = (): Cache => ({ active: 'fridrich', drafts: [], installed: [], places: {} })
 const key = (owner: string) => 'course-library:' + owner
 function read(owner: string): Cache {
@@ -72,21 +78,32 @@ export class Books {
     const old = this.place(b)
     if (old?.step === step && old.version === b.version && old.preferences === preferences) return
     const place = { step, version: b.version, preferences }
-    this.save({ places: { ...this.cache.places, [b.id]: place } })
-    clearTimeout(this.timers.get(b.id))
+    this.save({
+      places: { ...this.cache.places, [b.id]: place },
+      pendingPlaces: this.db ? [...new Set([...(this.cache.pendingPlaces ?? []), b.id])] : []
+    })
+    if (this.db) this.queuePlace(b.id)
+  }
+  private queuePlace(id: string) {
+    clearTimeout(this.timers.get(id))
     const db = this.db
-    if (db)
-      this.timers.set(
-        b.id,
-        setTimeout(() => {
-          this.timers.delete(b.id)
-          void setDoc(doc(db, 'users', this.owner, 'enrollments', b.id), {
+    if (!db) return
+    const place = this.cache.places[id]
+    this.timers.set(
+      id,
+      setTimeout(async () => {
+        this.timers.delete(id)
+        try {
+          await setDoc(doc(db, 'users', this.owner, 'enrollments', id), {
             payload: JSON.stringify(place)
-          }).catch((e) => {
-            if (this.db === db) this.message = e.message
           })
-        }, 350)
-      )
+          if (db === this.db && this.cache.places[id] === place)
+            this.save({ pendingPlaces: this.cache.pendingPlaces?.filter((k) => k !== id) })
+        } catch (e) {
+          if (db === this.db) this.message = 'Progress saved locally · ' + String(e)
+        }
+      }, 350)
+    )
   }
   open(owner = '', db?: Firestore, claim = false) {
     this.timers.forEach(clearTimeout)
@@ -116,6 +133,7 @@ export class Books {
     }
     const retry = () => {
       for (const d of this.cache.drafts) if (d.pending) void this.push(d)
+      for (const id of this.cache.pendingPlaces ?? []) this.queuePlace(id)
     }
     window.addEventListener('online', retry)
     this.stops.push(() => window.removeEventListener('online', retry))
@@ -154,7 +172,7 @@ export class Books {
                 typeof place.step === 'string' &&
                 place.preferences &&
                 typeof place.preferences === 'object' &&
-                !this.timers.has(d.id)
+                !this.cache.pendingPlaces?.includes(d.id)
               )
                 places[d.id] = place
             } catch {

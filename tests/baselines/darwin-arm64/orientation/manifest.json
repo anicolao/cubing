@@ -1,0 +1,36 @@
+{
+  "browser": "160.0.8195.19",
+  "environment": "darwin-arm64",
+  "entries": [
+    {
+      "id": "choose",
+      "caption": "Choose white up and green front",
+      "image": {
+        "blobDigest": "sha256:9da30b4ca4ed1c778dc840d25335f6e432b3edf75a91ead55abf129f97dd1b40",
+        "byteLength": 172474,
+        "width": 1240,
+        "height": 952
+      }
+    },
+    {
+      "id": "held",
+      "caption": "Use the white face to advance a lesson",
+      "image": {
+        "blobDigest": "sha256:189b65ab63057a49652789baf9ab21d782f61ccf92af5467191ba350c51b43ed",
+        "byteLength": 289540,
+        "width": 1240,
+        "height": 952
+      }
+    },
+    {
+      "id": "partial",
+      "caption": "Recover the two turns without counting a solve",
+      "image": {
+        "blobDigest": "sha256:e2ce254d00666d20e85f595901cdb8a77646e594f012caeeb3f9896dccb54703",
+        "byteLength": 220728,
+        "width": 1240,
+        "height": 920
+      }
+    }
+  ]
+}

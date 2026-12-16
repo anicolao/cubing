@@ -15,6 +15,7 @@ pkgs.mkShellNoCC {
     jdk21_headless
     nodejs_24
   ];
+  FIREBASE_TOOLS_LIB = "${pkgs.firebase-tools}/lib/node_modules/firebase-tools/lib";
   FIREBASE_EMULATORS_PATH = pkgs.linkFarm "cubing-emulators" [
     (emulator "cloud-firestore-emulator-v1.22.0.jar"
       "9b6498b7f62714d67f48f59b3818883cd682dbcd46b9f59511de81c97bb5166c")

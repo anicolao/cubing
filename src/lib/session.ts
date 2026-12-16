@@ -5,6 +5,8 @@ import type { Stage } from './method.ts'
 import { move, solved, apply, inverseTurn, type Goal, type Turn } from './cube.ts'
 export type { Turn }
 export type Attempt = {
+  grip?: string
+  interrupted?: 'disconnect' | 'restart' | 'reset' | 'paused' | 'gap'
   learning?: Evidence
   spaced?: { run: string; number: number; assisted: boolean }
   sequence?: string

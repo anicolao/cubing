@@ -8,7 +8,7 @@ The [course reader](src/lib/book.ts) materializes the same format from an offlin
 
 ## Try a case
 
-Open **Learn → Notation** on any lesson. The scramble starts with a solved cube, yellow up and green in front. **From solved** goes to that first frame. **Lesson start** jumps to the position the learner sees. Play either track or select a turn to see the position immediately after it. Drag the cube to inspect the result.
+Open **Learn → Notation** on any lesson. The scramble starts with a solved cube in the learner’s chosen grip, initially yellow up and green in front. Virtual drills adapt the colours and colour cues while preserving the authored turn sequence. Colour examples below use the default grip. **From solved** goes to that first frame. **Lesson start** jumps to the position the learner sees. Play either track or select a turn to see the position immediately after it. Drag the cube to inspect the result.
 
 For an example, make a new course and choose **Custom scramble**. Enter `U R2` for the scramble and `R2` for the solution. The top layer is still turned at the end. **Solved cube** correctly rejects this, while **Cross** accepts it. With the full cube as the goal, **Use inverse scramble** supplies `R2 U′`. You can also use **Generate from solution** to replace a custom setup with the inverse of your primary solution.
 
@@ -92,7 +92,7 @@ There is no history migration or legacy room protocol. The new reader ignores vi
 
 ## Running and testing
 
-The [E2E guide](E2E_GUIDE.md) covers the local Firebase emulators, including the [system seed](tests/firebase/seed.mjs). The checked-in exports provide offline startup and reproducible Nix builds. Production uses Firestore and Realtime Database rules with billing disabled. Install approved system releases and the algorithm library with administrator credentials. Community publication needs no Cloud Functions deployment. The seed script explicitly refuses production targets.
+The [E2E guide](E2E_GUIDE.md) covers the local Firebase emulators, including the [system seed](tests/firebase/seed.mjs). The checked-in exports provide offline startup and reproducible Nix builds. Production uses Firestore and Realtime Database rules with billing disabled. Follow [production release verification](BACKEND.md#production-release-verification) to install approved system releases and the algorithm library. Community publication needs no Cloud Functions deployment. The seed script explicitly refuses production targets.
 
 ## Further work
 

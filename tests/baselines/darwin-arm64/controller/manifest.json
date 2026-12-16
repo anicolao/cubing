@@ -46,8 +46,8 @@
       "id": "interrupted",
       "caption": "Interrupt the second attempt before it can count",
       "image": {
-        "blobDigest": "sha256:b5f1034b01bc717c071d69a268ae151bb1b48d2b2fb3fdc7d50769e087336857",
-        "byteLength": 276230,
+        "blobDigest": "sha256:d921dcc5cdf7717791d77387b2290d189630deb1b7aa45643f506930696b9ab6",
+        "byteLength": 276525,
         "width": 1240,
         "height": 985
       }
@@ -56,8 +56,8 @@
       "id": "saved",
       "caption": "Reload and find just one completed attempt",
       "image": {
-        "blobDigest": "sha256:e60dfd278e19422dd40fba38c6559129da1afb40c65cf66d92fcd758ac47c1e7",
-        "byteLength": 37661,
+        "blobDigest": "sha256:c54bd8a1441a2b69a860fadd09f6f5533c27fd4277f242f71a114a6ea7051799",
+        "byteLength": 40131,
         "width": 1240,
         "height": 920
       }

@@ -10,6 +10,10 @@ type Packet = [u8; 20];
 
 // State packets store cubies in bits 12..102, excluding header, turn
 // counter and reserved fields. The starting position needn't be solved.
+pub const SOLVED: Packet = [
+    0, 0, 0x53, 0x97, 0, 0, 2, 0x46, 0x8a, 0xcf, 0x13, 0x40, 0, 0, 0, 0, 0, 0, 0, 0,
+];
+
 pub fn position(mut packet: [u8; 20]) -> [u8; 20] {
     packet[0] = 0;
     packet[1] &= 0xf;

@@ -25,12 +25,12 @@ service cloud.firestore {
         && s.get('test','edges') in ['edges','corners']
         && allowed.matches('^[01]{18}$') && allowed != '000000000000000000'
         && s.name.matches('(?s)^.{1,32}$') && s.auf is bool
-        && s.mask.matches('^([01]{4}0[01]{4}){6}$') && s.mask.matches('.*1.*');
+        && s.mask.matches('^([01]{4}0[01]{4}){6}$') && s.mask != '000000000000000000000000000000000000000000000000000000';
     }
     function definition(m) {
       let steps = m.stages;
       let n = steps.size();
-      return m.name is string && m.name.size() > 0 && m.name.size() <= 48
+      return m.name.matches('(?s)^.{1,48}$')
         && steps is list && n >= 1 && n <= 10
         && steps[n-1].mask == '111101111111101111111101111111101111111101111111101111' && steps[n-1].auf == false
         && validStage(steps[0])
@@ -92,7 +92,7 @@ service cloud.firestore {
         let event = get(/databases/$(database)/documents/users/$(uid)/events/$(r.attempt)).data;
         let b = event.body;
         return event.kind == 'AttemptRecorded' && b.mode == 'physical'
-          && b.caseId == position && b.start == r.start
+          && !('interrupted' in b) && b.caseId == position && b.start == r.start
           && r.turns == b.turns.size()
           && r.ms == b.turns[r.turns-1].time - b.turns[0].time;
       }
@@ -108,20 +108,26 @@ service cloud.firestore {
         && validId(request.resource.data.attempt) && recorded(request.resource.data);
     }
 
+    function validGrip(code) {
+      return code.matches('^([UD][RFLB]|[RL][UFDB]|[FB][URDL])$');
+    }
     function validBody(kind, b) {
       return b is map && (
         (kind == 'AttemptRecorded'
-          && b.keys().hasOnly(['mode', 'caseId', 'title', 'start', 'turns', 'method','training'])
+          && b.keys().hasOnly(['mode', 'caseId', 'title', 'start', 'turns', 'method','training','grip','interrupted'])
+          && validGrip(b.get('grip','UF'))
+          && b.get('interrupted','disconnect') in ['disconnect','restart','reset','gap','paused']
           && b.get('training','') is string && b.get('training','').size()<=4096
           && (!('method' in b) || snapshot(b.method))
           && b.mode in ['physical', 'drill']
-          && b.caseId is string && b.caseId.size() <= 80
-          && b.title is string && b.title.size() <= 160
-          && b.start is string && b.start.matches('^[0-5]{54}$')
+          && b.caseId.matches('(?s)^.{0,80}$')
+          && b.title.matches('(?s)^.{0,160}$')
+          && b.start.matches('^[0-5]{54}$')
           && b.turns is list && b.turns.size() > 0 && b.turns.size() <= 10000)
         || (kind == 'AttemptRemoved' && b.keys().hasOnly(['attemptId']) && validId(b.attemptId))
         || (kind == 'PreferenceSet' && b.keys().hasOnly(['key', 'value'])
-          && b.key in ['mirrors', 'showHints'] && b.value is bool)
+          && ((b.key in ['mirrors', 'showHints'] && b.value is bool)
+            || (b.key == 'grip' && validGrip(b.value))))
       );
     }
 

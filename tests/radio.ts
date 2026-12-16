@@ -62,7 +62,10 @@ export async function simulateRadio(page: Page, reconnect = false) {
               if (attempts === 3) return new Promise((_, reject) => (drop = reject))
             }
             index = 0
-            send({ index: index++, message: { kind: 'ready' } })
+            send({
+              index: index++,
+              message: { kind: 'ready', ...JSON.parse(sessionStorage.getItem('sensor-start') ?? '{}') }
+            })
             return new Promise((_, reject) => (drop = reject))
           }
           if (command === 'disconnect') {

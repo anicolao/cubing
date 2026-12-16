@@ -38,9 +38,10 @@ export function readPosition(id: unknown) {
     return
   }
 }
-export function recordedPositions(rows: { sequence?: string }[]) {
+export function recordedPositions(rows: { sequence?: string; interrupted?: string }[]) {
   const next: Sequence[] = []
   for (const row of rows) {
+    if (row.interrupted) continue
     const seq = readPosition(row.sequence)
     if (seq && seq.number < maxNumber) next.push(following(seq))
   }

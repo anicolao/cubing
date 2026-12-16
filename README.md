@@ -29,7 +29,7 @@ nix run github:anicolao/cubing
 The flake targets Apple Silicon Macs and Linux desktops on x86-64 and ARM64. The first run downloads dependencies and compiles the trainer. On macOS, allow Bluetooth access when prompted. On Linux, run in a graphical session with the host's BlueZ service enabled. Use `nix run --refresh github:anicolao/cubing` to pick up a recent update.
 
 1. Open **Connect cube**, select **Scan for cubes** and turn the cube during the 15-second scan. Select the cube as soon as it appears. The native adapter targets Monster Go, GAN iCarry and GAN i3 with the GAN Gen 2 protocol. The Monster Go connected and sent live turns on macOS. Other models and Linux still need hardware verification. If the advertisement omits the device address, use the optional address field.
-2. Hold yellow up and green facing you. Keep this grip even on an i3. The trainer uses face turns and ignores gyro data. The mirrors show hidden stickers in reverse. In the starting view, the left mirror shows Left, the right mirror shows Back and the bottom mirror shows Down. Drag the cube to change the viewing angle.
+2. Open **Connect cube → Cube orientation** and choose your **Up (U)** and **Front (F)** centre colours. Yellow up and green front are the defaults. Use the same grip on an i3. The trainer uses face turns and ignores gyro data. The mirrors show hidden stickers in reverse. In the starting view, the left mirror shows Left, the right mirror shows Back and the bottom mirror shows Down. Drag the cube to change the viewing angle.
 3. In **Learn**, use U and U′ to step forward and back, L to advance to the next case, B to follow along or R to begin timed virtual practice. After a timed case, R retries and U advances.
 4. Without a connected cube, use the on-screen buttons or the U, R, F, D, L and B keys. Hold Shift to reverse a turn.
 
@@ -38,6 +38,16 @@ Watch the light beside the connected cube’s name. It flashes mint for each tur
 When no cube is connected, the desktop app scans quietly in the background. Wake a previously paired cube by turning a face. Cubing recognizes saved Bluetooth IDs and reconnects automatically, including after a dropped connection. The previous version remembered only your most recent cube. Pair any others once to add them to the list.
 
 Open the Bluetooth pill and choose **Switch cube** to keep the current pairing and select another cube. **Disconnect and forget** removes that cube and its saved address. The pairing dialog and robot sessions take priority over background scanning. A lost connection interrupts a timed attempt. Reset the attempt after reconnecting.
+
+### Orientation and interrupted attempts
+
+Open the Bluetooth button, even with no cube connected. Choose Up first. Front offers the four adjacent colours. The setting saves immediately for this profile and syncs across signed-in devices. While an attempt is underway, its grip stays fixed. Dragging the cube changes only the camera. [See the walkthrough](tests/baselines/darwin-arm64/orientation/README.md).
+
+In controller mode a lesson keeps its move sequence, with the colours and cues adjusted to your grip. White up and green front puts red on your right and the basic cross on yellow underneath. In physical mode the scramble and moves are shown in your grip so that a shared sequence still produces identical stickers. The robot's mounting instructions stay independent.
+
+A connected GAN cube reports its position when it connects. The trainer tracks subsequent turns against that position. If the reading disagrees with a solved start, solve the cube first. If each of the six faces is already one solid colour, choose **Use this position as solved**. This changes only the current connection's reference. After lost turns, reconnect and check the cube again.
+
+Open **History → Interrupted attempts** to replay the turns captured before a disconnect, reset or app restart. These recordings stay out of completed results, lesson credit, shared times and spaced statistics. Setup turns remain untimed. An interrupted solve does not advance the sequence. **New scramble** deliberately skips ahead. After signing in, open **Rooms** for backup status and **Retry backup** when waiting or paused.
 
 On macOS, quit the previous build before launching a different copy of Cubing. If a scan receives no Bluetooth traffic, quit all copies with ⌘Q, reopen one and scan again. The iCarry may appear as `GANicXXX` with its live name in brackets. Select it while it is awake.
 
@@ -72,7 +82,7 @@ Everyone starts on **cubing** at **#1**. If no sequence is selected, the app ope
 
 Open **Practice → Physical → Sequence**. Select a saved sequence to resume, or type a name such as `club` to start another one. Each name has its own next scramble. Switch back to `cubing` to pick up where you left off. To practise with a friend, use the same name and starting number. Neither person needs an account or a network connection to generate the positions.
 
-- Follow the displayed turns with yellow up and green in front. For a half turn such as R2, turn the face twice in either direction.
+- Follow the displayed turns in your chosen grip. For a half turn such as R2, turn the face twice in either direction.
 - Completing a solve or choosing **New scramble** advances your place. Leaving an unfinished scramble keeps it available. You can deliberately repeat an older scramble without moving your saved place backward. Progress stays on this device when signed out and syncs privately when signed in.
 - In a robot session, **Sequence** changes the next unplanned scramble. The active cube, queued cube and retries retain their original positions.
 - In **History**, select a solve and open **Compare results** to see your other attempts, repeat the scramble or continue from the following number. [Phone walkthrough](tests/baselines/darwin-arm64/sequence/README.md).
@@ -129,7 +139,7 @@ In the desktop app, leave any shared room, choose your method and open **Practic
 1. Select the robot and open **Robot health** before waking or connecting. Switch off any claw that cannot turn freely in both directions. All five installed claws start enabled. Top has no claw. **Save health** syncs to your signed-in account for this robot. Signed-out settings stay local and separate. Check the selection when you change accounts. The separate bench CLI has its own controls.
 2. Seat cube A. With only one working axis, mount white up and green front. Otherwise the app checks orientation by turning two perpendicular enabled faces and undoing each. To wake a sleeping cube, clear your hands and choose **Wake mounted cube**. This uses an enabled claw. If all claws are off, wake both cubes by hand.
 3. Select A and B, choose **Connect all three**, then choose a speed. Connecting leaves the motors idle. Clear your hands and choose **Scramble cube A**.
-4. Wait for the motors to stop. If **Finish Cube A by hand** appears, remove A and hold yellow up and green front. Follow the highlighted turns. Bluetooth advances the list and adds a correction for a wrong turn. These moves are untimed.
+4. Wait for the motors to stop. If **Finish Cube A by hand** appears, remove A and hold it in your chosen grip. Follow the highlighted turns. Bluetooth advances the list and adds a correction for a wrong turn. These moves are untimed.
 5. At **Swap the cubes**, mount solved B and clear your hands. **The first solve turn on A starts the timer and preparation of B.** Finish A before completing any remaining setup turns on B. Repeat until **End session**.
 
 The robot uses the position selected in **Physical → Sequence**. The two cubes take consecutive numbers. A different mount changes the motor route while preserving the same coloured target. The [planner](src/lib/robotPlan.ts) works backward from that target to find a short manual finish. It uses enabled motors alone to reach the handoff. For example, when L is off, the robot cannot move the UL edge, so the hand turns put that edge in its target position. The app checks the complete combined result before sending a motor command. The motor route can take more turns than the displayed scramble. A fully reachable scramble may need no hand turns at all.
@@ -160,7 +170,7 @@ Select a recent time or open **History** to review any solve and its splits. Bot
 
 ## Choose a method and review splits
 
-In **Practice**, open **Method · CFOP** before starting a timed solve. Choose **CFOP**, **Roux**, a private draft or a community method. Select **Use for practice**. The first timed turn locks the choice for this attempt. The method controls analysis for both physical solves and virtual drills. Virtual drills still use the selected CFOP lesson’s starting position and goal.
+In **Practice**, open **Method · CFOP** before starting a timed solve. Choose **CFOP**, **Roux**, a private draft or a community method. Select **Use for practice**. The first timed turn locks the choice for this attempt. The method controls analysis for both physical solves and virtual drills. Virtual drills use the selected lesson’s starting position and goal.
 
 **Build your own method.** Choose **New method** or **Duplicate**. Name the method and its ordered stages. Click stickers on the unfolded cube to mark which ones must match their centres. Grey stickers can be any colour. Each stage describes its whole target, so include any pieces from earlier stages you want to preserve. New stages inherit the previous target. Use the arrows to reorder them. The last stage always requires a solved cube.
 
@@ -171,7 +181,7 @@ For example, duplicate CFOP and add a **Yellow cross** stage. Apply the **Yellow
 - For a standard CFOP opening, **Cross colour** shows the first completed cross.
 - For a standard Roux opening, **First block · side / bottom** shows the face with the solid 2×3 block and the bottom centre. For example, **Blue / White** means blue on the side and white underneath. The second block and CMLL keep those block colours even if the middle slice has turned. If the blocks point sideways or up, replay turns the cube so the blocks sit underneath the corners. **Rotated view** identifies the centre colours now on top and on the left. Both move lists follow that view. The recording stays unchanged.
 
-If another target formed incidentally, choose the intended colours in the split table. This also works on existing solves in **History**. Virtual lessons keep their original orientation. Move notation always uses yellow up and green front.
+If another target formed incidentally, choose the intended colours in the split table. This also works on existing solves in **History**. Replay uses the grip recorded at the time of the attempt, with a labelled rotation when needed for Roux analysis.
 
 - **At start** means the starting position already met the target. **Skipped** means the preceding stage finished it on the same turn.
 - **Partial** means a drill ended while working on a stage. **Not reached** means there were no turns left to begin the next stage.

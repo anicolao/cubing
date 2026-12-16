@@ -1,9 +1,9 @@
 import type { Turn } from './cube.ts'
-export function recentTurns(records: { turns: Turn[] }[]) {
+export function recentTurns(records: { turns: Turn[]; interrupted?: string }[], remaining = 10000) {
   const history: Turn[][] = []
-  let remaining = 10000
   for (const record of records) {
     if (!remaining) break
+    if (record.interrupted) continue
     const sample = record.turns.slice(-remaining)
     history.push(sample)
     remaining -= sample.length

@@ -5,6 +5,8 @@ import { test } from 'node:test'
 import { apply, reached } from '../../src/lib/cube.ts'
 import { publication, digest } from '../../src/lib/publication.ts'
 import { copyBook } from '../../src/lib/book.ts'
+import { value, systemContent } from '../../scripts/content.mjs'
+import { admin } from './emulator.mjs'
 import { bundled, courses } from '../../src/lib/lessons.ts'
 
 const project = 'demo-cubing'
@@ -33,15 +35,6 @@ async function identity(google = true) {
   const user = await res.json()
   if (!res.ok) throw Error(user.error?.message)
   return { uid: user.localId, token: user.idToken, email: user.email }
-}
-
-function value(v) {
-  if (v === null) return { nullValue: null }
-  if (typeof v === 'string') return { stringValue: v }
-  if (typeof v === 'boolean') return { booleanValue: v }
-  if (typeof v === 'number') return { integerValue: String(v) }
-  if (Array.isArray(v)) return { arrayValue: { values: v.map(value) } }
-  return { mapValue: { fields: Object.fromEntries(Object.entries(v).map(([k, x]) => [k, value(x)])) } }
 }
 
 function append(uid, revision, eventId = id(), change = {}) {
@@ -363,6 +356,8 @@ test('Attempt snapshots support up to ten stages while rejecting malformed metho
   fields.method = value({ ...method, stages: [...stages, stages[0]] })
   await check(commit(user, writes), 403)
   fields.method = value(method)
+  fields.grip = value('DF')
+  fields.interrupted = value('restart')
   await check(commit(user, writes), 200)
 })
 
@@ -612,4 +607,63 @@ test('Private algorithms sync only for their owner and publication locks the edi
   await check(read(reader, publicPath), 200)
   await check(read(null, publicPath), 403)
   await check(write(author, publicPath, { ...shared, title: 'Changed' }, true), 403)
+})
+
+test('Grip preferences and incomplete recordings stay private and cannot publish a time', async () => {
+  const user = await identity(),
+    other = await identity()
+  const pref = (value) =>
+    append(user.uid, 1, id(), { kind: 'PreferenceSet', body: { key: 'grip', value } })
+  for (const invalid of ['UD', 'RL', 'BF', 'XX', 'URF', true])
+    await check(commit(user, pref(invalid)), 403)
+  await check(commit(user, pref('DF')), 200)
+  const attempt = id()
+  const body = {
+    mode: 'physical',
+    title: 'Partial',
+    caseId: 'v1.cubing.1',
+    start: apply(['F']).join(''),
+    turns: [{ token: 'U', time: 0 }],
+    grip: 'DF',
+    interrupted: 'disconnect'
+  }
+  await check(
+    commit(user, append(user.uid, 2, attempt, { body: { ...body, interrupted: 'bogus' } })),
+    403
+  )
+  await check(commit(user, append(user.uid, 2, attempt, { body })), 200)
+  await check(read(other, 'users/' + user.uid + '/events/' + attempt), 403)
+  await check(
+    commit(user, [
+      {
+        update: {
+          name: db + '/scrambles/v1.cubing.1/results/' + user.uid,
+          ...value({ attempt, alias: 'speed', ms: 0, turns: 1, start: body.start }).mapValue
+        }
+      }
+    ]),
+    403
+  )
+})
+
+test('Release verification is read-only and installation is atomic, repeatable and immutable', async () => {
+  const root = 'projects/demo-cubing/databases/release-' + id() + '/documents'
+  const path = root + '/catalog/' + bundled[0].id
+  const release = path + '/releases/' + bundled[0].version
+  await assert.rejects(systemContent(admin, root), /System content mismatch/)
+  assert.equal((await admin.get('/' + path)).status, 404)
+  // A concurrent write must abort the entire install, including unrelated courses.
+  const race = {
+    ...admin,
+    post: async (url, data) => {
+      await admin.post(url, { writes: [{ update: { name: root + '/system/algorithms', fields: {} } }] })
+      return admin.post(url, data)
+    }
+  }
+  await assert.rejects(systemContent(race, root, true), /exist|precondition/i)
+  assert.equal((await admin.get('/' + path)).status, 404)
+  assert.equal(await systemContent(admin, root, true), bundled.length * 2 + 1)
+  assert.equal(await systemContent(admin, root, true), 0)
+  await admin.post('/' + root + ':commit', { writes: [{ update: { name: release, fields: {} } }] })
+  await assert.rejects(systemContent(admin, root, true), /Immutable release differs/)
 })

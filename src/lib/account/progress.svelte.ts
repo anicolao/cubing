@@ -1,6 +1,5 @@
 import * as store from '@firebase/firestore'
 import type { Profile } from './profile.svelte.ts'
-import type { Attempt } from '../session.ts'
 import {
   fresh,
   following,
@@ -8,7 +7,6 @@ import {
   resume,
   mergePositions,
   readPosition,
-  recordedPositions,
   sequenceId,
   type Sequence
 } from '../sequence.ts'
@@ -50,7 +48,7 @@ export class Progress {
   }
   // Load the old single cursor as well as the per-seed list. The current
   // selection stays device-local, independent of the saved numbers.
-  openPositions(rows: Attempt[]) {
+  openPositions(positions: Map<string, number>) {
     const ids: unknown[] = [localStorage.getItem(this.cursorKey)]
     try {
       const saved = JSON.parse(localStorage.getItem(this.progressKey) ?? '[]')
@@ -58,15 +56,14 @@ export class Progress {
     } catch {
       /* Restore from recorded solves below. */
     }
-    this.positions = mergePositions(new Map(), [
-      ...ids.flatMap((id) => readPosition(id) ?? []),
-      ...recordedPositions(rows)
-    ])
+    this.positions = mergePositions(
+      positions,
+      ids.flatMap((id) => readPosition(id) ?? [])
+    )
     this.storePositions()
   }
-  restoreAttempts(rows: Attempt[]) {
-    for (const [seed, number] of mergePositions(new Map(), recordedPositions(rows)))
-      this.checkpoint({ seed, number })
+  restoreAttempts(positions: Map<string, number>) {
+    for (const [seed, number] of positions) this.checkpoint({ seed, number })
   }
   checkpoint(seq: Sequence) {
     if (seq.number <= (this.positions.get(seq.seed) ?? 0)) return

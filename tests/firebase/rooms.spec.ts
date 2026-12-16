@@ -1,3 +1,4 @@
+import { firstRecording, clearHistory } from '../history.ts'
 import { test, expect, type Page } from '@playwright/test'
 import { emit, simulateRadio } from '../radio.ts'
 import { randomUUID } from 'node:crypto'
@@ -342,12 +343,15 @@ test('Only a confirmed Google session survives restart, and explicit sign-out cl
   for (const t of ['U', 'F', 'F']) await click(page, t)
   await login(page, account)
   await click(page, 'Close')
-  await page.evaluate(() => {
-    const [a] = JSON.parse(
-      localStorage.getItem(Object.keys(localStorage).find((k) => k.startsWith('attempts:'))!)!
-    )
-    localStorage.setItem('attempts', JSON.stringify([{ ...a, id: '0'.repeat(32), title: 'Local only' }]))
-  })
+  await page.evaluate(
+    (a) => {
+      localStorage.setItem(
+        'attempts',
+        JSON.stringify([{ ...a, id: '0'.repeat(32), title: 'Local only' }])
+      )
+    },
+    await firstRecording(page)
+  )
   await page.reload()
   await click(page, 'Rooms')
   await expect(page.getByText(account, { exact: true })).toBeVisible()
@@ -590,4 +594,109 @@ test('Algorithms sync across devices and become visible to others only after pub
     await expect(p.locator('dialog [data-state]')).toHaveAttribute('data-focus', '14,6')
   await second.close()
   await reader.close()
+})
+
+test('A grip and interrupted solve survive offline use, reconnect and a fresh account restore', async ({
+  page,
+  browser
+}, info) => {
+  const account = randomUUID() + '@example.test'
+  await page.goto('/')
+  await login(page, account)
+  const close = (p: Page) => p.getByTitle('Close', { exact: true }).click()
+  await close(page)
+  await page.context().setOffline(true)
+  await click(page, 'Connect cube')
+  await page.getByLabel('Up (U)').selectOption('D')
+  await close(page)
+  await click(page, 'Practice')
+  await click(page, 'U')
+  await click(page, 'History')
+  await click(page, 'Interrupted attempts · 1')
+  await expect(page.locator('.record')).toHaveCount(1)
+  await page.context().setOffline(false)
+  await click(page, 'Rooms')
+  await expect(page.getByText(/Backed up/)).toBeVisible({ timeout: 20000 })
+  const second = await browser.newPage({ baseURL: info.project.use.baseURL })
+  await second.goto('/')
+  await login(second, account)
+  await close(second)
+  await click(second, 'Connect cube')
+  await expect(second.getByLabel('Up (U)')).toHaveValue('D')
+  await second.getByLabel('Front (F)').selectOption('R')
+  await close(second)
+  await click(second, 'History')
+  await click(second, 'Interrupted attempts · 1')
+  await second.locator('.record').click()
+  await expect(second.getByText(/Partial replay only/)).toBeVisible()
+  await close(page)
+  await click(page, 'Connect cube')
+  await expect(page.getByLabel('Front (F)')).toHaveValue('R')
+  await page.reload()
+  await click(page, 'Rooms')
+  await expect(page.getByText(/Backed up/)).toBeVisible()
+  await close(page)
+  await click(page, 'History')
+  await click(page, 'Interrupted attempts · 1')
+  await expect(page.locator('.record')).toHaveCount(1)
+  await second.close()
+})
+
+test('Two offline devices reconcile in either order and replay after complete cache loss', async ({
+  page,
+  browser
+}, info) => {
+  const other = await browser.newPage({ baseURL: info.project.use.baseURL })
+  const account = randomUUID() + '@example.test'
+  const close = (p: Page) => p.getByTitle('Close', { exact: true }).click()
+  for (const p of [page, other]) {
+    await p.goto('/')
+    await login(p, account)
+    await close(p)
+  }
+  let count = 0
+  for (const order of [
+    [page, other],
+    [other, page]
+  ]) {
+    const last = count ? 'U' : 'D'
+    for (const [i, p] of order.entries()) {
+      await p.context().setOffline(true)
+      await click(p, 'Connect cube')
+      await p.getByLabel('Up (U)').selectOption(i ? last : 'R')
+      await close(p)
+      await click(p, 'Practice')
+      for (const token of ['U', 'F', 'F']) await click(p, token)
+      await expect(p.locator('.success')).toBeVisible()
+      await click(p, 'Rooms')
+      await expect(p.getByText(/pending/)).toBeVisible()
+    }
+    for (const p of order) {
+      await p.context().setOffline(false)
+      await expect(p.getByText(/Backed up/)).toBeVisible({ timeout: 10000 })
+      await close(p)
+    }
+    count += 2
+    for (const p of order) {
+      await click(p, 'History')
+      await expect(p.locator('.record')).toHaveCount(count)
+      await click(p, 'Connect cube')
+      await expect(p.getByLabel('Up (U)')).toHaveValue(last)
+      await close(p)
+    }
+  }
+  await clearHistory(other)
+  await other.evaluate(() => {
+    for (const key of Object.keys(localStorage))
+      if (/^(event-index|attempts|grip):/.test(key)) localStorage.removeItem(key)
+  })
+  await other.reload()
+  await click(other, 'Rooms')
+  await expect(other.getByText(/Backed up/)).toBeVisible()
+  await close(other)
+  await click(other, 'History')
+  await expect(other.locator('.record')).toHaveCount(4)
+  await click(other, 'Connect cube')
+  await expect(other.getByLabel('Up (U)')).toHaveValue('U')
+  await other.close()
 })

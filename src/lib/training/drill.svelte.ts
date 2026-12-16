@@ -2,13 +2,16 @@ import { onDestroy, untrack } from 'svelte'
 import { satisfies, evidence, type Content } from '../book.ts'
 import { uid } from '../ids.ts'
 import { newReview, reviewTurn } from '../review.ts'
-import { attempt, type Attempt, type Turn } from '../session.ts'
-import { buildDeck, chooseProblem, timedTurn } from '../spaced.ts'
+import type { Recording } from '../platform/recording.ts'
+import type { HistoryState } from '../platform/history.ts'
+import { loadDeck } from '../platform/decks.ts'
+import { type Turn } from '../session.ts'
+import { buildDeck, updateDeck, chooseProblem, timedTurn } from '../spaced.ts'
 
 export function drill(
   initial: number,
   content: Content,
-  read: () => { records: Attempt[]; paired: boolean; blocked: boolean; save: (a: Attempt) => void }
+  read: () => { records: HistoryState; paired: boolean; blocked: boolean; journal: Recording }
 ) {
   const algorithmSets = content.sets
   const input = $derived(read())
@@ -16,7 +19,31 @@ export function drill(
   const blocked = $derived(input.blocked)
   let stage = $state(initial)
   let set = $derived(algorithmSets[stage])
-  let deck = $derived(buildDeck(input.records, stage, set))
+  let deck = $state.raw(buildDeck([], initial, algorithmSets[initial]))
+  let more = $state(false),
+    limit = $state(20),
+    loading = $state(true),
+    error = $state('')
+  $effect(() => {
+    const { owner, version } = input.records
+    void version
+    let current = true
+    loading = true
+    error = ''
+    loadDeck(owner, set, limit, run)
+      .then((value) => {
+        if (!current) return
+        if (!run || (value.stats.runs.get(run)?.length ?? 0) >= results.length) deck = value.stats
+        more = value.more
+        loading = false
+      })
+      .catch((e) => {
+        if (current) error = String(e)
+      })
+    return () => {
+      current = false
+    }
+  })
   let phase = $state<'setup' | 'countdown' | 'active' | 'solved' | 'paused' | 'report'>('setup')
   let run = $state('')
   let results = $derived(deck.runs.get(run) ?? [])
@@ -33,6 +60,7 @@ export function drill(
   let timer: ReturnType<typeof setTimeout>
   let active = $derived(phase === 'countdown' || phase === 'active')
   function start() {
+    if (loading) return
     run = uid()
     prepare()
   }
@@ -60,11 +88,13 @@ export function drill(
     phase = 'report'
   }
   function end() {
+    input.journal.finish('reset')
     clearTimeout(timer)
     phase = results.length ? 'report' : 'setup'
   }
   function pause() {
     if (!active) return
+    input.journal.finish('paused')
     clearTimeout(timer)
     phase = 'paused'
   }
@@ -76,7 +106,10 @@ export function drill(
     void paired
     untrack(pause)
   })
-  onDestroy(() => clearTimeout(timer))
+  onDestroy(() => {
+    clearTimeout(timer)
+    input.journal.finish('reset')
+  })
 
   function turn(token: string, time: number) {
     if (blocked) return
@@ -92,10 +125,10 @@ export function drill(
     turns = [...turns, timedTurn(token, time, first, turns[0]?.time ?? Math.round(now - revealed))]
     motion = { from: review.state, token }
     review = reviewTurn(review, item.moves, token, false)
-    if (!satisfies(review.state, item.target ?? item.goal)) return
+    const done = satisfies(review.state, item.target ?? item.goal)
     const number = results.length + 1
-    input.save(
-      attempt({
+    const saved = input.journal.track(
+      {
         stage,
         lesson,
         physical: false,
@@ -104,8 +137,13 @@ export function drill(
         start: item.start,
         learning: evidence(content.book, set.name, item, 'review', false, set.id),
         spaced: { run, number, assisted }
-      })
+      },
+      done
     )
+    if (!saved) return
+    // Scheduling and the celebration reflect this turn immediately, even
+    // when persisting the recording or receiving a cloud page takes longer.
+    deck = updateDeck([saved], set, deck) ?? deck
     phase = 'solved'
     timer = setTimeout(() => {
       if (number === (set.size ?? 20)) showReport(run)
@@ -117,6 +155,9 @@ export function drill(
     stage,
     set,
     deck,
+    more,
+    loading,
+    error,
     phase,
     results,
     last,
@@ -131,6 +172,7 @@ export function drill(
     get display() {
       return display
     },
+    older: () => (limit += 20),
     start,
     prepare,
     showReport,
@@ -144,6 +186,7 @@ export function drill(
       assisted = true
     },
     back() {
+      run = ''
       phase = 'setup'
     }
   }

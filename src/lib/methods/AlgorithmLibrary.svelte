@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { orientation } from '../ui/orientation.ts'
+  const facing = orientation()
   import { tick, untrack } from 'svelte'
   import { ChevronLeft, Plus, Radio, Copy, Globe, Check, LayoutGrid, List } from '@lucide/svelte'
   import {
@@ -80,7 +82,7 @@
     () => new Set(target ? rows.filter((a) => !problem(trial(tokens(a.notation)))).map((a) => a.id) : [])
   )
   const matches = $derived.by(() => {
-    const matching = findAlgorithms(rows, query, category)
+    const matching = findAlgorithms(rows, query, category, facing().cue)
     if (!target) return matching
     const compatible = matching.filter((a) => fits.has(a.id))
     return onlyFits ? compatible : [...compatible, ...matching.filter((a) => !fits.has(a.id))]
@@ -240,7 +242,9 @@
       </button>{/if}
   </div>
   {#if target}<small>
-      {target.step.title} · Goal {goal} · {target.index || target.step.setup || target.step.route
+      {facing().cue(target.step.title)} · Goal {goal} · {target.index ||
+      target.step.setup ||
+      target.step.route
         ? 'Keep this lesson’s scramble'
         : 'Rebuild the scramble from each solution'}
     </small>{/if}
@@ -319,7 +323,7 @@
                 onclick={() => select(a.id)}
               >
                 <b>
-                  {a.title}
+                  {facing().cue(a.title)}
                   {#if target && fits.has(a.id)}<Check size={13} color="var(--mint)" />{/if}
                 </b>
                 <small>{a.category} · {tokens(a.notation).length} moves</small>
@@ -362,7 +366,7 @@
             <small>Save the moves on their own. Each lesson supplies its own scramble and goal.</small>
           {:else}
             <div>
-              <strong>{item.title}</strong>
+              <strong>{facing().cue(item.title)}</strong>
               <small>
                 {item.category} · {answer.length} moves {item.credit ? ' · ' + item.credit : ''}
               </small>
@@ -381,7 +385,9 @@
                 }}
               >
                 {#each aliases as a, i}<option value={a.id}>
-                    {a.title} · {a.category}{library.mine.includes(a) ? ' · Mine ' + (i + 1) : ''}
+                    {facing().cue(a.title)} · {a.category}{library.mine.includes(a)
+                      ? ' · Mine ' + (i + 1)
+                      : ''}
                   </option>{/each}
               </select>
             </label>

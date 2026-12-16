@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { orientation } from '../ui/orientation.ts'
+  const facing = orientation()
   import { ChevronRight, RefreshCw } from '@lucide/svelte'
   import { native } from '../platform/native.ts'
   import type { CubeRadio } from '../platform/radio.svelte.ts'
@@ -7,8 +9,8 @@
 </script>
 
 <p>
-  Monster Go, GAN iCarry and GAN i3 · Gen 2 Bluetooth. Hold yellow up and green in front. Keep that grip
-  through the exercise.
+  Monster Go, GAN iCarry and GAN i3 · Gen 2 Bluetooth. Hold {facing().hold}. Keep that grip through the
+  exercise.
 </p>
 {#if !native}<div class="note">
     Use the Cubing desktop app for Bluetooth. In this preview you can practise with the on-screen turns
