@@ -14,6 +14,7 @@ import {
   type Firestore,
   type QueryDocumentSnapshot
 } from '@firebase/firestore'
+import { SvelteSet } from 'svelte/reactivity'
 import { petrus, cfop, roux, readMethod, type Method } from '../method.ts'
 import { uid, validId } from '../ids.ts'
 
@@ -39,7 +40,13 @@ export class Library {
   error = $state('')
   builtins = [cfop, roux, petrus]
   private db?: Firestore
-  private pending = new Set<string>()
+  private pending = new SvelteSet<string>()
+  get pendingCount() {
+    return this.pending.size
+  }
+  retry() {
+    for (const id of this.pending) if (!this.requests.has(id)) this.push(id)
+  }
   private unsubscribe = () => {}
   private last?: QueryDocumentSnapshot
   private requests = new Map<string, object>()
@@ -62,7 +69,8 @@ export class Library {
     this.db = db
     this.drafts = data.drafts
     this.selected = data.selected
-    this.pending = new Set(data.pending)
+    this.pending.clear()
+    for (const id of data.pending) this.pending.add(id)
     if (!db || !owner) return
     if (claim) {
       const local = load('')
@@ -74,7 +82,7 @@ export class Library {
       this.persist()
       localStorage.removeItem(key(''))
     }
-    for (const id of this.pending) this.push(id)
+    this.retry()
     this.unsubscribe = onSnapshot(
       collection(db, 'users', owner, 'methods'),
       { includeMetadataChanges: true },
@@ -114,7 +122,9 @@ export class Library {
         this.persist()
       })
       .catch((e) => {
-        if (this.requests.get(id) === req) this.error = 'Method sync paused · ' + e.message
+        if (this.requests.get(id) !== req) return
+        this.requests.delete(id)
+        this.error = 'Method sync paused · ' + e.message
       })
   }
   choose(m: Method) {

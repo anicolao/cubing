@@ -1,3 +1,4 @@
+import { PendingWrites } from './pending.ts'
 import * as store from '@firebase/firestore'
 import type { Profile } from './profile.svelte.ts'
 import {
@@ -49,6 +50,7 @@ export class Progress {
   // Load the old single cursor as well as the per-seed list. The current
   // selection stays device-local, independent of the saved numbers.
   openPositions(positions: Map<string, number>) {
+    this.pending.open(this.profile.owner && 'pending-sequences:' + this.profile.owner)
     const ids: unknown[] = [localStorage.getItem(this.cursorKey)]
     try {
       const saved = JSON.parse(localStorage.getItem(this.progressKey) ?? '[]')
@@ -71,17 +73,37 @@ export class Progress {
     this.storePositions()
     if (this.profile.owner) this.uploadPosition(seq)
   }
+  private pending = new PendingWrites()
+  get pendingCount() {
+    return this.pending.ids.size
+  }
+  retry = () => {
+    for (const seed of this.pending.ids) {
+      const number = this.positions.get(seed)
+      if (number) this.uploadPosition({ seed, number })
+    }
+  }
   private uploadPosition({ seed, number }: Sequence) {
+    if (!this.pending.start(seed)) return
+    const db = this.profile.db
     const owner = this.profile.owner
-    const ref = store.doc(this.profile.db, 'users', owner, 'sequences', 'v1.' + seed)
+    const ref = store.doc(db, 'users', owner, 'sequences', 'v1.' + seed)
     void store
-      .runTransaction(this.profile.db, async (tx) => {
+      .runTransaction(db, async (tx) => {
         const current = await tx.get(ref)
         if (owner === this.profile.owner && (current.data()?.next ?? 0) < number)
           tx.set(ref, { next: number })
       })
+      .then(() => {
+        if (this.profile.db !== db) return
+        const latest = this.positions.get(seed) ?? number
+        this.pending.finish(seed, latest <= number)
+        if (latest > number) this.uploadPosition({ seed, number: latest })
+      })
       .catch((e) => {
-        if (this.profile.owner === owner) this.profile.report(e)
+        if (this.profile.db !== db) return
+        this.pending.finish(seed, false)
+        this.profile.report(e)
       })
   }
   watchPositions() {
@@ -95,7 +117,9 @@ export class Progress {
     const fallback = setTimeout(ready, 5000)
     const owner = this.profile.owner
     const positions = store.collection(this.profile.db, 'users', owner, 'sequences')
+    window.addEventListener('online', this.retry)
     this.profile.unsub.push(
+      () => window.removeEventListener('online', this.retry),
       store.onSnapshot(
         positions,
         { includeMetadataChanges: true },
@@ -111,6 +135,7 @@ export class Progress {
           const confirmed = mergePositions(new Map(), remote)
           for (const [seed, number] of this.positions) {
             if (number > (confirmed.get(seed) ?? 0)) this.uploadPosition({ seed, number })
+            else this.pending.finish(seed, true)
           }
           ready()
         },

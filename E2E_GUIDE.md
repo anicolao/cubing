@@ -47,7 +47,13 @@ The [method story](tests/baselines/darwin-arm64/method/README.md) edits the targ
 
 The [orientation story](tests/e2e/reliability.spec.ts) selects white up and green front, follows the white face, reloads during an attempt and replays the partial result. Other tests exercise physical calibration and replay after changing grips. The [grip tests](tests/grip.test.ts) check all 24 orientations and move permutations. The [history tests](tests/reliability.test.ts) verify that interruptions cannot advance results. The large-profile story instruments IndexedDB reads, checks keyset pages and compares resumed statistics with a fresh rebuild after clearing projections. SQLite tests cover inserts during paging, duplicate IDs and claiming older signed-out attempts.
 
-The Firebase browser suite brings two offline solvers on the same account back online in both orders. It clears local recordings, revision indexes and grip preferences and checks that Firestore restores the results. The last committed grip wins. The emulator rules suite denies publication of incomplete times.
+The [Firebase browser suite](tests/firebase/rooms.spec.ts) exercises the following failures against the loopback emulators. The rules suite also denies publication of incomplete times.
+
+- Reconnect two offline solvers in either order. Confirm that both attempts survive, the last committed grip wins and removing the local history and preferences yields the same results after replay.
+- Edit the same course on both devices. Restart during the conflict and use **Keep both**. Confirm that each device has the original and a private copy, then reverse the order.
+- Switch accounts with unsent attempts and grip changes. Verify that only the original account can see and upload them. Check pending algorithm and sequence counts offline and verify the results from another device.
+- Interrupt the IndexedDB acknowledgement after Firestore commits. Retry and redeliver the same journal entry. Verify a single event and unchanged revision. A different recording with the same ID must pause backup and leave both copies intact.
+- Omit revision 151 from a 201-event stream. Verify that revision 100 remains the checkpoint. Supply the missing event, retry and verify the final revision and grip after restart.
 
 [CI](.github/workflows/check.yml) builds with Nix on Apple Silicon and x86-64 Linux, runs type checks, the desktop package tests, browser stories and the Firebase emulator suites. Both runners compare every screenshot with the approved PNG for their platform. A failed run uploads diagnostics. Approval remains manual. No credentials are required. Deploy changed rules from an authenticated maintainer shell after emulator checks so PRs can use the production backend. See [release verification](BACKEND.md#production-release-verification).
 

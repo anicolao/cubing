@@ -43,6 +43,10 @@ GAN position checks start with the device report at connection. The trainer foll
 4. The [history index](src/lib/platform/history.ts) stores recordings by owner and event ID. Browser preview uses IndexedDB as its local store. Desktop keeps the SQLite archive and imports only rows beyond its durable cursor, 100 at a time. Warm startup reads counters, skill credits, sequence positions and sync metadata. History fetches 50 recordings per request. Replay requests at most 10,000 recent turns for pace estimates.
 5. [Spaced practice](src/lib/platform/decks.ts) projects only the chosen set, in chronological batches of 100. The stored averages, card schedule, session reports and cursor advance together. The first view loads 20 reports. Late records, removals or a changed skill list trigger a rebuild of the affected set. Other sets keep their checkpoints.
 
+**Rooms** shows a pending count for history and grip alongside outstanding course drafts, lesson progress, methods, algorithms and scramble positions. **Retry backup** checks the server head and retries queued writes for the current account. A duplicate attempt must match the existing recording. If an ID refers to different data, backup stays paused and both the local and server recordings are preserved. Repeated retries cannot overwrite the server event.
+
+Course drafts use the last confirmed version as a precondition. When two offline devices change the same draft, the first commit keeps the original ID. The second device retains its local draft and marks the conflict in **Rooms** and **Courses**, including after a restart. Choose **Keep both** in **Courses** while online to retrieve the latest original and queue the local edits as a separate private copy. Neither version is published automatically.
+
 The [audit](FEATURE_AUDIT_1.md#design-review) records the broader decision to make every user action replayable. Drafts, room state and other settings still use their existing stores.
 
 ## Robot health

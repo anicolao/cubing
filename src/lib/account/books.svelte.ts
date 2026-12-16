@@ -15,7 +15,7 @@ import { publication, readRelease } from '../publication.ts'
 import { validId } from '../ids.ts'
 import { bundled } from '../lessons.ts'
 import { validate } from '../validateBook.ts'
-import type { Book } from '../book.ts'
+import { copyBook, type Book } from '../book.ts'
 
 export type Listing = {
   id: string
@@ -27,7 +27,14 @@ export type Listing = {
   steps: number
   digest: string
 }
-type Draft = { book: Book; base: string; pending: boolean }
+class DraftConflict extends Error {}
+type Draft = { book: Book; base: string; pending: boolean; conflict?: boolean }
+function remoteDraft(id: string, data?: { [key: string]: unknown }): Draft {
+  if (typeof data?.payload !== 'string') throw Error('Draft unavailable.')
+  const book = validate(JSON.parse(data.payload))
+  if (book.id !== id || book.version !== data.version) throw Error('Invalid draft.')
+  return { book, base: book.version, pending: false }
+}
 type Place = { step: string; version: string; preferences: Record<string, number> }
 type Cache = {
   pendingPlaces?: string[]
@@ -105,6 +112,10 @@ export class Books {
       }, 350)
     )
   }
+  retry = () => {
+    for (const d of this.cache.drafts) if (d.pending && !d.conflict) void this.push(d)
+    for (const id of this.cache.pendingPlaces ?? []) this.queuePlace(id)
+  }
   open(owner = '', db?: Firestore, claim = false) {
     this.timers.forEach(clearTimeout)
     this.timers.clear()
@@ -131,25 +142,21 @@ export class Books {
     const fail = (e: Error) => {
       if (db === this.db) this.message = 'Course sync paused · ' + e.message
     }
-    const retry = () => {
-      for (const d of this.cache.drafts) if (d.pending) void this.push(d)
-      for (const id of this.cache.pendingPlaces ?? []) this.queuePlace(id)
-    }
+    const retry = this.retry
     window.addEventListener('online', retry)
     this.stops.push(() => window.removeEventListener('online', retry))
     retry()
     this.stops.push(
       onSnapshot(
         collection(db, 'users', owner, 'drafts'),
+        { includeMetadataChanges: true },
         (snap) => {
           if (db !== this.db || snap.metadata.hasPendingWrites || snap.metadata.fromCache) return
           const drafts = this.cache.drafts.filter((d) => d.pending)
           for (const row of snap.docs) {
             if (drafts.some((d) => d.book.id === row.id)) continue
             try {
-              const book = JSON.parse(row.data().payload)
-              if (book.id !== row.id || book.version !== row.data().version) throw Error('Invalid draft')
-              drafts.push({ book: validate(book), base: book.version, pending: false })
+              drafts.push(remoteDraft(row.id, row.data()))
             } catch {
               this.message = 'A draft failed validation.'
             }
@@ -219,10 +226,27 @@ export class Books {
     this.save({ drafts: [draft, ...this.cache.drafts.filter((d) => d.book.id !== book.id)] })
     void this.push(draft)
   }
+  async keepBoth(book: Book) {
+    const db = this.db
+    if (!db) throw Error('Sign in to resolve this conflict.')
+    const snap = await getDocFromServer(doc(db, 'users', this.owner, 'drafts', book.id))
+    if (
+      db !== this.db ||
+      !this.cache.drafts.some(
+        (d) => d.conflict && d.book.id === book.id && d.book.version === book.version
+      )
+    )
+      throw Error('The draft changed. Check your edits and try again.')
+    const remote = remoteDraft(book.id, snap.data())
+    const copy = { book: validate(copyBook(book)), base: '', pending: true }
+    // Replace the conflicted row and queue its private copy in one durable write.
+    this.save({ drafts: [copy, remote, ...this.cache.drafts.filter((d) => d.book.id !== book.id)] })
+    await this.push(copy)
+  }
   private async push(d: Draft) {
     const db = this.db
     const { book, base } = d
-    if (!db || this.running.has(book.id)) return
+    if (!db || !navigator.onLine || this.running.has(book.id)) return
     const running = this.running
     running.add(book.id)
     const ref = doc(db, 'users', this.owner, 'drafts', book.id)
@@ -230,8 +254,7 @@ export class Books {
       await runTransaction(db, async (tx) => {
         const remote = (await tx.get(ref)).data()
         if (remote?.version === book.version) return
-        if ((remote?.version ?? '') !== base)
-          throw Error('Draft conflict. Save your local edits as a copy.')
+        if ((remote?.version ?? '') !== base) throw new DraftConflict()
         tx.set(ref, { payload: JSON.stringify(book), version: book.version })
       })
       if (this.db !== db) return
@@ -247,7 +270,12 @@ export class Books {
       if (next?.pending) void this.push(next)
     } catch (e) {
       running.delete(book.id)
-      if (this.db === db) this.message = 'Draft saved locally · ' + String(e)
+      if (this.db !== db) return
+      if (e instanceof DraftConflict) {
+        this.save({
+          drafts: this.cache.drafts.map((x) => (x.book.id === book.id ? { ...x, conflict: true } : x))
+        })
+      } else this.message = 'Draft saved locally · ' + String(e)
     }
   }
   async fetch(id: string, version?: string) {
