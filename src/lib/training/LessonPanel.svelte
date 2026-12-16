@@ -26,7 +26,7 @@
 
 <div class="moves" class:review-moves={reviewing}>
   <div class="casebar">
-    <h3>{reviewing ? 'Follow along' : 'Move sequence'}</h3>
+    <h3>{reviewing ? 'Practice sequence' : 'Move sequence'}</h3>
     {#if reviewing}<span>{progress} / {moves.length} moves</span>{:else}{@render notation()}{/if}
   </div>
   {#if reviewing}<progress aria-label="Moves completed" max={moves.length} value={progress}
@@ -107,9 +107,11 @@
 </div>
 <div class="actions">
   {#if reviewing}
-    <button class="outline" onclick={() => go('Learn')}><Play size={15} /> Watch demo</button>
+    <button class="outline" onclick={() => go('Learn')}><Play size={15} /> Learn this case</button>
   {:else}
-    <button class={unit ? 'primary' : 'outline'} onclick={() => go('Review')}>Follow along</button>
+    <button class={unit ? 'primary' : 'outline'} onclick={() => go('Practice')}>
+      Practice with guidance
+    </button>
   {/if}
   {#if trigger}
     <button class={reviewing ? 'primary' : 'outline'} onclick={() => advance(1)}>
@@ -121,7 +123,7 @@
       <ArrowRight size={16} />
     </button>
   {:else}
-    <button class="primary" onclick={() => go('Practice')}>Practise this case</button>
+    <button class="primary" onclick={() => go('Train')}>Train this case</button>
   {/if}
 </div>
 {#snippet lessonToken(m: string, i: number, highlight: boolean)}

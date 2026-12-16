@@ -36,7 +36,7 @@
     </div>
     {#if unit.source}
       <button class="link" onclick={practice}>
-        <Timer size={15} /> Timed practice
+        <Timer size={15} /> Train this case
       </button>
     {/if}
   </div>

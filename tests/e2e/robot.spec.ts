@@ -105,7 +105,7 @@ async function setup(page: Page, all = true) {
   })
   await page.goto('/')
   if (!all) await page.evaluate(() => localStorage.setItem('robot-health:0', 'RFDB'))
-  await click(page, 'Practice')
+  await click(page, 'Train')
   await click(page, 'Physical')
   await click(page, 'Robot session')
   await expect(page.getByRole('button', { name: 'Connect all three' })).toBeEnabled()
@@ -290,7 +290,9 @@ test('Fast mode avoids L on both cubes, keeps undo paced and retries the same sc
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBeTruthy()
 })
 
-test('An extra base turn with conflicting readback shows diagnostics and waits for the user', async ({ page }) => {
+test('An extra base turn with conflicting readback shows diagnostics and waits for the user', async ({
+  page
+}) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await setup(page)
   await click(page, 'Connect all three')
@@ -570,7 +572,7 @@ test('Keep solving and preparing cubes in History and analysis, with session ave
   await expect(stats).toHaveText(['12', '21.00 s', '19.00 s', '15.50 s'])
   await page.locator('.times button').first().click()
   await expect(page.locator('.splits')).toBeVisible()
-  await click(page, 'Practice')
+  await click(page, 'Train')
   await expect(stats).toHaveText(['12', '21.00 s', '19.00 s', '15.50 s'])
   expect(await page.evaluate(() => localStorage.getItem('closed'))).toBeNull()
   await click(page, 'End session')

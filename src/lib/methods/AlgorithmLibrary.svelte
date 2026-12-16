@@ -5,6 +5,7 @@
   import { ChevronLeft, Plus, Radio, Copy, Globe, Check, LayoutGrid, List } from '@lucide/svelte'
   import {
     appearance,
+    isF2L,
     suggestedFocus,
     validFocus,
     recognitionFocus,
@@ -28,8 +29,10 @@
     close,
     pick,
     target,
-    initial
+    initial,
+    startInGrid = false
   }: {
+    startInGrid?: boolean
     cloud: Cloud
     close: () => void
     pick?: (a: Algorithm, override?: string) => void
@@ -103,11 +106,12 @@
   let overrides = $state<Record<string, string>>({})
   let practising = $state(false),
     draw = $state(0)
+  let explorer = $state<SequencePreview>()
   let drill = $state<AlgorithmPractice>()
   function retry() {
     draw++
   }
-  let view = $state<'list' | 'grid' | 'detail'>('list')
+  let view = $state<'list' | 'grid' | 'detail'>(untrack(() => (startInGrid ? 'grid' : 'list')))
   let root: HTMLDivElement
   function select(id: string) {
     selected = id
@@ -150,9 +154,17 @@
   const { answer, candidate, setup, mask } = $derived(
     item ? preview(item) : { answer: [], candidate: undefined, setup: [], mask: everything }
   )
+  const f2l = $derived(
+    !!item &&
+      isF2L(
+        item.category,
+        target?.step.stage === undefined ? undefined : target.method.stages[target.step.stage],
+        item.title
+      )
+  )
   const display = $derived.by(() => {
     draw
-    return appearance(mask, mode)
+    return appearance(mask, mode, [], f2l)
   })
   function setMask(value?: string) {
     if (mode === 'original') mode = 'masked'
@@ -224,6 +236,7 @@
   export function record(token: string) {
     if (practising) drill?.turn(token)
     else if (recording && draft) draft.notation = recordTurn(answer, token).join(' ')
+    else explorer?.turn(token)
   }
 </script>
 
@@ -396,6 +409,7 @@
           {#if practising}
             <AlgorithmPractice
               bind:this={drill}
+              {f2l}
               {setup}
               {answer}
               appearance={display}
@@ -404,7 +418,13 @@
             />
           {:else}
             <MaskEditor {mask} change={setMask} reset={() => setMask()} />
-            <SequencePreview {setup} {answer} appearance={display}>
+            <SequencePreview
+              bind:this={explorer}
+              capture={recording ? 'answer' : undefined}
+              {setup}
+              {answer}
+              appearance={display}
+            >
               {#if target}<small class:issue={!!feedback}>{feedback || 'Fits this lesson'}</small>
               {:else}<small>
                   {mode === 'scrambled'
@@ -453,7 +473,7 @@
                       retry()
                     }}
                   >
-                    Practise algorithm
+                    Practice algorithm
                   </button>
                 {/if}
                 {#if overrides[current.id] !== undefined}

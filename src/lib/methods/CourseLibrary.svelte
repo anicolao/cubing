@@ -12,8 +12,15 @@
     cloud,
     current,
     use,
+    gridShortcut = $bindable(false),
     mode = $bindable()
-  }: { mode: DisplayMode; cloud: Cloud; current: Book; use: (book: Book) => void } = $props()
+  }: {
+    gridShortcut?: boolean
+    mode: DisplayMode
+    cloud: Cloud
+    current: Book
+    use: (book: Book) => void
+  } = $props()
   const size = (chapters: number, lessons: number) =>
     chapters +
     (chapters === 1 ? ' chapter' : ' chapters') +
@@ -77,8 +84,16 @@
 </script>
 
 <div class="library-page">
-  {#if browse}
-    <AlgorithmLibrary bind:this={algorithms} {cloud} close={() => (browse = false)} />
+  {#if browse || gridShortcut}
+    <AlgorithmLibrary
+      bind:this={algorithms}
+      {cloud}
+      startInGrid={gridShortcut}
+      close={() => {
+        browse = false
+        gridShortcut = false
+      }}
+    />
   {:else if draft}
     <Editor
       bind:this={editor}

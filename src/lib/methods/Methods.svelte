@@ -319,7 +319,7 @@
                 <Globe size={15} /> Publish
               </button>{/if}
             <button class="primary" onclick={() => use(readMethod(m))}>
-              {replay ? 'Analyse replay' : 'Use for practice'}
+              {replay ? 'Analyse replay' : 'Use for training'}
             </button>
           </div>
           {#if draft && !library.owner}<p>Sign in to publish this private draft.</p>{/if}

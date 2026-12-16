@@ -1,6 +1,7 @@
 <script lang="ts">
   import { Play, Pause, ChevronLeft, ChevronRight, SkipBack, SkipForward } from '@lucide/svelte'
   import { untrack } from 'svelte'
+  import TurnPad from '../ui/TurnPad.svelte'
   import { apply, validPrefix } from '../cube.ts'
   import { playback } from '../ui/playback.svelte.ts'
   import CubeViewport from '../ui/CubeViewport.svelte'
@@ -9,19 +10,42 @@
   let {
     setup,
     answer,
+    capture,
     children,
     appearance
-  }: { setup: string[]; answer: string[]; children?: Snippet; appearance?: Appearance } = $props()
+  }: {
+    setup: string[]
+    answer: string[]
+    capture?: 'setup' | 'answer'
+    children?: Snippet
+    appearance?: Appearance
+  } = $props()
   const scramble = $derived(validPrefix(setup))
   const solution = $derived(validPrefix(answer))
   const start = $derived(apply(scramble))
   let building = $state(false)
   const moves = $derived(building ? scramble : solution)
   const player = playback((): { moves: string[]; position: number[] } => ({ moves, position }))
-  const { state: controls, step, selectPhase } = player
-  const position: number[] = $derived(
-    apply(moves.slice(0, controls.cursor), building ? undefined : start)
-  )
+  const { state: controls, selectPhase } = player
+  // Manual exploration is a temporary branch off the current playback position.
+  let trial = $state.raw<string[] | null>(null)
+  const anchor = $derived(apply(moves.slice(0, controls.cursor), building ? undefined : start))
+  const position: number[] = $derived(trial ? apply(trial, anchor) : anchor)
+  function step(at: number) {
+    trial = null
+    player.step(at)
+  }
+  function tryMoves(next: string[] | null) {
+    player.stop()
+    controls.motion = null
+    trial = next
+  }
+  export function turn(token: string) {
+    if (capture) return
+    player.stop()
+    controls.motion = { from: position, token }
+    trial = [...(trial ?? []), token]
+  }
   let tracks = $state<HTMLDivElement>()
   $effect(() => {
     controls.cursor
@@ -38,9 +62,16 @@
   const signature = $derived([setup.join(' '), answer.join(' ')].join('|'))
   $effect(() => {
     signature
-    untrack(() => jump(scramble.length !== setup.length, 0))
+    const track = capture
+    untrack(() =>
+      jump(
+        track === 'setup' || scramble.length !== setup.length,
+        track === 'setup' ? scramble.length : track === 'answer' ? solution.length : 0
+      )
+    )
   })
   function jump(first: boolean, at: number, play = false) {
+    trial = null
     building = first
     selectPhase(null, at, play)
   }
@@ -68,7 +99,10 @@
         class="active"
         disabled={!moves.length}
         aria-label={controls.running ? 'Pause preview' : 'Play preview'}
-        onclick={player.play}
+        onclick={() => {
+          trial = null
+          player.play()
+        }}
       >
         {#if controls.running}<Pause size={17} />{:else}<Play size={17} />{/if}
       </button>
@@ -88,6 +122,24 @@
       </button>
     </div>
     <span>{building ? 'Scramble' : 'Solution'} · {controls.cursor} / {moves.length}</span>
+    {#if !capture}
+      <div class="controls">
+        {#if trial}
+          <button disabled={!trial.length} onclick={() => tryMoves(trial!.slice(0, -1))}>
+            Undo turn
+          </button>
+          <button onclick={() => tryMoves(null)}>Reset preview</button>
+        {:else}
+          <button class="link" onclick={() => tryMoves([])}>Try moves</button>
+        {/if}
+      </div>
+      {#if trial}
+        <TurnPad rows {turn} />
+        <small aria-live="polite">
+          {trial.join(' ') || 'Use your cube or the buttons. Edits stay unchanged.'}
+        </small>
+      {/if}
+    {/if}
   </CubeViewport>
   <div class="tracks" bind:this={tracks}>
     {#each [setup, answer] as row, i}
@@ -161,6 +213,13 @@
     display: grid;
     gap: 15px;
     align-content: center;
+  }
+  .sequence :global(.keys) {
+    width: 100%;
+    margin: 0 auto;
+  }
+  .sequence small {
+    overflow-wrap: anywhere;
   }
   .track + .track {
     border-top: 1px solid var(--line);

@@ -2,19 +2,21 @@
   import { orientation } from '../ui/orientation.ts'
   const facing = orientation()
   import { untrack } from 'svelte'
-  import { apply } from '../cube.ts'
+  import { apply, move, reached } from '../cube.ts'
   import { newReview, reviewTurn } from '../review.ts'
   import { playback } from '../ui/playback.svelte.ts'
   import CubeViewport from '../ui/CubeViewport.svelte'
   import TurnPad from '../ui/TurnPad.svelte'
-  import type { Appearance } from '../focus.ts'
+  import { openSlots, type Appearance } from '../focus.ts'
   let {
+    f2l,
     setup,
     answer,
     appearance,
     retry,
     close
   }: {
+    f2l: boolean
     setup: string[]
     answer: string[]
     appearance: Appearance
@@ -23,7 +25,8 @@
   } = $props()
   let review = $state.raw(newReview(apply(untrack(() => setup))))
   const player = playback(() => ({ moves: answer, position: review.state }))
-  const done = $derived(review.cursor === answer.length)
+  let free = $state(false)
+  const done = $derived(free ? reached(review.state, 'pair') : review.cursor === answer.length)
   let hints = $state(false)
   function restart() {
     player.state.motion = null
@@ -33,7 +36,9 @@
   export function turn(token: string) {
     if (done) return
     player.state.motion = { from: review.state, token }
-    review = reviewTurn(review, answer, token, false)
+    review = free
+      ? { ...review, state: move(review.state, token) }
+      : reviewTurn(review, answer, token, false)
   }
 </script>
 
@@ -41,14 +46,40 @@
   <CubeViewport {player} position={review.state} {appearance} physical={false}>
     <div role="status">
       {#if done}Solved!
+      {:else if free}To finish · {openSlots(review.state).join(' · ')}
       {:else if review.undo.length}Undo with {review.undo.at(-1)}
       {:else if review.half}Repeat {review.half}
       {:else}{review.cursor} / {answer.length} moves{/if}
     </div>
   </CubeViewport>
   <div class="tools">
+    {#if f2l}
+      <div class="toggle" role="group" aria-label="Practice goal">
+        <button
+          class:active={!free}
+          aria-pressed={!free}
+          onclick={() => {
+            free = false
+            restart()
+          }}
+        >
+          Exact moves
+        </button>
+        <button
+          class:active={free}
+          aria-pressed={free}
+          onclick={() => {
+            free = true
+            restart()
+          }}
+        >
+          Any solution
+        </button>
+      </div>
+    {/if}
     <p>
-      Follow the algorithm with your connected cube or the buttons. Keep {facing().hold}.
+      {#if free}Insert the pair your way. Restore the cross and all four slots, including hidden pieces.
+      {:else}Follow the algorithm with your connected cube or the buttons.{/if} Keep {facing().hold}.
     </p>
     <TurnPad rows {turn} disabled={done} />
     <button class="link" onclick={() => (hints = !hints)}>

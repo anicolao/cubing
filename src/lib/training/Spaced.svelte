@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { f2lLesson } from '../book.ts'
   import { orientation } from '../ui/orientation.ts'
   const facing = orientation()
   import { atMove, appearance, type DisplayMode } from '../focus.ts'
@@ -59,7 +60,12 @@
     problemStart
     const clips = lessonClips(item)
     const method = content.book.method
-    return appearance(lessonFocus(item, method, 0, clips), mode ?? defaultDisplay(item, method), clips)
+    return appearance(
+      lessonFocus(item, method, 0, clips),
+      mode ?? defaultDisplay(item, method),
+      clips,
+      f2lLesson(item, method)
+    )
   })
   const sessionSize = $derived(set.size ?? 20)
   const runs = $derived([...deck.runs.entries()].reverse())

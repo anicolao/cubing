@@ -6,6 +6,7 @@
   import PracticeDisplay from '../ui/PracticeDisplay.svelte'
   import { appearance, type DisplayMode } from '../focus.ts'
   import {
+    f2lLesson,
     lessonClips,
     lessonFocus,
     checkStep,
@@ -37,8 +38,9 @@
   const mask = $derived(lessonFocus(step, method, index, clips))
   const display = $derived.by(() => {
     draw
-    return appearance(mask, mode, clips)
+    return appearance(mask, mode, clips, f2lLesson(step, method))
   })
+  let preview = $state<SequencePreview>()
   let capturingSetup = $state(false)
   const answer = $derived(index ? step.alternatives![index - 1] : step.moves)
   const setup = $derived(startingMoves(step))
@@ -84,7 +86,7 @@
     recording = !recording
   }
   export function record(token: string) {
-    if (!recording) return
+    if (!recording) return preview?.turn(token)
     if (capturingSetup) custom(recordTurn(setup, token))
     else update(recordTurn(answer, token))
   }
@@ -246,7 +248,13 @@
   }}
   reset={() => delete step.focus}
 />
-<SequencePreview {setup} {answer} appearance={display}>
+<SequencePreview
+  bind:this={preview}
+  capture={recording ? (capturingSetup ? 'setup' : 'answer') : undefined}
+  {setup}
+  {answer}
+  appearance={display}
+>
   <div class="feedback" class:issue={!!problem} role="status">
     {#if problem}{problem}
       {#if step.goal === 'solve' && step.stage === undefined && problem.includes('does not reach')}For a

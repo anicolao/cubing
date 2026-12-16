@@ -35,6 +35,14 @@ const pairs = ['FR', 'FL', 'BL', 'BR'].map((edge) => [
   names.indexOf(edge),
   names.findIndex((n) => n.length === 3 && n.includes('D') && n.includes(edge[0]) && n.includes(edge[1]))
 ])
+// The display may isolate one pair. Grading still checks every slot and the cross.
+export const firstTwoLayers = selectPieces((n) => !n.includes('U'))
+export function openSlots(state: number[]) {
+  const home = (i: number) => slots[i].every((j) => state[j] === solved[j])
+  const open = pairs.filter((pair) => !pair.every(home)).map(([edge]) => names[edge])
+  if (slots.some((_, i) => presets['White cross'][i] === '1' && !home(i))) open.unshift('Cross')
+  return open
+}
 function pairFocus(selected: number[][]) {
   return selectPieces(
     (_, i) => presets['White cross'][i] === '1' || selected.some((pair) => pair.includes(i))
@@ -219,11 +227,21 @@ export function mixedLabels(mask: string, random = Math.random) {
   }
   return result
 }
-export function appearance(mask: string, mode: DisplayMode, clips: PairClip[] = []): Appearance {
+export function appearance(
+  mask: string,
+  mode: DisplayMode,
+  clips: PairClip[] = [],
+  protectF2L = false
+): Appearance {
   if (mode === 'masked') return { focus: focusSet(mask), clips }
   if (mode === 'scrambled') {
     // Keep a single legal cube throughout the route, including future inserts.
-    const fixed = clips.length ? selectPieces((_, i) => clips.some((c) => c.mask[i] === '1')) : mask
+    const fixed = selectPieces(
+      (_, i) =>
+        mask[i] === '1' ||
+        (protectF2L && firstTwoLayers[i] === '1') ||
+        clips.some((c) => c.mask[i] === '1')
+    )
     if (canShuffle(fixed)) return { background: mixedLabels(fixed) }
   }
   return {}

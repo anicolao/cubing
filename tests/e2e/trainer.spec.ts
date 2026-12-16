@@ -168,7 +168,7 @@ test('Use a smart cube and replay a saved attempt', async ({ page }, info) => {
     'Start practice with a right turn',
     () => emit(page, 'L'),
     async () => {
-      await title(page, 'Virtual practice')
+      await title(page, 'Timed drill')
       await cube(page, courses[0][0].start, 'LBD', 'cross')
     }
   )
@@ -241,7 +241,7 @@ test('Follow a lesson on a Bluetooth cube and start again', async ({ page }, inf
   const { start, moves } = courses[2][3]
   const status = page.getByRole('status')
   async function progress(count: number, extra: string[] = []) {
-    await title(page, 'Review lesson')
+    await title(page, 'Guided practice')
     await title(page, 'Sune')
     await expect(page.getByRole('progressbar')).toHaveAttribute('value', String(count))
     await expect(page.locator('.tokens .matched')).toHaveText(moves.slice(0, count))
@@ -260,7 +260,7 @@ test('Follow a lesson on a Bluetooth cube and start again', async ({ page }, inf
       await click(page, 'Sune')
       await emit(page, 'L') // R starts practice
       await emit(page, 'F')
-      await click(page, 'Review lesson')
+      await click(page, 'Practice with guidance')
     },
     () => progress(0)
   )
@@ -316,7 +316,7 @@ test('Follow a lesson on a Bluetooth cube and start again', async ({ page }, inf
       await progress(1)
       await click(page, 'Reset to start')
       await progress(0)
-      await click(page, 'Watch demo')
+      await click(page, 'Learn this case')
       await emit(page, 'B')
       await emit(page, 'F')
       await emit(page, "U'")
@@ -435,7 +435,7 @@ test('Guide a physical scramble', async ({ page }, info) => {
     'Start from a solved physical cube',
     async () => {
       await page.goto('/')
-      await click(page, 'Practice')
+      await click(page, 'Train')
       await page.evaluate(() => localStorage.setItem('scramble:', 'v1.club.1'))
       await click(page, 'Physical')
       await title(page, 'Follow the scramble')
@@ -502,7 +502,7 @@ test('Use the narrow layout', async ({ page }, info) => {
     'practice',
     'Reveal the solution during a drill',
     async () => {
-      await click(page, 'Practise this case')
+      await click(page, 'Train this case')
       await click(page, 'Show solution')
     },
     () => expect(page.locator('.tokens span')).toHaveText(courses[2][3].moves)
@@ -511,7 +511,7 @@ test('Use the narrow layout', async ({ page }, info) => {
     'review',
     'Follow the first three moves of Sune with on-screen and keyboard turns',
     async () => {
-      await click(page, 'Review lesson')
+      await click(page, 'Practice with guidance')
       await click(page, 'R')
       await click(page, 'U')
       await page.keyboard.press('Shift+r')
@@ -534,10 +534,10 @@ test('Create a method and inspect a recorded stage', async ({ page }, info) => {
   const splits = page.getByRole('region', { name: 'Stage analysis' })
   await s.step(
     'library',
-    'Choose a starting method in Practice',
+    'Choose a starting method in Train',
     async () => {
       await page.goto('/')
-      await click(page, 'Practice')
+      await click(page, 'Train')
       await picker.click()
     },
     () => title(page, 'Solve methods')
@@ -580,10 +580,10 @@ test('Create a method and inspect a recorded stage', async ({ page }, info) => {
     'Solve the cross and check the split',
     async () => {
       await click(page, 'Save method')
-      await click(page, 'Use for practice')
+      await click(page, 'Use for training')
       await expect(picker).toContainText('Cross training')
       await page.reload()
-      await click(page, 'Practice')
+      await click(page, 'Train')
       await expect(picker).toContainText('Cross training')
       await page.keyboard.press('r')
       await page.clock.fastForward(250)
@@ -675,7 +675,7 @@ test('Create a method and inspect a recorded stage', async ({ page }, info) => {
 test('Editing and deleting a private draft leaves a saved solve intact on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.goto('/')
-  await click(page, 'Practice')
+  await click(page, 'Train')
   const picker = page.getByTitle('Choose or edit a method')
   await picker.click()
   await click(page, 'Duplicate')
@@ -685,7 +685,7 @@ test('Editing and deleting a private draft leaves a saved solve intact on a phon
   await expect(page.getByRole('dialog')).toBeVisible()
   expect(await page.locator('dialog').evaluate((e) => e.scrollWidth <= e.clientWidth)).toBeTruthy()
   await click(page, 'Save method')
-  await click(page, 'Use for practice')
+  await click(page, 'Use for training')
   for (const token of ['U', 'F', 'F']) await click(page, token)
   await picker.click()
   await click(page, 'Edit')
@@ -903,7 +903,7 @@ test('Learn a trigger and locate it in a full algorithm', async ({ page }, info)
     async () => {
       await emit(page, 'R') // L after completion opens the first example
       await title(page, 'Line')
-      await click(page, 'Watch demo')
+      await click(page, 'Learn this case')
     },
     async () => {
       await expect(page.locator('.tokens .highlight')).toHaveText(sexy)
@@ -925,8 +925,8 @@ test('Learn a trigger and locate it in a full algorithm', async ({ page }, info)
       await cube(page, courses[2][6].start)
     }
   )
-  await click(page, 'Timed practice')
-  await title(page, 'Virtual practice')
+  await click(page, 'Train this case')
+  await title(page, 'Timed drill')
   await title(page, 'Chameleon')
   await cube(page, courses[2][6].start)
   await click(page, 'Learn')
@@ -951,7 +951,7 @@ test('Learn a trigger and locate it in a full algorithm', async ({ page }, info)
       await title(page, 'OLL 33 · T shape')
       await expect(page.locator('.tokens button')).toHaveText([...sexy, ...sledge])
       await expect(page.locator('.tokens .highlight')).toHaveText(sledge)
-      await expect(page.getByRole('button', { name: 'Timed practice' })).toHaveCount(0)
+      await expect(page.getByRole('button', { name: 'Train this case' })).toHaveCount(0)
       await cube(page, apply(inverse([...sexy, ...sledge])))
     }
   )
@@ -964,8 +964,8 @@ test('Learn a trigger and locate it in a full algorithm', async ({ page }, info)
   await emit(page, 'R')
   await title(page, 'Diagonal corners')
   await expect(page.locator('.tokens .highlight')).toHaveText(sledge)
-  await click(page, 'Timed practice')
-  await title(page, 'Virtual practice')
+  await click(page, 'Train this case')
+  await title(page, 'Timed drill')
   await cube(page, courses[3][1].start, 'LBD', 'corners')
   s.finish()
 })
@@ -1008,7 +1008,7 @@ test('Start at a shared scramble, resume the next position and retry a saved one
   await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'))
   await page.goto('/')
   await page.evaluate(() => localStorage.setItem('scramble:', 'v1.club.1'))
-  await click(page, 'Practice')
+  await click(page, 'Train')
   await click(page, 'Physical')
   await title(page, 'Follow the scramble')
   await s.step(
@@ -1034,7 +1034,7 @@ test('Start at a shared scramble, resume the next position and retry a saved one
     await input(t)
   }
   await page.reload()
-  await click(page, 'Practice')
+  await click(page, 'Train')
   await click(page, 'Physical')
   await title(page, 'Follow the scramble')
   await expect(
@@ -1074,7 +1074,7 @@ test('Default to cubing and resume each seed independently across switches and r
     await expect(page.locator('article .eyebrow').first()).toHaveText(seed + ' · #' + number)
   }
   const physical = async () => {
-    await click(page, 'Practice')
+    await click(page, 'Train')
     await click(page, 'Physical')
   }
   const select = async (seed: string, number: number) => {
@@ -1285,7 +1285,7 @@ test('Quiet scanning recognizes only paired IDs across empty windows, failures a
   const connectedAt = await scans()
   await page.clock.runFor(20000)
   expect(await scans()).toBe(connectedAt)
-  await click(page, 'Practice')
+  await click(page, 'Train')
   await emit(page, 'D', 800)
   await emit(page, 'drop')
   await page.clock.runFor(1600)
@@ -1385,7 +1385,7 @@ test('Study Fridrich pairs and solve from a shared cross', async ({ page }, info
     async () => {
       await page.setViewportSize({ width: 1240, height: 900 })
       await select.selectOption({ label: first.title })
-      await click(page, 'Follow along')
+      await click(page, 'Practice with guidance')
       await play(first.moves)
     },
     async () => {
@@ -1394,14 +1394,14 @@ test('Study Fridrich pairs and solve from a shared cross', async ({ page }, info
     }
   )
   s.finish()
-  await click(page, 'Practise this case')
+  await click(page, 'Train this case')
   const block = first.moves.slice(0, first.route!.clips[1].at)
   await play(['R', "R'", ...block.slice(0, -1)])
   await cube(page, apply(block.slice(0, -1), first.start), 'LBD', 'BR')
   await play(block.slice(-1))
   await cube(page, apply(block, first.start), 'LBD', 'FR')
-  await click(page, 'Review lesson')
-  await click(page, 'Watch demo')
+  await click(page, 'Practice with guidance')
+  await click(page, 'Learn this case')
   await click(page, 'Spaced repetition')
   await expect(page.getByRole('button', { name: /Full F2L.*41 cases/ })).toHaveAttribute(
     'aria-pressed',

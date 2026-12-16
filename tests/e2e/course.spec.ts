@@ -36,7 +36,7 @@ test('Author with the Bluetooth cube, practise a prerequisite and schedule a cus
   await click('Second insert')
   await expect(page.getByText(/first to earn credit/)).toBeVisible()
   await click('First insert')
-  await click('Follow along')
+  await click('Practice with guidance')
   for (const m of ['L', 'D', "L'"]) await emit(page, m)
   await click('Learn')
   await expect(page.getByText('1 / 2', { exact: true })).toBeVisible()
@@ -231,7 +231,7 @@ test('Group aliases, edit whole cubies and practise with a legal mixed backgroun
   await click('Courses')
   await click('Algorithm library')
   await expect(cube).toHaveAttribute('data-focus', '10,12,24,40,6')
-  await click('Practise algorithm')
+  await click('Practice algorithm')
   await dialog.getByLabel('Other cubies').selectOption('scrambled')
   const start = (await cube.getAttribute('data-state'))!
   await expect(cube).not.toHaveAttribute('data-focus', /.+/)
@@ -263,7 +263,7 @@ test('A picked mask survives reload and randomized virtual practice still awards
   const cube = page.locator('[data-state]')
   await expect(cube).toHaveAttribute('data-focus', '14,10,12,24,40,6')
   await page.getByLabel('Other cubies').selectOption('scrambled')
-  await click('Practise this case')
+  await click('Train this case')
   const start = (await cube.getAttribute('data-state'))!
   const moves = ['R', 'U', "R'"]
   for (const turn of moves) await click(turn)
@@ -317,7 +317,7 @@ test('Yellow cross drills keep every edge in colour and mute only the four top c
     await expect(cube.locator('.sticker.muted')).toHaveCount(12)
     await expect(cube.locator('.sticker[fill="' + colors[0] + '"]')).toHaveCount(5)
   }
-  await click('Practise algorithm')
+  await click('Practice algorithm')
   for (const turn of ['F', 'R', 'U', "R'", "U'", "F'"]) {
     await dialog.getByRole('button', { name: turn, exact: true }).click()
     await expect(cube.locator('.sticker.muted')).toHaveCount(12)
@@ -425,7 +425,7 @@ test('Recognise an algorithm in the grid, practise it and return to the same pag
     checkLine
   )
   await line.click()
-  await click('Practise algorithm')
+  await click('Practice algorithm')
   await expect(dialog.locator('[data-state]')).toHaveAttribute(
     'data-state',
     courses[2][0].start.join('')
@@ -526,4 +526,78 @@ test('Grid thumbnails use the lesson scramble when choosing a solution', async (
   await click('Use algorithm')
   await expect(page.getByLabel('Algorithm', { exact: true })).toHaveValue("R U' R'")
   await expect(page.getByLabel('Scramble from solved')).toHaveValue('U F2')
+})
+
+test('Learn, guided practice and training keep the same case. Algorithms opens the grid directly', async ({
+  page
+}) => {
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  await page.goto('/')
+  await click('Case library')
+  await click('Sune')
+  for (const [tab, title] of [
+    ['Practice', 'Guided practice'],
+    ['Train', 'Timed drill'],
+    ['Learn', 'CFOP essentials']
+  ]) {
+    await click(tab)
+    await expect(page.locator('nav [aria-current=page]')).toHaveText(tab)
+    await expect(page.locator('h1')).toHaveText(title)
+    await expect(page.getByRole('heading', { name: 'Sune', exact: true })).toBeVisible()
+  }
+  await click('Algorithms')
+  await expect(page.getByRole('group', { name: 'Algorithm grid' })).toBeVisible()
+  await click('Close')
+  await expect(page.locator('nav [aria-current=page]')).toHaveText('Learn')
+  await click('Train')
+  await click('Spaced repetition')
+  await expect(page.locator('nav [aria-current=page]')).toHaveText('Train')
+})
+
+test('Try turns from any editor position without overwriting recorded moves', async ({ page }) => {
+  await simulateRadio(page)
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  await page.goto('/')
+  for (const b of ['Connect cube', 'Scan for cubes', 'GAN iCarry', 'Courses', 'New course', 'Next turn'])
+    await click(b)
+  const cube = page.locator('dialog [data-state]')
+  const anchor = (await cube.getAttribute('data-state'))!
+  await emit(page, 'D')
+  await expect(cube).toHaveAttribute('data-state', apply(['U'], Array.from(anchor, Number)).join(''))
+  await click('Undo turn')
+  await expect(cube).toHaveAttribute('data-state', anchor)
+  await page.keyboard.press('r')
+  await expect(cube).toHaveAttribute('data-state', apply(['R'], Array.from(anchor, Number)).join(''))
+  await click('Reset preview')
+  await expect(cube).toHaveAttribute('data-state', anchor)
+  await expect(page.getByLabel('Algorithm', { exact: true })).toHaveValue("R U R'")
+  await click('Record scramble')
+  await emit(page, 'L')
+  await expect(cube).toHaveAttribute('data-state', apply(['R']).join(''))
+  await click('Stop recording')
+  await expect(page.getByLabel('Scramble from solved')).toHaveValue('R')
+})
+
+test('F2L free solutions can differ from the written moves but must repair any disturbed slot', async ({
+  page
+}) => {
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  await page.goto('/')
+  await click('Algorithms')
+  await page.getByLabel('Algorithm category').selectOption('F2L')
+  await page.getByLabel('Find an algorithm').fill('Insert on the right')
+  await page.getByRole('group', { name: 'Algorithm grid' }).getByRole('button').first().click()
+  await click('Practice algorithm')
+  await click('Any solution')
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Other cubies').selectOption('scrambled')
+  const turn = async (t: string) => dialog.getByRole('button', { name: t, exact: true }).click()
+  // Disturb FL without changing the case once that detour is undone.
+  for (const t of ["L'", 'U', 'L']) await turn(t)
+  await expect(dialog.getByRole('status')).toContainText('FL')
+  for (const t of ["L'", "U'", 'L', 'R', 'U', "R'"]) await turn(t)
+  await expect(dialog.getByRole('status')).toHaveText('Solved!')
+  await click('Exact moves')
+  await turn("L'")
+  await expect(dialog.getByRole('status')).toContainText('Undo with')
 })

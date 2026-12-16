@@ -1,7 +1,7 @@
 import { initialContent, type Lesson } from '../lessons.ts'
 import { resolve, type Book, type Content } from '../book.ts'
 
-export type View = 'Learn' | 'Review' | 'Practice' | 'History' | 'Replay' | 'Robot' | 'Spaced'
+export type View = 'Learn' | 'Practice' | 'Train' | 'History' | 'Replay' | 'Robot' | 'Spaced'
 export type Navigate = (view: View, physical?: boolean) => void
 
 export class Course {

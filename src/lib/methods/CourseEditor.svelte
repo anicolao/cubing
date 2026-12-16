@@ -322,7 +322,9 @@
               value={step.grade ?? 'solve'}
               onchange={(e) => (step.grade = e.currentTarget.value as Step['grade'])}
             >
-              <option value="solve">Reach the goal</option><option value="follow">Follow along</option>
+              <option value="solve">Reach the goal</option><option value="follow">
+                Guided practice
+              </option>
               <option value="exact">Exact algorithm</option><option value="unaided">
                 Without hints
               </option>
