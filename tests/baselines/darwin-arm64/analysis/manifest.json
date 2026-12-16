@@ -6,8 +6,8 @@
       "id": "times",
       "caption": "Compare actual and potential times for four phases",
       "image": {
-        "blobDigest": "sha256:e8a993400a94ce86280e5f2df4a47d74cb1d93c63a302c9b160fbad8eda17d21",
-        "byteLength": 248519,
+        "blobDigest": "sha256:d588bafdc01ea8b94259af966dd757e1855c74b897ca8e78d51a1348c88d2cce",
+        "byteLength": 251098,
         "width": 1240,
         "height": 1128
       }
@@ -16,8 +16,8 @@
       "id": "corners",
       "caption": "Expand the corner phase and follow only its four corners",
       "image": {
-        "blobDigest": "sha256:f0e2ae983f2b411c093ae244193edb9070cd27afb7b28d58929e337eb8afa7b9",
-        "byteLength": 266993,
+        "blobDigest": "sha256:e06881b8d6417ccd77ec28cd601c0ec10908942b00d4f1a43262614d8107a583",
+        "byteLength": 269397,
         "width": 1240,
         "height": 1334
       }

@@ -6,8 +6,8 @@
       "id": "cross",
       "caption": "Find the white and green edge",
       "image": {
-        "blobDigest": "sha256:26615915ea7af751b38c39130226f704e8a0d1e8a8ad775b23f89c19b4b79972",
-        "byteLength": 288547,
+        "blobDigest": "sha256:33854efad1d47f16a5fc11dafa7476af332c0fe7518bf6934cdb0c79af952fb5",
+        "byteLength": 291954,
         "width": 1240,
         "height": 952
       }
@@ -16,8 +16,8 @@
       "id": "insert",
       "caption": "Advance two moves and check the cross",
       "image": {
-        "blobDigest": "sha256:cfb0256257ac277afcefb5224204084810b83b392c57179d691823f845f4b987",
-        "byteLength": 288820,
+        "blobDigest": "sha256:d0fbb3864e60ec0b37a7268d810335b1084806f854ce2f32a1a6a8bb1726a484",
+        "byteLength": 292223,
         "width": 1240,
         "height": 952
       }
@@ -26,8 +26,8 @@
       "id": "rotate",
       "caption": "Inspect the right face after dragging the camera to the left",
       "image": {
-        "blobDigest": "sha256:fa9f853d807ade7054943b0e1e97234583a872c90cf7e31217675f0670719f67",
-        "byteLength": 290201,
+        "blobDigest": "sha256:61355154182e007ee827b6f9a0229a06298e1c49a2900ebeccd5989efa8f6cd8",
+        "byteLength": 293620,
         "width": 1240,
         "height": 952
       }
@@ -36,8 +36,8 @@
       "id": "pair",
       "caption": "Study Insert on the right",
       "image": {
-        "blobDigest": "sha256:a0a67f9b73c192227cf0c14f0661063f81b836e20304ff9dbd2b4eb4195603e4",
-        "byteLength": 305306,
+        "blobDigest": "sha256:20dee25630a818dc9ef1ce156c6f33a43e2c8f0bf0f22cd6940e353c58f7bb83",
+        "byteLength": 308532,
         "width": 1240,
         "height": 1023
       }
@@ -46,8 +46,8 @@
       "id": "oll",
       "caption": "Study Line",
       "image": {
-        "blobDigest": "sha256:f234ed841f1a4c6ac832db78d615c97b261e6f2b0306f5cf88a9a5bce456b89d",
-        "byteLength": 280824,
+        "blobDigest": "sha256:dd42b67bddcd46e4efde6ab2f2446c571a9f1c609d868c3c4c8f63a649459b4d",
+        "byteLength": 284151,
         "width": 1240,
         "height": 928
       }
@@ -56,8 +56,8 @@
       "id": "pll",
       "caption": "Study Adjacent corners",
       "image": {
-        "blobDigest": "sha256:6baeba6e2a45e71deda038448d1203bbb2ee6978f4e3d5fe802165ae3c758216",
-        "byteLength": 306444,
+        "blobDigest": "sha256:b551b18540ffec95711d3dc12d4306a77adfca81922e3b65812a2b5daa958e3e",
+        "byteLength": 309698,
         "width": 1240,
         "height": 997
       }

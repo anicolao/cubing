@@ -6,8 +6,8 @@
       "id": "numbered",
       "caption": "Find Sledgehammer in case 11",
       "image": {
-        "blobDigest": "sha256:c31201ee46cd3255031898e8f82a6d5278d6e81e0a9ad6c8703a629fad7a6391",
-        "byteLength": 301509,
+        "blobDigest": "sha256:835e298f4b883f4b8e1d9b610f10d09fb3c7175bc08d1b2bcc285890927cf995",
+        "byteLength": 304825,
         "width": 1240,
         "height": 1003
       }
@@ -16,8 +16,8 @@
       "id": "mirror",
       "caption": "Compare the reflected insert",
       "image": {
-        "blobDigest": "sha256:406d91645eb369aa81ac75107483daa73ade9f6b1543327794233c79611afc19",
-        "byteLength": 303818,
+        "blobDigest": "sha256:04493a9295339f1daf1ecb9c6dc644e31395a05a4fa77afd6e90790807f50356",
+        "byteLength": 307201,
         "width": 1240,
         "height": 1003
       }
@@ -26,18 +26,18 @@
       "id": "worked",
       "caption": "Study a Cross II opening and its trainer finish on a phone",
       "image": {
-        "blobDigest": "sha256:fcb52afda4671affb8754e7b56ca755cc9fbbf7992325fe4d8d591df1bf8900f",
-        "byteLength": 212750,
+        "blobDigest": "sha256:0c1442275349bb882e9b2ca84ba7ec47918b4abd181e41aca7bc302facfdf510",
+        "byteLength": 214807,
         "width": 390,
-        "height": 1932
+        "height": 1934
       }
     },
     {
       "id": "follow",
       "caption": "Follow the first route through its bottom half turn",
       "image": {
-        "blobDigest": "sha256:4e48a4062bfdb245ed804b05e675684ec2155a931858e0bfd8cf534462efdba2",
-        "byteLength": 365769,
+        "blobDigest": "sha256:02c31f50e8a26eb49ac2b6a5a9d54c39e695747022f2a003d5c42759beb723b6",
+        "byteLength": 368504,
         "width": 1240,
         "height": 1242
       }
