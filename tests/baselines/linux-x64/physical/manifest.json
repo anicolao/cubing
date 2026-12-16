@@ -1,0 +1,36 @@
+{
+  "browser": "160.0.8195.19",
+  "environment": "linux-x64",
+  "entries": [
+    {
+      "id": "scramble",
+      "caption": "Start from a solved physical cube",
+      "image": {
+        "blobDigest": "sha256:31d465a3850bbc4d23fce8f339dba8428a2fb98c44231a7685c8bbed33686ab4",
+        "byteLength": 256650,
+        "width": 1240,
+        "height": 920
+      }
+    },
+    {
+      "id": "armed",
+      "caption": "Follow the guided scramble with the timer stopped",
+      "image": {
+        "blobDigest": "sha256:9f2bf667c7a3f5a801b1408cfba7a3f0e9edefcb661dfcfe00c1e5f7c30914a0",
+        "byteLength": 248009,
+        "width": 1240,
+        "height": 920
+      }
+    },
+    {
+      "id": "recorded",
+      "caption": "Solve and check that setup turns were excluded",
+      "image": {
+        "blobDigest": "sha256:67dd26eb8e22f662af69d6265d3f420774e831a3076f062ef6b1878c8e85595a",
+        "byteLength": 336869,
+        "width": 1240,
+        "height": 1055
+      }
+    }
+  ]
+}

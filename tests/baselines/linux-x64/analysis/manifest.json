@@ -1,0 +1,26 @@
+{
+  "browser": "160.0.8195.19",
+  "environment": "linux-x64",
+  "entries": [
+    {
+      "id": "times",
+      "caption": "Compare actual and potential times for four phases",
+      "image": {
+        "blobDigest": "sha256:cc3d301491190cce545647da845a3f84850cfb40af562f02fa86d0fb22c9fd63",
+        "byteLength": 252628,
+        "width": 1240,
+        "height": 1128
+      }
+    },
+    {
+      "id": "corners",
+      "caption": "Expand the corner phase and follow only its four corners",
+      "image": {
+        "blobDigest": "sha256:a3296671f46063851016d3df90ecc2ca62933478621ac141718631fe9529c9d1",
+        "byteLength": 270742,
+        "width": 1240,
+        "height": 1334
+      }
+    }
+  ]
+}

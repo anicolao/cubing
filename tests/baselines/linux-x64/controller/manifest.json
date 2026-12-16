@@ -1,0 +1,76 @@
+{
+  "browser": "160.0.8195.19",
+  "environment": "linux-x64",
+  "entries": [
+    {
+      "id": "connected",
+      "caption": "Choose a nearby cube",
+      "image": {
+        "blobDigest": "sha256:c4483faca07d3eb5b634b525e5398fb892fa4c8d4b5f9c3fe3f341a16fbb4d46",
+        "byteLength": 290748,
+        "width": 1240,
+        "height": 952
+      }
+    },
+    {
+      "id": "armed",
+      "caption": "Start practice with a right turn",
+      "image": {
+        "blobDigest": "sha256:09f51ff78a677de16ec4d86b46167610207a7d907761679333cf7425591c1b5e",
+        "byteLength": 254779,
+        "width": 1240,
+        "height": 920
+      }
+    },
+    {
+      "id": "completed",
+      "caption": "Complete the cross in three turns and 1.25 seconds",
+      "image": {
+        "blobDigest": "sha256:dab4ca1ec1034c27f636610c89681632e71a7c9cbe8b0153a74993a83581b3e8",
+        "byteLength": 276163,
+        "width": 1240,
+        "height": 962
+      }
+    },
+    {
+      "id": "retry",
+      "caption": "Restore the same virtual position without undoing the physical turns",
+      "image": {
+        "blobDigest": "sha256:09f51ff78a677de16ec4d86b46167610207a7d907761679333cf7425591c1b5e",
+        "byteLength": 254779,
+        "width": 1240,
+        "height": 920
+      }
+    },
+    {
+      "id": "interrupted",
+      "caption": "Interrupt the second attempt before it can count",
+      "image": {
+        "blobDigest": "sha256:a17fc9c82998b254d4542ac24f0078cad9df2373f1491d95550bc21e4dd61844",
+        "byteLength": 280701,
+        "width": 1240,
+        "height": 985
+      }
+    },
+    {
+      "id": "saved",
+      "caption": "Reload and find just one completed attempt",
+      "image": {
+        "blobDigest": "sha256:22139e73b2710c9363328ea560a7faad1dc0f32545c795241c7d634b6dd1b583",
+        "byteLength": 41302,
+        "width": 1240,
+        "height": 920
+      }
+    },
+    {
+      "id": "replay",
+      "caption": "Replay the recorded turns through the final position",
+      "image": {
+        "blobDigest": "sha256:c04efa9ff5f5a3c0b063bec8ff6c9b600f963d07aebc4343e7b3852a52e14628",
+        "byteLength": 217837,
+        "width": 1240,
+        "height": 920
+      }
+    }
+  ]
+}

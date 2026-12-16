@@ -1,0 +1,26 @@
+{
+  "browser": "160.0.8195.19",
+  "environment": "linux-x64",
+  "entries": [
+    {
+      "id": "seed",
+      "caption": "Choose the same seed and starting number as a friend",
+      "image": {
+        "blobDigest": "sha256:380b9a5793772b7290abc92dc5f354da56cb8d3bdf584fd5e9bf129b1cffc07d",
+        "byteLength": 98259,
+        "width": 390,
+        "height": 1359
+      }
+    },
+    {
+      "id": "compare",
+      "caption": "Find the exact scramble in History without publishing the replay",
+      "image": {
+        "blobDigest": "sha256:a0e8eb96b0bfa7f6f88ffae5f4ba0f57a6104386b1bac32aeb386571ae45ac67",
+        "byteLength": 96959,
+        "width": 390,
+        "height": 1447
+      }
+    }
+  ]
+}

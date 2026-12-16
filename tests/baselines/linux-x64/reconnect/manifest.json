@@ -1,0 +1,36 @@
+{
+  "browser": "160.0.8195.19",
+  "environment": "linux-x64",
+  "entries": [
+    {
+      "id": "timeout",
+      "caption": "Retry a silent failure manually and discard expired scan results",
+      "image": {
+        "blobDigest": "sha256:6bd3fe7d0b185a32662bca90e01cf6a3dd4ee1da298b5a946d7470c49e577cf4",
+        "byteLength": 170543,
+        "width": 1240,
+        "height": 952
+      }
+    },
+    {
+      "id": "rescan",
+      "caption": "Cancel without forgetting the cube and start a new scan",
+      "image": {
+        "blobDigest": "sha256:3a620fa1c05b9d4f287d77a62218392317902df93390e0bcf8efe8e8cc5e2d89",
+        "byteLength": 171329,
+        "width": 1240,
+        "height": 952
+      }
+    },
+    {
+      "id": "ready",
+      "caption": "Connect when the saved cube wakes up",
+      "image": {
+        "blobDigest": "sha256:f8c38453727e26dded617dca50b637a40c309f08624ba731745e9186d00331d7",
+        "byteLength": 291998,
+        "width": 1240,
+        "height": 952
+      }
+    }
+  ]
+}

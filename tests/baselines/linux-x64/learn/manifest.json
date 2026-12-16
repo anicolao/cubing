@@ -1,0 +1,66 @@
+{
+  "browser": "160.0.8195.19",
+  "environment": "linux-x64",
+  "entries": [
+    {
+      "id": "cross",
+      "caption": "Find the white and green edge",
+      "image": {
+        "blobDigest": "sha256:26615915ea7af751b38c39130226f704e8a0d1e8a8ad775b23f89c19b4b79972",
+        "byteLength": 288547,
+        "width": 1240,
+        "height": 952
+      }
+    },
+    {
+      "id": "insert",
+      "caption": "Advance two moves and check the cross",
+      "image": {
+        "blobDigest": "sha256:cfb0256257ac277afcefb5224204084810b83b392c57179d691823f845f4b987",
+        "byteLength": 288820,
+        "width": 1240,
+        "height": 952
+      }
+    },
+    {
+      "id": "rotate",
+      "caption": "Inspect the right face after dragging the camera to the left",
+      "image": {
+        "blobDigest": "sha256:fa9f853d807ade7054943b0e1e97234583a872c90cf7e31217675f0670719f67",
+        "byteLength": 290201,
+        "width": 1240,
+        "height": 952
+      }
+    },
+    {
+      "id": "pair",
+      "caption": "Study Insert on the right",
+      "image": {
+        "blobDigest": "sha256:a0a67f9b73c192227cf0c14f0661063f81b836e20304ff9dbd2b4eb4195603e4",
+        "byteLength": 305306,
+        "width": 1240,
+        "height": 1023
+      }
+    },
+    {
+      "id": "oll",
+      "caption": "Study Line",
+      "image": {
+        "blobDigest": "sha256:f234ed841f1a4c6ac832db78d615c97b261e6f2b0306f5cf88a9a5bce456b89d",
+        "byteLength": 280824,
+        "width": 1240,
+        "height": 928
+      }
+    },
+    {
+      "id": "pll",
+      "caption": "Study Adjacent corners",
+      "image": {
+        "blobDigest": "sha256:6baeba6e2a45e71deda038448d1203bbb2ee6978f4e3d5fe802165ae3c758216",
+        "byteLength": 306444,
+        "width": 1240,
+        "height": 997
+      }
+    }
+  ]
+}

@@ -33,23 +33,29 @@ jobs:
       - uses: cachix/install-nix-action@v31
       - name: Check Svelte and build the web app
         run: nix develop -c bash -ec 'npm run check && npm run build'
-      - name: Verify reviewed Apple Silicon screenshots
-        if: runner.os == 'macOS'
-        run: nix develop -c npm run e2e
-      - name: Exercise Linux stories and record candidates for review
+      - name: Verify reviewed Linux screenshots and browser stories
         if: runner.os == 'Linux'
+        run: nix develop -c npm run e2e
+      - name: Capture macOS 15 screenshots for review
+        if: runner.os == 'macOS'
         run: nix develop -c npm run e2e:candidate
       - uses: actions/upload-artifact@v4
-        if: failure() || runner.os == 'Linux'
+        if: runner.os == 'macOS'
         with:
-          name: browser-results-${{ matrix.os }}
+          name: macos-15-candidate
           include-hidden-files: true
-          path: |
-            test-results/
-            .e2e/candidate/
+          path: .e2e/candidate/
       - name: Check Firebase rules and multi-user flows
         run: |
           nix develop -c bash -ec 'VITE_FIREBASE_EMULATORS=true npm run build'
           nix develop .#firebase -c firebase emulators:exec --non-interactive \
             --project demo-cubing --only auth,firestore,database \
             'node tests/firebase/seed.mjs && node --test tests/firebase/rules.test.mjs && nix develop -c node_modules/.bin/playwright test -c tests/firebase/playwright.config.ts'
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: browser-results-${{ matrix.os }}
+          include-hidden-files: true
+          path: |
+            test-results/
+            *-debug.log

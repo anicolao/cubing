@@ -1,3 +1,4 @@
+import { environment as env } from '../environment.mjs'
 import { test, expect, type Page, type TestInfo } from '@playwright/test'
 import { StepInventory, identifyPng, comparePng, type Image } from '@anicolao/e2e'
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
@@ -5,7 +6,6 @@ import suite from '../suite.json' with { type: 'json' }
 type Entry = { id: string; caption: string; image: Image }
 export function story(page: Page, info: TestInfo, name: keyof typeof suite, title: string) {
   const inventory = new StepInventory(suite[name])
-  const env = process.platform + '-' + process.arch
   const candidate = process.env.CANDIDATE === '1'
   const dir = (candidate ? '.e2e/candidate/' : 'tests/baselines/') + env + '/' + name
   const entries: Entry[] = []

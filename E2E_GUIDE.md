@@ -49,7 +49,7 @@ The [orientation story](tests/e2e/reliability.spec.ts) selects white up and gree
 
 The Firebase browser suite brings two offline solvers on the same account back online in both orders. It clears local recordings, revision indexes and grip preferences and checks that Firestore restores the results. The last committed grip wins. The emulator rules suite denies publication of incomplete times.
 
-[CI](.github/workflows/check.yml) builds with Nix on Apple Silicon and x86-64 Linux, runs type checks, the desktop package tests, browser stories and the Firebase emulator suites. Apple Silicon compares exact PNGs. Linux records candidates for review until a baseline is approved. No credentials are required. Deploy changed rules from an authenticated maintainer shell after emulator checks so PRs can use the production backend. See [release verification](BACKEND.md#production-release-verification).
+[CI](.github/workflows/check.yml) builds with Nix on Apple Silicon and x86-64 Linux, runs type checks, the desktop package tests, browser stories and the Firebase emulator suites. Both runners compare every screenshot with the approved PNG for their platform. A failed run uploads diagnostics. Approval remains manual. No credentials are required. Deploy changed rules from an authenticated maintainer shell after emulator checks so PRs can use the production backend. See [release verification](BACKEND.md#production-release-verification).
 
 ## Reproducible scramble tests
 
@@ -62,7 +62,7 @@ Run the Firebase suite below to test two devices resuming the same account’s s
 ## Review visual changes
 
 1. Run `npm run e2e:candidate` after building. Inspect the generated walkthroughs and PNGs in `.e2e/candidate/`. Compare the cube orientation, emphasis, wording, controls and layout with the accepted stories.
-2. Fix unintended differences. For a deliberate change, run `npm run e2e:accept` after review. Check the manifest and README changes in Git.
+2. Fix unintended differences. For a deliberate change, run `npm run e2e:accept` after review. Check the manifest and README changes in Git. To review a hosted run, download its candidate folder into `.e2e/candidate/` and inspect every image. Use `npm run e2e:accept -- linux-x64` for a reviewed x86-64 Linux candidate from a different host. Run the strict suite on the originating platform after committing the baseline.
 3. Run `npm run e2e` independently against the accepted files. Inspect failure artifacts under `test-results/`. Never loosen the comparison or regenerate during verification.
 
 For this small first suite we keep each environment’s reviewed PNGs alongside its manifest and generated walkthrough, following the Food layout. This keeps review usable without access to a separate release store. Use distinct baselines for macOS and Linux. An unrecorded environment needs a reviewed candidate before it can pass.

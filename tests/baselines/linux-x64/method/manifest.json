@@ -1,0 +1,66 @@
+{
+  "browser": "160.0.8195.19",
+  "environment": "linux-x64",
+  "entries": [
+    {
+      "id": "library",
+      "caption": "Choose a starting method in Practice",
+      "image": {
+        "blobDigest": "sha256:6042aaafb1ec8545ec93cd2287d6284e7bba0395ebca3880e2194949deaafa28",
+        "byteLength": 106822,
+        "width": 1240,
+        "height": 944
+      }
+    },
+    {
+      "id": "edit",
+      "caption": "Set the white cross target and name its split",
+      "image": {
+        "blobDigest": "sha256:5cfb4739d05214e2d87e6d3a3e679ce2f8fbc03dab02fa05f0e500a418d5e2c2",
+        "byteLength": 112318,
+        "width": 1240,
+        "height": 944
+      }
+    },
+    {
+      "id": "result",
+      "caption": "Solve the cross and check the split",
+      "image": {
+        "blobDigest": "sha256:333cf342bc57c1d6781e103524811adea211d4e5ea676a660baab8496a4b9580",
+        "byteLength": 281551,
+        "width": 1240,
+        "height": 962
+      }
+    },
+    {
+      "id": "boundary",
+      "caption": "Jump to the last turn of the cross",
+      "image": {
+        "blobDigest": "sha256:75172f927104d70a04b920169e7a8e881e12311f87ee6abcab850aea93c882fc",
+        "byteLength": 220678,
+        "width": 1240,
+        "height": 920
+      }
+    },
+    {
+      "id": "shortest",
+      "caption": "Compare the shortest legal cross with the recorded moves",
+      "image": {
+        "blobDigest": "sha256:ee86da0949a80123a5ee974bc90f95f444425de6f20898358dafd71fb69c93be",
+        "byteLength": 243741,
+        "width": 1240,
+        "height": 983
+      }
+    },
+    {
+      "id": "compare",
+      "caption": "Compare the same moves with Roux without changing history",
+      "image": {
+        "blobDigest": "sha256:80b29f247623deb8c1d5acae281b7c14400c62b121d971636cd24763afc92098",
+        "byteLength": 218968,
+        "width": 1240,
+        "height": 920
+      }
+    }
+  ]
+}
