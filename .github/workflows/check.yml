@@ -33,18 +33,8 @@ jobs:
       - uses: cachix/install-nix-action@v31
       - name: Check Svelte and build the web app
         run: nix develop -c bash -ec 'npm run check && npm run build'
-      - name: Verify reviewed Linux screenshots and browser stories
-        if: runner.os == 'Linux'
+      - name: Verify browser stories against reviewed screenshots
         run: nix develop -c npm run e2e
-      - name: Capture macOS 15 screenshots for review
-        if: runner.os == 'macOS'
-        run: nix develop -c npm run e2e:candidate
-      - uses: actions/upload-artifact@v4
-        if: runner.os == 'macOS'
-        with:
-          name: macos-15-candidate
-          include-hidden-files: true
-          path: .e2e/candidate/
       - name: Check Firebase rules and multi-user flows
         run: |
           nix develop -c bash -ec 'VITE_FIREBASE_EMULATORS=true npm run build'

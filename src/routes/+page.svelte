@@ -451,6 +451,7 @@
     }
   }
   function key(e: KeyboardEvent) {
+    if (!ready) return
     if (e.target instanceof HTMLTextAreaElement) return
     if (e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement) return
     if (popup || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
@@ -587,6 +588,16 @@
 </script>
 
 <svelte:window onkeydown={key} />
+{#if !ready}
+  <main>
+    {#if storageError}
+      <div role="alert" class="warning">{storageError}</div>
+      <button class="outline" onclick={() => location.reload()}>Retry opening trainer</button>
+    {:else}
+      <p role="status">Opening practice history…</p>
+    {/if}
+  </main>
+{:else}
 <header>
   <div class="bar">
     <button class="brand" onclick={() => (robotOpen ? go('Robot') : navigate('Learn'))}>
@@ -1034,6 +1045,7 @@
     </div>
   {/if}
 </main>
+{/if}
 
 {#snippet notationLink()}
   <button class="link" onclick={() => open('notation')}><HelpCircle size={15} /> Notation</button>

@@ -65,7 +65,7 @@ Run the Firebase suite below to test two devices resuming the same account’s s
 2. Fix unintended differences. For a deliberate change, run `npm run e2e:accept` after review. Check the manifest and README changes in Git. To review a hosted run, download its candidate folder into `.e2e/candidate/` and inspect every image. Use `npm run e2e:accept -- linux-x64` for a reviewed x86-64 Linux candidate from a different host. Run the strict suite on the originating platform after committing the baseline.
 3. Run `npm run e2e` independently against the accepted files. Inspect failure artifacts under `test-results/`. Never loosen the comparison or regenerate during verification.
 
-For this small first suite we keep each environment’s reviewed PNGs alongside its manifest and generated walkthrough, following the Food layout. This keeps review usable without access to a separate release store. Use distinct baselines for macOS and Linux. An unrecorded environment needs a reviewed candidate before it can pass.
+For this small first suite we keep each environment’s reviewed PNGs alongside its manifest and generated walkthrough, following the Food layout. This keeps review usable without access to a separate release store. Use distinct baselines for macOS and Linux. [Environment selection](tests/environment.mjs) keeps the original macOS 26 captures in `darwin-arm64` and separates macOS 15 in `darwin-arm64-kernel24`. The host renderer changes some edge pixels even with the same pinned Chromium. An unrecorded environment needs a reviewed candidate before it can pass.
 
 ## Firebase rules
 

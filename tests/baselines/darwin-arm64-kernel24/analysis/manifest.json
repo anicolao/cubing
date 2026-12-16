@@ -1,0 +1,26 @@
+{
+  "browser": "160.0.8195.19",
+  "environment": "darwin-arm64-kernel24",
+  "entries": [
+    {
+      "id": "times",
+      "caption": "Compare actual and potential times for four phases",
+      "image": {
+        "blobDigest": "sha256:1efb0c1b48df7ea4964c2f63820d98104f3968c0ef56cc040edb50ff3a8e002c",
+        "byteLength": 248496,
+        "width": 1240,
+        "height": 1128
+      }
+    },
+    {
+      "id": "corners",
+      "caption": "Expand the corner phase and follow only its four corners",
+      "image": {
+        "blobDigest": "sha256:8bd5dd9eccfc4b467f46b1ac6d55767f4c8399a291e205006838b1c78bfa2eb5",
+        "byteLength": 266986,
+        "width": 1240,
+        "height": 1334
+      }
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "browser": "160.0.8195.19",
+  "environment": "darwin-arm64-kernel24",
+  "entries": [
+    {
+      "id": "seed",
+      "caption": "Choose the same seed and starting number as a friend",
+      "image": {
+        "blobDigest": "sha256:52fba9aa2a8bb9ffe36ac011b578313955582ba66400f273a20ec14eb8129ea4",
+        "byteLength": 96917,
+        "width": 390,
+        "height": 1359
+      }
+    },
+    {
+      "id": "compare",
+      "caption": "Find the exact scramble in History without publishing the replay",
+      "image": {
+        "blobDigest": "sha256:6de6cc747319d0690535eafb6565b70a5bec0bc20f2af7224b89845756e16619",
+        "byteLength": 97629,
+        "width": 390,
+        "height": 1447
+      }
+    }
+  ]
+}
