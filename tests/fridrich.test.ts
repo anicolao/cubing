@@ -13,8 +13,19 @@ import {
   recognitionSet,
   reflect
 } from '../src/lib/fridrich.ts'
-import { basics, courses } from '../src/lib/lessons.ts'
-import { algorithmSets } from '../src/lib/spaced.ts'
+import { newReview } from '../src/lib/review.ts'
+import {
+  freeOpening,
+  pairCheckpoints,
+  movesFrom,
+  resolve,
+  reviewIndex,
+  satisfies,
+  trainingStart
+} from '../src/lib/book.ts'
+import { validate } from '../src/lib/validateBook.ts'
+import { basics, bundled, courses } from '../src/lib/lessons.ts'
+import { algorithmSets, listed, matches, matchedAnswer, drillTurn } from '../src/lib/spaced.ts'
 import last from '../data/fridrich-last-layer.json' with { type: 'json' }
 
 // Compare just the stickers on the target pair, ignoring AUF and the last layer.
@@ -142,4 +153,168 @@ test('the shared board accepts the written D2, then allows a D2 restart', () => 
   board = change(change(board, { turn: "D'" }), { turn: "D'" })
   assert.equal(board.round, 1)
   assert.deepEqual(project(board).state, c.start)
+})
+
+test("Alex's F2L introduces each position once in cumulative mirror groups", () => {
+  const book = bundled.find((b) => b.id === 'alex-f2l')!
+  validate(book)
+  const { courses, sets } = resolve(book)
+  const cases = courses.flat()
+  const expected = new Map(
+    recognitionSet.map((c) => [
+      c.title.split(' ·')[0].slice(4).replace('a', '').replace(' mirror', 'm'),
+      key(c.start)
+    ])
+  )
+  assert.equal(sets.length, 22)
+  assert.deepEqual(
+    sets[0].cases.map((c) => c.moves.join(' ')),
+    ["R U R'", "F' U' F"]
+  )
+  let seen = 0
+  const body = (m: string[]) => (m[0][0] === 'U' ? m.slice(1) : m)
+  assert.deepEqual(
+    courses.map((c) => c.length),
+    [4, 8, 10, 6, 5, 8]
+  )
+  assert.deepEqual(
+    courses[0].map((c) => c.title.split(' · ')[1]),
+    ['Right Join', 'Front Join', 'Right Insert', 'Front Insert']
+  )
+  for (const [i, chapter] of courses.entries()) {
+    let size = 0
+    for (const c of chapter) {
+      const length = c.moves.length - Number(c.moves[0][0] === 'U')
+      assert.ok(length >= size, c.title)
+      size = length
+      if (!i || i === 5) continue
+      const piece = (id: string) =>
+        pieceSlots.find(
+          (p) =>
+            p
+              .map((j) => c.start[j])
+              .sort()
+              .join('') === id
+        )!
+      const e = stickers[piece('12')[0]].pos
+      const corner = stickers[piece('123')[0]].pos
+      const adjacent = e[0] * corner[0] + e[2] * corner[2] === 1
+      assert.equal(corner[1] < 1 ? 3 : e[1] < 1 ? 4 : adjacent ? 1 : 2, i, c.title)
+    }
+  }
+  for (const [index, set] of sets.entries()) {
+    const added = set.cases.slice(seen)
+    assert.deepEqual(set.cases, cases.slice(0, set.cases.length))
+    assert.equal(added.length, ['case-2', 'case-5', 'case-7'].includes(added[0].id) ? 1 : 2)
+    const mirrored = reflect(added[0].moves)
+    assert.ok(
+      listed(added[1] ?? added[0]).some((m) => m.join(' ') === mirrored.join(' ')),
+      added[0].title
+    )
+    for (const c of added) {
+      assert.equal(c.group, set.name)
+      assert.equal(reviewIndex(sets, c), index)
+      const id = c.id.slice(5)
+      assert.equal(key(c.start), expected.get(id), c.title)
+      expected.delete(id)
+      assert.equal(c.flexibleInsert, true)
+      const preferred = body(c.moves)
+      if (preferred.length > 3 && preferred[0][0] === 'F') {
+        assert.ok(
+          !listed(c)
+            .map(body)
+            .some((m) => m[0][0] === 'R' && m.length === preferred.length)
+        )
+      }
+      const setup = c.moves.slice(0, -3)
+      assert.ok(['RU', 'FU'].some((faces) => setup.every((t) => faces.includes(t[0]))))
+      assert.ok(["R U R'", "R U' R'", "F' U F", "F' U' F"].includes(c.moves.slice(-3).join(' ')))
+      seen++
+    }
+  }
+  assert.equal(expected.size, 0)
+  assert.equal(seen, 41)
+  assert.equal(
+    cases.reduce((n, c) => n + c.moves.length - Number(c.moves[0][0] === 'U'), 0),
+    294
+  )
+})
+
+test("Alex's free U accepts searching for the angle, then requires a listed solution", () => {
+  const { courses } = resolve(bundled.find((b) => b.id === 'alex-f2l')!)
+  const turns = (moves: string[]) => quarters(moves).map((token, time) => ({ token, time }))
+  for (const c of courses.flat()) {
+    assert.equal(c.freeFace, 'U')
+    for (const [i, offset] of [[], ['U'], ['U2'], ["U'"]].entries()) {
+      const start = trainingStart(c, () => i / 4)
+      assert.deepEqual(start, apply(offset, c.start))
+      for (const written of listed(c)) {
+        const answer = movesFrom(c, start, written)
+        assert.ok(satisfies(apply(answer, start), c.target ?? c.goal), c.title)
+        const search = turns(['U', "U'", 'U', 'U', 'U', 'U', ...inverse(offset), ...written])
+        assert.ok(matchedAnswer(c, start, search), c.title)
+        const detour = turns([...answer.slice(0, -1), 'L', "L'", ...answer.slice(-1)])
+        assert.equal(matchedAnswer(c, start, detour), undefined, c.title)
+      }
+    }
+  }
+  const right = courses[0][0].moves
+  assert.ok(!matches(right, turns(['U', ...right]), 'U'))
+  assert.ok(!matches(right, turns(['U', "U'", ...right])))
+})
+
+test('Every longer route can stop at a previously taught F2L position', () => {
+  const { courses } = resolve(bundled.find((b) => b.id === 'alex-f2l')!)
+  for (const [index, chapter] of courses.entries())
+    for (const lesson of chapter) {
+      const stops = pairCheckpoints(lesson, courses)
+      if (!index) {
+        assert.deepEqual(stops, [])
+        continue
+      }
+      assert.equal(
+        stops.at(-1)!.lesson,
+        courses[0].find((c) => key(c.start) === key(apply(lesson.moves.slice(0, -3), lesson.start)))
+      )
+      if (index === 5 && lesson.id !== 'case-15m') {
+        assert.equal(stops.length, 2)
+        assert.equal(stops[0].at - freeOpening(lesson), 3)
+        assert.ok(!courses[0].includes(stops[0].lesson))
+      }
+      for (const { lesson: known, at } of stops) {
+        assert.equal(key(apply(lesson.moves.slice(0, at), lesson.start)), key(known.start))
+        assert.ok(courses.flat().indexOf(known) < courses.flat().indexOf(lesson))
+      }
+    }
+  const alternate = resolve(
+    bundled.find((b) => b.id === 'alex-f2l')!,
+    { 'case-15m': 1 }
+  )
+  const combined = alternate.courses.flat().find((c) => c.id === 'case-15m')!
+  assert.equal(combined.moves.length, 9)
+  assert.deepEqual(pairCheckpoints(combined, alternate.courses), [])
+})
+
+test('Spaced accepts a solving U2 or extra U turns inside an insert without recommending it', () => {
+  const { courses } = resolve(bundled.find((b) => b.id === 'alex-f2l')!)
+  for (const c of courses[0].slice(2)) {
+    const start = apply(['U2'], c.start)
+    const [open, , close] = c.moves.slice(-3)
+    const turns = (moves: string[]) => moves.map((token, time) => ({ token, time }))
+    const accepted = [open, 'U', "U'", "U'", "U'", close]
+    const actual = matchedAnswer(c, start, turns(accepted))!
+    assert.deepEqual(actual, [open, 'U2', close])
+    assert.ok(!listed(c).some((m) => m.includes('U2')))
+    assert.equal(matchedAnswer({ ...c, flexibleInsert: false }, start, turns(accepted)), undefined)
+    assert.equal(matchedAnswer(c, c.start, turns(accepted)), undefined)
+    assert.equal(matchedAnswer(c, start, turns([open, 'U', close])), undefined)
+    assert.equal(matchedAnswer(c, start, turns(['L', "L'", ...accepted])), undefined)
+    let review = newReview(start)
+    for (const token of accepted) {
+      review = drillTurn(review, actual, token, c)
+      assert.deepEqual(review.undo, [])
+    }
+    assert.equal(review.cursor, actual.length)
+    assert.ok(reached(review.state, 'pair'))
+  }
 })

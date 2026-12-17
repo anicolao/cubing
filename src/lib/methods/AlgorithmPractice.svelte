@@ -2,14 +2,15 @@
   import { orientation } from '../ui/orientation.ts'
   const facing = orientation()
   import { untrack } from 'svelte'
-  import { apply, move, reached } from '../cube.ts'
+  import { apply, move, solved } from '../cube.ts'
   import { newReview, reviewTurn } from '../review.ts'
   import { playback } from '../ui/playback.svelte.ts'
   import CubeViewport from '../ui/CubeViewport.svelte'
   import TurnPad from '../ui/TurnPad.svelte'
-  import { openSlots, type Appearance } from '../focus.ts'
+  import { openSlots, paint, type Appearance } from '../focus.ts'
   let {
     f2l,
+    constraints,
     setup,
     answer,
     appearance,
@@ -17,6 +18,7 @@
     close
   }: {
     f2l: boolean
+    constraints: string
     setup: string[]
     answer: string[]
     appearance: Appearance
@@ -26,7 +28,9 @@
   let review = $state.raw(newReview(apply(untrack(() => setup))))
   const player = playback(() => ({ moves: answer, position: review.state }))
   let free = $state(false)
-  const done = $derived(free ? reached(review.state, 'pair') : review.cursor === answer.length)
+  const shown = $derived(paint(review.state, appearance.background))
+  const remaining = $derived(shown.filter((v, i) => constraints[i] === '1' && v !== solved[i]).length)
+  const done = $derived(free ? remaining === 0 : review.cursor === answer.length)
   let hints = $state(false)
   function restart() {
     player.state.motion = null
@@ -46,39 +50,40 @@
   <CubeViewport {player} position={review.state} {appearance} physical={false}>
     <div role="status">
       {#if done}Solved!
-      {:else if free}To finish · {openSlots(review.state).join(' · ')}
+      {:else if free && f2l && openSlots(shown).length}To finish · {openSlots(shown).join(' · ')}
+      {:else if free}{remaining} target {remaining === 1 ? 'sticker' : 'stickers'} remaining
       {:else if review.undo.length}Undo with {review.undo.at(-1)}
       {:else if review.half}Repeat {review.half}
       {:else}{review.cursor} / {answer.length} moves{/if}
     </div>
   </CubeViewport>
   <div class="tools">
-    {#if f2l}
-      <div class="toggle" role="group" aria-label="Practice goal">
-        <button
-          class:active={!free}
-          aria-pressed={!free}
-          onclick={() => {
-            free = false
-            restart()
-          }}
-        >
-          Exact moves
-        </button>
-        <button
-          class:active={free}
-          aria-pressed={free}
-          onclick={() => {
-            free = true
-            restart()
-          }}
-        >
-          Any solution
-        </button>
-      </div>
-    {/if}
+    <div class="toggle" role="group" aria-label="Practice goal">
+      <button
+        class:active={!free}
+        aria-pressed={!free}
+        onclick={() => {
+          free = false
+          restart()
+        }}
+      >
+        Exact moves
+      </button>
+      <button
+        class:active={free}
+        aria-pressed={free}
+        onclick={() => {
+          free = true
+          restart()
+        }}
+      >
+        Any solution
+      </button>
+    </div>
     <p>
-      {#if free}Insert the pair your way. Restore the cross and all four slots, including hidden pieces.
+      {#if free && f2l}Insert the pair your way. Restore the cross and all four slots, including hidden
+        pieces.
+      {:else if free}Match the selected colours to their centres. Keep any protected layers solved.
       {:else}Follow the algorithm with your connected cube or the buttons.{/if} Keep {facing().hold}.
     </p>
     <TurnPad rows {turn} disabled={done} />

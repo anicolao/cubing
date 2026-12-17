@@ -10,8 +10,13 @@ type Run = { owner: string; key: string; id: string; order: number; results: Res
 // chronological replay because every following EMA can change.
 export function loadDeck(owner: string, set: Deck, limit: number, selected: string) {
   const key = setKey(set.course, set.id)
-  // Regrade earlier sessions that compared turns to a single algorithm.
-  const signature = JSON.stringify(set.cases.map((l) => [l.freeFace, reviewSkills(l)]))
+  // Regrade free-face sessions using the net opening rotation.
+  const signature = JSON.stringify(
+    set.cases.map((l) => [
+      l.freeFace && (l.flexibleInsert ? 'insert-' : 'net-') + l.freeFace,
+      reviewSkills(l)
+    ])
+  )
   return transaction(['attempts', 'profiles', 'decks', 'runs'], 'readwrite', async (tx) => {
     const profiles = tx.objectStore('profiles'),
       decks = tx.objectStore('decks'),

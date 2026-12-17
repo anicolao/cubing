@@ -1,4 +1,4 @@
-import { identity } from './focus.ts'
+import { identity, stickerKey } from './focus.ts'
 import { solved, pieces, pieceSlots, faces, type Turn } from './cube.ts'
 import { faceColours, splitSearch, type Split, type analyseInFrame } from './method.ts'
 import { notation } from './pace.ts'
@@ -68,8 +68,10 @@ export function phasePieces(mask: string, previous?: string) {
     // Two stickers already fix the entire piece. For instance, keep
     // previously placed cross edges muted during F2L.
     if (before.length >= 2 || selected.every((j) => before.includes(j))) continue
-    if (selected.length >= 2) {
+    if (selected.length === piece.length) {
       focus.add(identity(solved, piece))
+    } else if (selected.length === 2) {
+      for (const j of selected) focus.add(stickerKey(identity(solved, piece), solved[j]))
     } else {
       // With just one required colour any matching, unlabelled cubie can
       // fill the slot, including when a custom mask requests only one.
@@ -79,12 +81,16 @@ export function phasePieces(mask: string, previous?: string) {
           candidate.some((j) => solved[j] === solved[selected[0]]) &&
           candidate.filter((j) => mask[j] === '1').length < 2
         )
-          focus.add(identity(solved, candidate))
+          focus.add(stickerKey(identity(solved, candidate), solved[selected[0]]))
       }
     }
   }
   return focus
 }
 export function visibleTiles(state: number[], focus: Set<number>) {
-  return pieces.map((piece) => piece.length === 1 || focus.has(identity(state, piece)))
+  return pieces.map((piece, j) => {
+    if (piece.length === 1) return true
+    const id = identity(state, piece)
+    return focus.has(id) || focus.has(stickerKey(id, state[j]))
+  })
 }

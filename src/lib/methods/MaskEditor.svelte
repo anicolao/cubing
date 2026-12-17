@@ -1,35 +1,69 @@
 <script lang="ts">
   import { names, presets, validFocus } from '../focus.ts'
+  import { facelets, partial, slots } from '../facelets.ts'
+  import { faces } from '../cube.ts'
   import TargetNet from './TargetNet.svelte'
   let { mask, change, reset }: { mask: string; change: (s: string) => void; reset: () => void } =
     $props()
-  const shown = $derived(names.filter((_, i) => mask[i] === '1'))
+  const bits = $derived(facelets(mask))
+  const count = $derived(bits.split('1').length - 1)
+  let unit = $state<'cubie' | 'facelet'>()
+  const pieces = $derived((unit ?? (partial(bits) ? 'facelet' : 'cubie')) === 'cubie')
+  const shown = $derived(
+    slots.flatMap((slot, i) => {
+      const selected = slot.filter((j) => bits[j] === '1')
+      if (!selected.length) return []
+      return [
+        names[i] +
+          (selected.length === slot.length
+            ? ''
+            : ' (' + selected.map((j) => faces[Math.floor(j / 9)]).join('') + ')')
+      ]
+    })
+  )
 </script>
 
 <details>
-  <summary>Edit cubie mask <span>{shown.length} of 20 in focus</span></summary>
+  <summary>Edit mask <span>{count} of 48 facelets in focus</span></summary>
   <div class="panel">
-    <TargetNet bind:mask={() => mask, change} pieces editing last={false} />
+    <TargetNet bind:mask={() => mask, change} {pieces} editing last={false} />
     <div>
-      <b>Pieces to keep</b>
+      <div class="toggle" role="group" aria-label="Select by">
+        <button class:active={pieces} aria-pressed={pieces} onclick={() => (unit = 'cubie')}>
+          Cubies
+        </button>
+        <button class:active={!pieces} aria-pressed={!pieces} onclick={() => (unit = 'facelet')}>
+          Facelets
+        </button>
+      </div>
       <p>
-        Pick any sticker to toggle the whole cubie. The net shows each piece in its solved position.
-        Centres always stay visible.
+        Pick {pieces ? 'whole pieces' : 'individual stickers'} in their solved positions. The colours you select
+        stay fixed in scrambled practice. Centres stay visible.
       </p>
       <select
-        aria-label="Cubie preset"
+        aria-label="Mask preset"
         value=""
         onchange={(e) => {
           change(e.currentTarget.value)
+          unit = undefined
           e.currentTarget.value = ''
         }}
       >
         <option disabled value="">Choose a preset…</option>
         {#each Object.entries(presets) as [name, bits]}<option value={bits}>{name}</option>{/each}
       </select>
-      <button class="link" onclick={reset}>Reset mask</button>
+      <button class="link" onclick={() => change('0'.repeat(54))}>Clear</button>
+      <button
+        class="link"
+        onclick={() => {
+          unit = undefined
+          reset()
+        }}
+      >
+        Reset mask
+      </button>
       <p class:invalid={!validFocus(mask)}>
-        {shown.length ? shown.join(' · ') : 'Select at least one cubie.'}
+        {shown.length ? shown.join(' · ') : 'Select at least one facelet.'}
       </p>
     </div>
   </div>

@@ -6,8 +6,8 @@
       "id": "sets",
       "caption": "Select Basic F2L with the cube",
       "image": {
-        "blobDigest": "sha256:712f60d282f3fe6bfc16e1314fb7270929f2154a42553dbcd07e6037824c1c14",
-        "byteLength": 116572,
+        "blobDigest": "sha256:2e6efe014284e4fef8e2a24aff0a384c5faeff826edeab274e1667431f23dc6b",
+        "byteLength": 120920,
         "width": 1240,
         "height": 920
       }
@@ -16,8 +16,8 @@
       "id": "ready",
       "caption": "Start with R and ignore a turn during the countdown",
       "image": {
-        "blobDigest": "sha256:966d8c7e0fee825c6452f1ac7b49aa539411ac1d24cb75eee09c0d2c92e65b31",
-        "byteLength": 198992,
+        "blobDigest": "sha256:61848b8c21807ea0dca4ca0d60f0e9479788647085f94acc560e3879456d33b5",
+        "byteLength": 201340,
         "width": 1240,
         "height": 920
       }
@@ -26,8 +26,8 @@
       "id": "recognize",
       "caption": "Reveal the case without a name or solution",
       "image": {
-        "blobDigest": "sha256:d9669588423d7b77bf65762b918b8ae98344193a356e660b41c20c99c32c1f41",
-        "byteLength": 241710,
+        "blobDigest": "sha256:ac84d99bd676cc79e4ae1ab3c3afb3a6cb75c6d1fd5f1d87d9eca2de31927b5a",
+        "byteLength": 247514,
         "width": 1240,
         "height": 920
       }
@@ -36,8 +36,8 @@
       "id": "solved",
       "caption": "See the time to first turn and the time between turns",
       "image": {
-        "blobDigest": "sha256:e2d56faa764193733f105535d7faf6ed3cd120f8f4477fb20333ea1780bf4f41",
-        "byteLength": 213383,
+        "blobDigest": "sha256:19ffe2cba64d3693dad66410b5b1ec1fc82bfe8110698367a64fcf0949379089",
+        "byteLength": 215739,
         "width": 1240,
         "height": 920
       }
@@ -46,8 +46,8 @@
       "id": "correct",
       "caption": "Undo a wrong move and keep the failure",
       "image": {
-        "blobDigest": "sha256:883408a2f2c85abfc3d0da04d422dac104e8a88787c7a90823b1ee01c4526f2d",
-        "byteLength": 241832,
+        "blobDigest": "sha256:ccdb4b046f6edf7ffe1c72c90f0a9f345a3b9ab7d49e2d00ccbe904593ba1cbd",
+        "byteLength": 247734,
         "width": 1240,
         "height": 920
       }
@@ -66,10 +66,10 @@
       "id": "cumulative",
       "caption": "Restore the set and inspect its running averages on a phone",
       "image": {
-        "blobDigest": "sha256:b631665e243678f80df7f67cf944bca0be10be0cbe83f21b8546e1c5d15ab694",
-        "byteLength": 135688,
+        "blobDigest": "sha256:4d5accf4af12e6bbaec492f38ae2616312e339291ebea64e59d8e911b7d51c1c",
+        "byteLength": 141014,
         "width": 390,
-        "height": 1660
+        "height": 1744
       }
     }
   ]

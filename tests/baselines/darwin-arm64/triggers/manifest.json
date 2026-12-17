@@ -26,8 +26,8 @@
       "id": "line",
       "caption": "Find the same four moves between the two front turns in Line",
       "image": {
-        "blobDigest": "sha256:cc4c927c267a6b5902b121e390dd91201f12c5714f85a80f3c17ff718f32879b",
-        "byteLength": 280071,
+        "blobDigest": "sha256:fb31d9f3a7ac8b89cb6a95c5c9c00d921b34312a3367a859df5791276157cf19",
+        "byteLength": 279716,
         "width": 1240,
         "height": 928
       }
@@ -36,20 +36,20 @@
       "id": "repeat",
       "caption": "Compare both U2 inserts in Chameleon on a phone",
       "image": {
-        "blobDigest": "sha256:93f5f7ebe7ab766d58536cb4c1793de3b5078f715075d882afc9c8e5828680cc",
-        "byteLength": 186309,
+        "blobDigest": "sha256:fee907468752ce353cf5ef3931f6dedd52fc5ef11b7cba5f18b9fcb0ee013171",
+        "byteLength": 187874,
         "width": 390,
-        "height": 1616
+        "height": 1649
       }
     },
     {
       "id": "sledgehammer",
       "caption": "Join the sexy move to Sledgehammer in OLL 33",
       "image": {
-        "blobDigest": "sha256:e36fe01295f36115c24925045348f827b2a09913fa7848f4890246811d7dccf9",
-        "byteLength": 279286,
+        "blobDigest": "sha256:eed749d4695b013db70c8d289fd996da2a558c0432d258ef4845952e8a9c51e5",
+        "byteLength": 289656,
         "width": 1240,
-        "height": 914
+        "height": 947
       }
     }
   ]

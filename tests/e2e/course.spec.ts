@@ -1,5 +1,7 @@
+import { firstRecording } from '../history.ts'
 import { story } from './story.ts'
-import { courses } from '../../src/lib/lessons.ts'
+import { resolve } from '../../src/lib/book.ts'
+import { bundled, courses } from '../../src/lib/lessons.ts'
 import { apply, solved, colors } from '../../src/lib/cube.ts'
 import { test, expect } from '@playwright/test'
 import { simulateRadio, emit } from '../radio.ts'
@@ -269,6 +271,7 @@ test('A picked mask survives reload and randomized virtual practice still awards
   for (const turn of moves) await click(turn)
   await expect(cube).toHaveAttribute('data-state', apply(moves, Array.from(start, Number)).join(''))
   await expect(page.getByText('Case complete')).toBeVisible()
+  await expect.poll(async () => (await firstRecording(page))?.start.join('')).toEqual(start)
   await click('Retry')
   await expect(cube).not.toHaveAttribute('data-state', start)
   await click('Learn')
@@ -288,23 +291,29 @@ test('Spaced practice keeps one shuffled background for the entire problem', asy
   await click('Save draft')
   await click('Open New course')
   await click('Spaced repetition')
+  await expect(page.getByLabel('Shuffle unrelated stickers')).toBeChecked()
+  const mask = page.getByLabel('Mask unrelated stickers')
+  await mask.check()
   await click('Start 2 problems')
   const cube = page.locator('[data-state]')
   await expect(cube).toBeVisible({ timeout: 3500 })
   const start = (await cube.getAttribute('data-state'))!
   expect(start).not.toBe(apply(['R', "U'", "R'"]).join(''))
+  await expect(cube.locator('.sticker.muted').first()).toBeVisible()
+  await mask.uncheck()
+  await expect(cube.locator('.sticker.muted')).toHaveCount(0)
+  await expect(cube).toHaveAttribute('data-state', start)
   await click('R')
   await expect(cube).toHaveAttribute('data-state', apply(['R'], Array.from(start, Number)).join(''))
   await click('U')
   await click("R'")
   await expect(page.getByText('Solved!', { exact: true })).toBeVisible()
+  await expect.poll(async () => (await firstRecording(page))?.start.join('')).toEqual(start)
   await expect(cube).toBeVisible({ timeout: 4000 })
   await expect(cube).not.toHaveAttribute('data-state', start)
 })
 
-test('Yellow cross drills keep every edge in colour and mute only the four top corners', async ({
-  page
-}) => {
+test('Yellow cross drills show only the four U edge stickers and centres', async ({ page }) => {
   const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
   await page.goto('/')
   await click('Courses')
@@ -314,13 +323,13 @@ test('Yellow cross drills keep every edge in colour and mute only the four top c
   const cube = dialog.locator('[data-state]')
   for (const name of ['Dot', 'L shape', 'Line']) {
     await dialog.getByRole('button', { name: new RegExp('^' + name + ' ') }).click()
-    await expect(cube.locator('.sticker.muted')).toHaveCount(12)
+    await expect(cube.locator('.sticker.muted')).toHaveCount(44)
     await expect(cube.locator('.sticker[fill="' + colors[0] + '"]')).toHaveCount(5)
   }
   await click('Practice algorithm')
   for (const turn of ['F', 'R', 'U', "R'", "U'", "F'"]) {
     await dialog.getByRole('button', { name: turn, exact: true }).click()
-    await expect(cube.locator('.sticker.muted')).toHaveCount(12)
+    await expect(cube.locator('.sticker.muted')).toHaveCount(44)
     await expect(cube.locator('.sticker[fill="' + colors[0] + '"]')).toHaveCount(5)
   }
   await expect(dialog).toContainText('Solved!')
@@ -348,7 +357,7 @@ test('Recognise an algorithm in the grid, practise it and return to the same pag
       'data-state',
       courses[2][0].start.join('')
     )
-    await expect(line.locator('.sticker.muted')).toHaveCount(8)
+    await expect(line.locator('.sticker.muted')).toHaveCount(21)
     await checkPage()
   }
   await s.step(
@@ -685,4 +694,171 @@ test('Spaced practice accepts both listed insertions and rejects an unlisted sol
   await click('Spaced repetition')
   await page.getByRole('button', { name: /3 \/ 3 problems/ }).click()
   await expect(page.getByText('2 / 3', { exact: true })).toBeVisible()
+})
+
+test('Author one required facelet, reload it and solve by placing a different yellow edge', async ({
+  page
+}) => {
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  await page.goto('/')
+  await click('Courses')
+  await click('New course')
+  await page.getByLabel('Algorithm', { exact: true }).fill('R')
+  await expect(page.getByRole('combobox', { name: 'Goal', exact: true })).toHaveValue('mask')
+  const dialog = page.getByRole('dialog')
+  await dialog.locator('summary').filter({ hasText: 'Edit mask' }).click()
+  await click('Facelets')
+  await click('Clear')
+  await expect(page.getByRole('button', { name: 'Save draft' })).toBeDisabled()
+  await click('Up sticker 6')
+  await expect(dialog).toContainText('1 of 48 facelets')
+  await expect(dialog.getByRole('button', { name: 'Right sticker 2' })).toHaveAttribute(
+    'aria-pressed',
+    'false'
+  )
+  await click('Save draft')
+  await click('Open New course')
+  await page.reload()
+  const cube = page.locator('[data-state]')
+  await expect(cube.locator('.sticker.muted')).toHaveCount(47)
+  await click('Train this case')
+  await click('U')
+  await expect(page.getByText('Case complete')).toBeVisible()
+  await expect(cube).toHaveAttribute('data-state', apply(["R'", 'U']).join(''))
+})
+
+test('Sune recognition varies side colours, protects F2L and grades the visible scrambled cube', async ({
+  page
+}) => {
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  await page.goto('/')
+  await click('Courses')
+  await click('Algorithm library')
+  const dialog = page.getByRole('dialog')
+  await page.getByLabel('Algorithm category').selectOption('OLL')
+  await dialog
+    .getByRole('button', { name: /^Sune / })
+    .first()
+    .click()
+  const cube = dialog.locator('[data-state]')
+  await expect(cube.locator('.sticker.muted')).toHaveCount(40)
+  await expect(cube.locator('.sticker[fill="' + colors[0] + '"]')).toHaveCount(9)
+  await click('Practice algorithm')
+  await click('Any solution')
+  await dialog.getByLabel('Other stickers').selectOption('scrambled')
+  const start = Array.from((await cube.getAttribute('data-state'))!, Number)
+  const sune = courses[2][3]
+  expect(start).not.toEqual(sune.start)
+  expect(start.map((c) => c === 0)).toEqual(sune.start.map((c) => c === 0))
+  const turn = (t: string) => dialog.getByRole('button', { name: t, exact: true }).click()
+  await turn('D')
+  for (const m of sune.moves) for (const q of m.endsWith('2') ? [m[0], m[0]] : [m]) await turn(q)
+  await expect(dialog.getByRole('status')).toContainText('remaining')
+  await turn("D'")
+  await expect(dialog.getByRole('status')).toHaveText('Solved!')
+  const end = apply(sune.moves, start)
+  expect(end).not.toEqual(solved)
+  expect(end.slice(0, 9)).toEqual(solved.slice(0, 9))
+  await expect(cube).toHaveAttribute('data-state', end.join(''))
+})
+
+test("Alex's F2L opens the current pair's cumulative set and accepts repeated U turns", async ({
+  page
+}) => {
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  await page.addInitScript(() => {
+    Math.random = () => 0.25
+  })
+  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') })
+  await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'))
+  await page.goto('/')
+  await click('Courses')
+  await click("Open Alex's F2L")
+  const sets = page.getByRole('combobox', { name: 'Algorithm set' })
+  await click('Spaced repetition')
+  await expect(sets.locator('option')).toHaveCount(22)
+  await expect(sets.locator('option:checked')).toHaveText('01 · Joins · 2 cases')
+  await click('Start 20 problems')
+  await page.clock.runFor(3000)
+  const right = resolve(bundled.find((b) => b.id === 'alex-f2l')!).courses[0][0]
+  const start = apply(['U'], right.start)
+  await expect(page.locator('[data-state]')).toHaveAttribute('data-state', start.join(''))
+  await page.clock.runFor(420)
+  const moves = ['U', 'U', 'U', ...right.moves]
+  for (const move of moves) {
+    await click(move)
+    await expect(page.getByText(/Undo with/)).toHaveCount(0)
+  }
+  await expect(page.getByRole('status')).toContainText('On pace')
+  await click('End session')
+  const saved = await firstRecording(page)
+  expect(saved.start).toEqual(start)
+  expect(saved.turns.map((t) => t.token)).toEqual(moves)
+  expect(saved.turns[0].time).toBe(420)
+  await click('Choose set')
+  await click('Learn')
+  await page.getByLabel('Join & Insert lesson').selectOption('2')
+  await click('Spaced repetition')
+  await expect(sets.locator('option:checked')).toHaveText('02 · Inserts · 4 cases')
+  await expect(page.getByText('Review 2 cases from')).toContainText(
+    '11 · Right Insert and 11m · Front Insert'
+  )
+  await expect(page.getByText(/as many times as you need/)).toContainText('Turn U')
+  // Choose the third card (Right Insert) and deal it with a U2 offset.
+  await page.evaluate(() => {
+    const draws = [0.7, 0.7, 0.1, 0.7, 0.5]
+    Math.random = () => draws.shift() ?? 0.5
+  })
+  await click('Start 20 problems')
+  await page.clock.runFor(3000)
+  const insert = resolve(bundled.find((b) => b.id === 'alex-f2l')!).courses[0][2]
+  await expect(page.locator('[data-state]')).toHaveAttribute(
+    'data-state',
+    apply(['U2'], insert.start).join('')
+  )
+  for (const t of ['R', 'U', 'U', "R'"]) {
+    await click(t)
+    await expect(page.getByText(/Undo with/)).toHaveCount(0)
+  }
+  await expect(page.getByRole('status')).toContainText('On pace')
+  await click('End session')
+  await expect(page.getByText('1 / 1', { exact: true })).toBeVisible()
+  await click('Choose set')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await sets.selectOption('21')
+  await expect(sets.locator('option:checked')).toContainText('41 cases')
+  await expect(page.getByRole('button', { name: 'Start 20 problems' })).toBeEnabled()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+})
+
+test("Alex's longer cases pause at learned positions and keep free alignment separate", async ({
+  page
+}) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Courses', exact: true }).click()
+  await page.getByRole('button', { name: "Open Alex's F2L" }).click()
+  await expect(page.getByRole('heading', { name: '18m · Right Join' })).toBeVisible()
+  await page.getByLabel('Join & Insert lesson').selectOption('2')
+  await expect(page.locator('.adjustment')).toContainText('Free')
+  await page.getByTitle('Go to move 1', { exact: true }).click()
+  await expect(page.locator('.transport')).toContainText('0 / 3')
+  await page.locator('.stages button').filter({ hasText: 'Longer cases' }).click()
+  await page.getByLabel('Longer cases lesson').selectOption('2')
+  await page.getByRole('button', { name: /After 3 · 21 ·/ }).click()
+  await expect(page.locator('.transport')).toContainText('3 / 10')
+  const lesson = resolve(bundled.find((b) => b.id === 'alex-f2l')!).courses[5][2]
+  await expect(page.locator('[data-state]')).toHaveAttribute(
+    'data-state',
+    apply(lesson.moves.slice(0, 4), lesson.start).join('')
+  )
+  await page.getByLabel('Longer cases lesson').selectOption('3')
+  await page.getByLabel('Preferred algorithm').selectOption('1')
+  await expect(page.getByText(/9 counted moves/)).toBeVisible()
+  await expect(page.locator('.checkpoint')).toHaveCount(0)
+  await page.setViewportSize({ width: 390, height: 844 })
+  for (const name of ['Beside each other', 'Apart on top', 'Corner in slot', 'Edge in slot']) {
+    await page.locator('.stages button').filter({ hasText: name }).click()
+    await expect(page.getByLabel(name + ' lesson')).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  }
 })

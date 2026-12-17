@@ -8,7 +8,8 @@ import {
   type Deck,
   type Lesson
 } from './book.ts'
-import { apply, inverseTurn } from './cube.ts'
+import { apply, inverseTurn, move } from './cube.ts'
+import { reviewTurn, type Review } from './review.ts'
 import { elapsedMs, type Attempt, type Turn } from './session.ts'
 
 export const algorithmSets = initialContent.sets
@@ -20,9 +21,35 @@ export function timedTurn(token: string, time: number, first: number, recognitio
   return { token, time: recognition + (time - first) }
 }
 
-export function matches(moves: string[], turns: Turn[]) {
+const amount = (token: string) => (token.endsWith('2') ? 2 : token.endsWith("'") ? -1 : 1)
+function insert(moves: string[]) {
+  const open = moves.at(-3)
+  return (
+    (open === 'R' || open === "F'") && moves.at(-2)?.[0] === 'U' && moves.at(-1) === inverseTurn(open)
+  )
+}
+function flexible(lesson: Lesson) {
+  return lesson.flexibleInsert && lesson.goal === 'pair' && lesson.freeFace === 'U'
+}
+
+// Only the opening alignment and an explicitly flexible insert use net turns.
+export function matches(moves: string[], turns: Turn[], freeFace?: string, flexibleInsert = false) {
   let i = 0
-  for (const expected of moves) {
+  let j = 0
+  if (freeFace) {
+    let offset = 0
+    while (turns[i]?.token[0] === freeFace) offset += amount(turns[i++].token)
+    while (moves[j]?.[0] === freeFace) offset -= amount(moves[j++])
+    if (offset % 4) return false
+  }
+  for (; j < moves.length; j++) {
+    const expected = moves[j]
+    if (flexibleInsert && j === moves.length - 2 && insert(moves)) {
+      let offset = -amount(expected)
+      while (turns[i]?.token[0] === 'U') offset += amount(turns[i++].token)
+      if (offset % 4) return false
+      continue
+    }
     const token = turns[i++]?.token
     if (expected.endsWith('2')) {
       if (token?.[0] !== expected[0] || turns[i++]?.token !== token) return false
@@ -31,17 +58,38 @@ export function matches(moves: string[], turns: Turn[]) {
   return i === turns.length
 }
 
+export function matchedAnswer(lesson: Lesson, start: number[], turns: Turn[]) {
+  return answersFor(lesson, start).find((m) => matches(m, turns, lesson.freeFace, flexible(lesson)))
+}
+
+// Keep the hint in sync if the solver overshoots or reverses the top layer.
+export function drillTurn(review: Review, answer: string[], token: string, lesson: Lesson) {
+  const middle = answer.length - 2
+  if (
+    flexible(lesson) &&
+    insert(answer) &&
+    token[0] === 'U' &&
+    !review.undo.length &&
+    (review.cursor === middle || review.cursor === middle + 1)
+  ) {
+    const remaining = review.cursor === middle ? amount(review.half || answer[middle]) : 0
+    const half = adjustments('U')[(remaining - amount(token) + 4) % 4]
+    return { ...review, state: move(review.state, token), half, cursor: middle + Number(!half) }
+  }
+  return reviewTurn(review, answer, token, false)
+}
+
 export function listed(lesson: Lesson) {
   return [lesson.moves, ...(lesson.alternatives ?? [])]
 }
 
 // A symmetric pattern (e.g. Line) may have more than one valid alignment.
-// Only allow a single face adjustment before a listed algorithm.
+// Enumerate the distinct alignments for hints and grading.
 export function answersFor(lesson: Lesson, start: number[]) {
   const choices = listed(lesson)
   if (!lesson.freeFace) return choices
   const goal = lesson.target ?? lesson.goal
-  return choices.flatMap((moves) => {
+  const paths = choices.flatMap((moves) => {
     const aligned = movesFrom(lesson, start, moves)
     const answers = [aligned]
     for (const turn of adjustments(lesson.freeFace)) {
@@ -54,6 +102,19 @@ export function answersFor(lesson: Lesson, start: number[]) {
     }
     return answers
   })
+  // Extra finishes are for scoring only. They must solve the actual deal.
+  if (flexible(lesson)) {
+    for (const moves of choices.filter(insert)) {
+      for (const u of ['U', "U'", 'U2']) {
+        if (u === moves.at(-2)) continue
+        for (const turn of adjustments('U')) {
+          const candidate = adjustedMoves(moves.with(-2, u), turn)
+          if (satisfies(apply(candidate, start), goal)) paths.push(candidate)
+        }
+      }
+    }
+  }
+  return paths
 }
 
 export function reviewSkills(lesson: Lesson) {
@@ -135,8 +196,7 @@ export function updateDeck(records: Attempt[], set: Deck, previous?: Stats): Sta
     const card = cards[lesson]
     const recognition = turns[0].time
     const execution = elapsedMs(attempt)
-    const failed =
-      spaced.assisted || !answersFor(set.cases[lesson], attempt.start).some((m) => matches(m, turns))
+    const failed = spaced.assisted || !matchedAnswer(set.cases[lesson], attempt.start, turns)
     const slowRecognition = !failed && !!average && recognition > average.recognition
     const slowExecution = !failed && !!average && execution > average.execution
     const result: Result = {

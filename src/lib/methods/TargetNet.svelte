@@ -2,7 +2,7 @@
   import { orientation } from '../ui/orientation.ts'
   const facing = orientation()
   import { faces, colors, faceNames } from '../cube.ts'
-  import { slots, names } from '../focus.ts'
+  import { facelets, slots, slotAt, names } from '../facelets.ts'
   import { toggleBit } from '../method.ts'
   let {
     mask = $bindable(),
@@ -10,6 +10,14 @@
     last,
     pieces = false
   }: { mask: string; editing: boolean; last: boolean; pieces?: boolean } = $props()
+  const bits = $derived(facelets(mask))
+  function toggle(j: number) {
+    if (!pieces) return (mask = toggleBit(bits, j))
+    if (mask.length === 20) return (mask = toggleBit(mask, slotAt[j]))
+    const slot = slots[slotAt[j]]
+    const value = slot.every((i) => bits[i] === '1') ? '0' : '1'
+    mask = Array.from(bits, (b, i) => (slot.includes(i) ? value : b)).join('')
+  }
   const positions = [
     [2, 1],
     [3, 2],
@@ -25,17 +33,16 @@
     <div class="face" style:grid-column={positions[face][0]} style:grid-row={positions[face][1]}>
       {#each Array(9) as _, j}
         {@const i = face * 9 + j}
-        {@const bit = pieces ? slots.findIndex((s) => s.includes(i)) : i}
-        {@const on = mask[bit] === '1'}
+        {@const on = bits[i] === '1'}
         <button
           class:center={j === 4}
           disabled={!editing || last || j === 4}
           aria-label={pieces && j !== 4
-            ? names[bit] + ' cubie on ' + faceNames[face]
+            ? names[slotAt[i]] + ' cubie on ' + faceNames[face]
             : faceNames[face] + ' sticker ' + (j + 1)}
           aria-pressed={on}
           style:background={on || j === 4 ? colors[facing().palette[face]] : '#293447'}
-          onclick={() => (mask = toggleBit(mask, bit))}
+          onclick={() => toggle(i)}
         >
           {j === 4 ? f : ''}
         </button>

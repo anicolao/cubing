@@ -595,8 +595,19 @@ test('Private algorithms sync only for their owner and publication locks the edi
   await check(write(author, 'system/algorithms', a), 403)
   await check(write(reader, privatePath, a), 403)
   await check(write(author, privatePath, { ...a, notation: 'R x' }), 403)
-  for (const focus of ['0'.repeat(20), '1'.repeat(19), '1'.repeat(19) + 'x'])
+  for (const focus of [
+    '0'.repeat(20),
+    '1'.repeat(19),
+    '1'.repeat(19) + 'x',
+    '0'.repeat(54),
+    '1'.repeat(54),
+    '1'.repeat(53),
+    '111101111'.repeat(5) + '11110111x'
+  ])
     await check(write(author, privatePath, { ...a, focus }), 403)
+  const facelets = { ...a, id: id(), focus: '111101111' + '0'.repeat(45) }
+  await check(write(author, 'users/' + author.uid + '/algorithms/' + facelets.id, facelets), 200)
+  await check(write(author, 'algorithms/' + facelets.id, { ...facelets, author: author.uid }, true), 200)
   await check(write(author, privatePath, a), 200)
   await check(read(reader, privatePath), 403)
   await check(read(author, privatePath), 200)

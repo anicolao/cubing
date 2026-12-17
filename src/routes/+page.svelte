@@ -43,12 +43,13 @@
   import SequencePicker from '../lib/solves/SequencePicker.svelte'
   import RobotSession from '../lib/robot/RobotSession.svelte'
   import Spaced from '../lib/training/Spaced.svelte'
-  import { atMove, openSlots, appearance, type DisplayMode } from '../lib/focus.ts'
+  import { atMove, openSlots, appearance, paint, type DisplayMode } from '../lib/focus.ts'
   import PracticeDisplay from '../lib/ui/PracticeDisplay.svelte'
   import SequencePreview from '../lib/methods/SequencePreview.svelte'
   import {
     startingMoves,
     movesFrom,
+    lessonConstraints,
     lessonClips,
     defaultDisplay,
     f2lLesson,
@@ -58,6 +59,7 @@
     evidence,
     skill,
     reviewIndex,
+    freeOpening,
     type Book
   } from '../lib/book.ts'
   import { matches as exact } from '../lib/spaced.ts'
@@ -114,12 +116,20 @@
   const mask = $derived(lessonFocus(lesson, course.content.book.method, 0, clips))
   const displayMode = $derived(choice ?? defaultDisplay(lesson, course.content.book.method))
   const f2l = $derived(f2lLesson(lesson, course.content.book.method))
+  const constraints = $derived(lessonConstraints(lesson, course.content.book.method, mask))
   const look = $derived.by(() => {
     variation
-    return appearance(mask, displayMode, clips, f2l)
+    return appearance(mask, displayMode, clips, constraints)
   })
+  function reshuffle() {
+    if (training && !physical && !solving) reset()
+    else if (reviewing) restartReview()
+    else variation++
+  }
   function chooseMode(next: DisplayMode) {
+    const shuffle = next === 'scrambled' || displayMode === 'scrambled'
     choice = next
+    if (shuffle && !solving) reshuffle()
   }
   const { choose, advance } = course
   const { book, stages, courses, sets } = $derived(course.content)
@@ -332,7 +342,7 @@
     player.state.motion = null
     followTurns = []
     variation++
-    review = newReview(lesson.start)
+    review = newReview(paint(lesson.start, look.background))
   }
   function reset(selected?: Sequence) {
     ordinary.finish('reset')
@@ -345,7 +355,13 @@
     if (reviewing) restartReview()
     else variation++
     practiceClip = 0
-    timed.reset(lesson, physical, selected, training)
+    timed.reset(
+      lesson,
+      physical,
+      selected,
+      training,
+      training && !physical ? look.background : undefined
+    )
   }
   function go(dest: View, full = false, selected?: Sequence) {
     if (dest !== 'Learn' && dest !== 'Practice') course.leave(dest === 'Train')
@@ -410,7 +426,7 @@
               title: lesson.title,
               stage,
               lesson: index,
-              start: lesson.start,
+              start: review.start,
               physical: false,
               turns: followTurns,
               learning: evidence(book, stages[stage].title, lesson, 'follow', !requirement)
@@ -463,7 +479,8 @@
   function key(e: KeyboardEvent) {
     if (!ready) return
     if (e.target instanceof HTMLTextAreaElement) return
-    if (e.target instanceof HTMLSelectElement || e.target instanceof HTMLInputElement) return
+    if (e.target instanceof HTMLSelectElement) return
+    if (e.target instanceof HTMLInputElement && (view !== 'Spaced' || e.target.type !== 'checkbox')) return
     if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return
     const face = e.key.toUpperCase()
     if (popup) {
@@ -749,7 +766,7 @@
             bind:this={trainer}
             content={course.content}
             initial={initialSet}
-            mode={choice}
+            initialShuffle={choice === 'scrambled'}
             {records}
             paired={!!device && !rooms.collaborating}
             shared={rooms.collaborating}
@@ -773,12 +790,13 @@
             appearance={physical || view === 'Replay'
               ? undefined
               : atMove(
-                  look,
+                  (training || reviewing) && look.background ? undefined : look,
                   reviewing ? review.cursor : training ? (clips[practiceClip]?.at ?? 0) : cursor
                 )}
           >
             <TurnControls
               {player}
+              free={view === 'Learn' ? freeOpening(lesson) : 0}
               review={reviewing ? review : undefined}
               {moves}
               {guided}
@@ -938,9 +956,10 @@
             {#if !physical && view !== 'Replay' && (displayMode !== 'original' || choice)}
               <PracticeDisplay
                 {mask}
+                {constraints}
                 bind:mode={() => displayMode, chooseMode}
                 disabled={training && solving}
-                shuffle={() => variation++}
+                shuffle={reshuffle}
               />
             {/if}
             {#if training}
@@ -1151,7 +1170,7 @@
   {:else}
     {#if popup === 'notation' && view === 'Learn'}
       <h3>{displayed.cue(lesson.title)}</h3>
-      <PracticeDisplay {mask} bind:mode={() => displayMode, chooseMode} shuffle={() => variation++} />
+      <PracticeDisplay {mask} {constraints} bind:mode={() => displayMode, chooseMode} shuffle={reshuffle} />
       <SequencePreview bind:this={notationPreview} setup={startingMoves(lesson)} answer={lesson.moves} appearance={look}>
         <small>
           {lesson.route

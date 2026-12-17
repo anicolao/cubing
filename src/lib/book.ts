@@ -1,7 +1,26 @@
-import { insertionClips, isF2L, recognitionFocus, everything, suggestedFocus } from './focus.ts'
+import {
+  insertionClips,
+  isF2L,
+  recognitionFocus,
+  everything,
+  suggestedFocus,
+  paint,
+  algorithmMask
+} from './focus.ts'
+import { partial, union } from './facelets.ts'
 import type { Algorithm } from './algorithms.ts'
-import { apply, inverse, inverseTurn, move, reached, goalTests, stickers, type Goal } from './cube.ts'
-import { matches, readMethod, type Method, type Stage } from './method.ts'
+import {
+  apply,
+  inverse,
+  inverseTurn,
+  move,
+  reached,
+  goalTests,
+  stickers,
+  pieces,
+  type Goal
+} from './cube.ts'
+import { mask as goalMask, matches, readMethod, type Method, type Stage } from './method.ts'
 import { uid } from './ids.ts'
 
 export const goals: Record<Goal, string> = {
@@ -17,12 +36,13 @@ export type Step = {
   title: string
   tip: string
   moves: string[]
-  goal: Goal | 'stage'
+  goal: Goal | 'stage' | 'mask'
   stage?: number
   guide?: string
   group?: string
   setup?: string[]
   freeFace?: string
+  flexibleInsert?: boolean
   finish?: string[]
   alternatives?: string[][]
   sources?: (Algorithm | null)[]
@@ -78,13 +98,62 @@ export function startingMoves(step: Step) {
 }
 export const adjustments = (face?: string) => (face ? ['', face, face + '2', face + "'"] : [''])
 
+export function freeOpening(lesson: Lesson) {
+  if (lesson.route || !lesson.freeFace) return 0
+  let n = 0
+  while (lesson.moves[n]?.[0] === lesson.freeFace) n++
+  return n
+}
+
+// Identify a learned F2L position in any U alignment. Ignore only the
+// last-layer pieces, so a disturbed cross or another open slot cannot match.
+export function pairCheckpoints(lesson: Lesson, courses: Lesson[][]) {
+  if (lesson.goal !== 'pair' || lesson.freeFace !== 'U') return []
+  const key = (state: number[]) =>
+    state.map((v, i) => (pieces[i].some((j) => state[j] === 0) ? '-' : v)).join('')
+  const earlier = new Map<string, Lesson>()
+  for (const c of courses.flat()) {
+    if (c === lesson) break
+    if (c.goal === 'pair' && c.freeFace === 'U') earlier.set(key(c.start), c)
+  }
+  let state = lesson.start
+  return lesson.moves.flatMap((turn, i) => {
+    state = move(state, turn)
+    if (turn[0] === 'U' || i === lesson.moves.length - 1) return []
+    let angle = state
+    for (let j = 0; j < 4; j++) {
+      const known = earlier.get(key(angle))
+      if (known) return [{ at: i + 1, lesson: known }]
+      angle = move(angle, 'U')
+    }
+    return []
+  })
+}
+
 // Keep the authored start as the skill identity. Only a timed attempt gets a new position.
-export function trainingStart(lesson: Lesson, random = Math.random) {
-  if (!lesson.freeFace) return lesson.start
+export function trainingStart(lesson: Lesson, random = Math.random, background?: number[]) {
   const choices = adjustments(lesson.freeFace)
     .map((turn) => (turn ? move(lesson.start, turn) : lesson.start))
     .filter((state) => !satisfies(state, lesson.target ?? lesson.goal))
-  return choices[Math.floor(random() * choices.length)] ?? lesson.start
+  const start = lesson.freeFace
+    ? (choices[Math.floor(random() * choices.length)] ?? lesson.start)
+    : lesson.start
+  if (!background) return start
+  const mixed = paint(start, background)
+  const done = (s: number[]) => satisfies(s, lesson.target ?? lesson.goal)
+  // A custom setup or an alternative may put a different piece in a
+  // target slot. Never deal a variation that invalidates a listed answer.
+  for (const moves of [lesson.moves, ...(lesson.alternatives ?? [])]) {
+    let state = mixed
+    for (const token of movesFrom(lesson, start, moves)) {
+      if (done(state)) return start
+      if (token.endsWith('2') && [token[0], token[0] + "'"].some((t) => done(move(state, t))))
+        return start
+      state = move(state, token)
+    }
+    if (!done(state)) return start
+  }
+  return mixed
 }
 
 export function adjustedMoves(moves: string[], turn: string) {
@@ -101,7 +170,14 @@ export function movesFrom(lesson: Lesson, start: number[], moves = lesson.moves)
   const turn = adjustments(lesson.freeFace).find((t) =>
     (t ? move(lesson.start, t) : lesson.start).every((v, i) => start[i] === v)
   )
-  return adjustedMoves(moves, turn ?? '')
+  // A shuffled attempt stores the actual colours. Recover a valid
+  // alignment from its goal instead of comparing the irrelevant stickers.
+  const alignment =
+    turn ??
+    adjustments(lesson.freeFace).find((t) =>
+      satisfies(apply(adjustedMoves(moves, t), start), lesson.target ?? lesson.goal)
+    )
+  return adjustedMoves(moves, alignment ?? '')
 }
 
 export function solution(step: Step, index: number, moves: string[], source?: Algorithm) {
@@ -130,19 +206,25 @@ export function f2lLesson(s: Step, method: Method) {
 export function defaultDisplay(s: Step, method: Method) {
   const target = s.stage === undefined ? undefined : method.stages[s.stage]
   const group = recognitionFocus(s.goal, target)
-  return s.focus || s.sources?.[0] || isF2L(s.goal, target) || (group && group !== everything)
+  return s.goal === 'mask' ||
+    s.focus ||
+    s.sources?.[0] ||
+    isF2L(s.goal, target) ||
+    (target && !target.test && partial(target.mask)) ||
+    (group && group !== everything)
     ? 'masked'
     : 'original'
 }
 export function lessonFocus(s: Step, method: Method, index = 0, clips = lessonClips(s, index)) {
   if (clips.length) return clips[0].mask
+  if (s.goal === 'mask') index = 0
   const a = s.sources?.[index]
   if (s.focus) return s.focus
   // Personal masks are explicit. System defaults depend on the destination
   // course, including edited stages and the position of a custom setup.
   if (a?.focus && !a.id.startsWith('sys-')) return a.focus
   const moves = index ? s.alternatives![index - 1] : s.moves
-  return suggestedFocus(moves, s.goal === 'solve' && a ? a.category : s.goal, {
+  return suggestedFocus(moves, (s.goal === 'solve' || s.goal === 'mask') && a ? a.category : s.goal, {
     setup: startingMoves(s),
     method,
     stage: s.stage,
@@ -150,8 +232,27 @@ export function lessonFocus(s: Step, method: Method, index = 0, clips = lessonCl
     title: a?.title
   })
 }
+export function lessonConstraints(step: Step & { target?: Stage }, method: Method, focus: string) {
+  if (step.goal === 'mask') {
+    const source = step.sources?.[0]
+    return algorithmMask(focus, source?.category, source?.title)
+  }
+  const stage = step.target ?? (step.stage === undefined ? undefined : method.stages[step.stage])
+  const target = stage?.mask ?? (step.goal === 'stage' ? focus : goalMask(goalTests[step.goal]))
+  return union(focus, target)
+}
 export function materialize(step: Step, method: Method): Lesson {
   const start = apply(startingMoves(step))
+  if (step.goal === 'mask') {
+    const focus = lessonFocus(step, method)
+    return {
+      ...step,
+      start,
+      focus,
+      goal: 'solve',
+      target: { name: 'Selected facelets', mask: lessonConstraints(step, method, focus), auf: false }
+    }
+  }
   if (step.goal === 'stage' || step.stage !== undefined) {
     const target = method.stages[step.stage!]
     if (!target) throw Error('Choose a method stage.')
@@ -260,7 +361,7 @@ export function copyBook(source: Book): Book {
   }
 }
 export function newStep(): Step {
-  return { id: uid(), title: 'New lesson', tip: '', moves: ['R', 'U', "R'"], goal: 'solve' }
+  return { id: uid(), title: 'New lesson', tip: '', moves: ['R', 'U', "R'"], goal: 'mask' }
 }
 export function newChapter(): Chapter {
   return { id: uid(), title: 'New chapter', color: '#57e5bd', guide: '', steps: [newStep()] }

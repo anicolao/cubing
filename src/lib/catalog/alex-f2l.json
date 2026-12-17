@@ -1,0 +1,864 @@
+{
+  "schema": 1,
+  "id": "alex-f2l",
+  "version": "2",
+  "title": "Alex's F2L",
+  "credits": "Alex’s F2L. The 41 positions use Jessica Fridrich’s numbering, with m for a mirror. The first U turns are free. Learn four triggers, recognise the relationship between the pieces and build longer solutions from earlier cases. https://ws2.binghamton.edu/fridrich/Mike/middle.html",
+  "method": {
+    "id": "cfop",
+    "name": "CFOP",
+    "stages": [
+      {
+        "name": "Cross",
+        "mask": "000000000000000010000000010010101010000000010000000010",
+        "auf": false
+      },
+      {
+        "name": "F2L",
+        "mask": "000000000000101111000101111111101111000101111000101111",
+        "auf": false
+      },
+      {
+        "name": "OLL",
+        "mask": "111101111000101111000101111111101111000101111000101111",
+        "auf": false
+      },
+      {
+        "name": "PLL",
+        "mask": "111101111111101111111101111111101111111101111111101111",
+        "auf": false
+      }
+    ]
+  },
+  "chapters": [
+    {
+      "id": "chapter-1",
+      "title": "Join & Insert",
+      "color": "#57e5bd",
+      "guide": "Learn the four finishes. A Join brings separate pieces together. An Insert puts an already joined pair into the slot.",
+      "steps": [
+        {
+          "id": "case-18m",
+          "title": "18m · Right Join",
+          "goal": "pair",
+          "stage": 1,
+          "freeFace": "U",
+          "flexibleInsert": true,
+          "review": "through-18",
+          "group": "01 · Joins",
+          "tip": "Corner at UFR with white facing right. Edge at UB (green up). Join the two separate pieces.",
+          "guide": "Use R to open the slot, U to join the corner and edge, and R′ to bring them home.",
+          "moves": ["R", "U", "R'"]
+        },
+        {
+          "id": "case-18",
+          "title": "18 · Front Join",
+          "goal": "pair",
+          "stage": 1,
+          "freeFace": "U",
+          "flexibleInsert": true,
+          "review": "through-18",
+          "group": "01 · Joins",
+          "tip": "Corner at UFR with white facing front. Edge at UL (orange up). Join the two separate pieces.",
+          "guide": "Mirror the Right Join. Open with F′, bring the pieces together with U′ and close with F.",
+          "moves": ["F'", "U'", "F"]
+        },
+        {
+          "id": "case-11",
+          "title": "11 · Right Insert",
+          "goal": "pair",
+          "stage": 1,
+          "freeFace": "U",
+          "flexibleInsert": true,
+          "review": "through-11",
+          "group": "02 · Inserts",
+          "tip": "Corner at UFR with white facing front. Edge at UR (green up). Keep the joined pair together.",
+          "guide": "The pieces are already joined. Align with U, then use R U′ R′ to slide them into the slot.",
+          "moves": ["U", "R", "U'", "R'"]
+        },
+        {
+          "id": "case-11m",
+          "title": "11m · Front Insert",
+          "goal": "pair",
+          "stage": 1,
+          "freeFace": "U",
+          "flexibleInsert": true,
+          "review": "through-11",
+          "group": "02 · Inserts",
+          "tip": "Corner at UFR with white facing right. Edge at UF (orange up). Keep the joined pair together.",
+          "guide": "The pieces are already joined. Align with U′, then use F′ U F to slide them into the slot.",
+          "moves": ["U'", "F'", "U", "F"]
+        }
+      ]
+    },
+    {
+      "id": "chapter-2",
+      "title": "Beside each other",
+      "color": "#83b7ff",
+      "guide": "Both pieces are on top and touch along one side. Check the direction of white, then look at the two stickers on their shared side.",
+      "steps": [
+        {
+          "id": "case-16",
+          "title": "16 · UR edge → Right Join",
+          "goal": "pair",
+          "stage": 1,
+          "freeFace": "U",
+          "flexibleInsert": true,
+          "review": "through-16",
+          "group": "03 · Beside · white up",
+          "tip": "Corner at UFR with white facing up. Edge at UR (green up).",
+          "guide": "Route · R U2 R′ → U′ → Right Join. White points up. Find the edge next to the corner. Mirror position · 16m.",
+          "moves": ["R", "U2", "R'", "U'", "R", "U", "R'"]
+        },
+        {
+          "id": "case-16m",
+          "title": "16m · UF edge → Front Join",
+          "goal": "pair",
+          "stage": 1,
+          "freeFace": "U",
+          "flexibleInsert": true,
+          "review": "through-16",
+          "group": "03 · Beside · white up",
+          "tip": "Corner at UFR with white facing up. Edge at UF (orange up).",
+          "guide": "Route · F′ U2 F → U → Front Join. White points up. Find the edge next to the corner. Mirror position · 16.",
+          "moves": ["F'", "U2", "F", "U", "F'", "U'", "F"]
+        },
+        {
+          "id": "case-14",
+          "title": "14 · UF edge → Right Join",
+          "goal": "pair",
+          "stage": 1,
+          "freeFace": "U",
+          "flexibleInsert": true,
+          "review": "through-14",
+          "group": "04 · Beside · matching tops",
+          "tip": "Corner at UFR with white facing front. Edge at UF (green up).",
+          "guide": "Route · Front Insert → U2 → Right Join. The white sticker and the edge share a side. Mirror position · 14m.",
+          "moves": ["F'", "U", "F", "U2", "R", "U", "R'"]
+        },
+        {
+          "id": "case-14m",
+          "title": "14m · UR edge → Front Join",
+          "goal": "pair",
+          "stage": 1,
+          "freeFace": "U",
+          "flexibleInsert": true,
+          "review": "through-14",
+          "group": "04 · Beside · matching tops",
+          "tip": "Corner at UFR with white facing right. Edge at UR (orange up).",
+          "guide": "Route · Right Insert → U2 → Front Join. The white sticker and the edge share a side. Mirror position · 14.",
+          "moves": ["R", "U'", "R'", "U2", "F'", "U'", "F"]
+        },
+        {
+          "id": "case-12",
+          "title": "12 · UR edge → Front Join",
+          "goal": "pair",
+          "stage": 1,
+          "freeFace": "U",
+          "flexibleInsert": true,
+          "review": "through-12",
+          "group": "05 · Beside · mismatched tops",
+          "tip": "Corner at UFR with white facing front. Edge at UR (orange up).",
+          "guide": "Route · R U2 R′ → U → Front Join. White faces away from the edge. Compare the two different colours on top. Mirror position · 12m.",
+          "moves": ["U'", "R", "U2", "R'", "U", "F'", "U'", "F"]
+        },
+        {
+          "id": "case-12m",
+          "title": "12m · UF edge → Right Join",
+          "goal": "pair",
+          "stage": 1,
+          "freeFace": "U",
+          "flexibleInsert": true,
+          "review": "through-12",
+          "group": "05 · Beside · mismatched tops",
+          "tip": "Corner at UFR with white facing right. Edge at UF (green up).",
+          "guide": "Route · F′ U2 F → U′ → Right Join. White faces away from the edge. Compare the two different colours on top. Mirror position · 12.",
+          "moves": ["U", "F'", "U2", "F", "U'", "R", "U", "R'"]
+        },
+        {
+          "id": "case-13",
+          "title": "13 · UF edge → Front Join",
+          "goal": "pair",
+          "stage": 1,
+          "freeFace": "U",
+          "flexibleInsert": true,
+          "review": "through-13",
+          "group": "06 · Beside · white by edge",
+          "tip": "Corner at UFR with white facing front. Edge at UF (orange up).",
+          "guide": "Route · Front Insert → U′ → Front Join. White faces the edge. The two top stickers are different colours. Mirror position · 13m.",
+          "moves": ["U", "F'", "U", "F", "U'", "F'", "U'", "F"]
+        },
+        {
+          "id": "case-13m",
+          "title": "13m · UR edge → Right Join",
+          "goal": "pair",
+          "stage": 1,
+          "freeFace": "U",
+          "flexibleInsert": true,
+          "review": "through-13",
+          "group": "06 · Beside · white by edge",
+          "tip": "Corner at UFR with white facing right. Edge at UR (green up).",
+          "guide": "Route · Right Insert → U → Right Join. White faces the edge. The two top stickers are different colours. Mirror position · 13.",
+          "moves": ["U'", "R", "U'", "R'", "U", "R", "U", "R'"]
+        }
+      ]
+    },
+    {
+      "id": "chapter-3",
+      "title": "Apart on top",
+      "color": "#c1a1ff",
+      "guide": "Both pieces are on top with a gap between them. Put the corner above the slot and find the edge at the back or on the left.",
+      "steps": [
+        {
+          "id": "case-21",
+          "title": "21 · UB edge → Front Join",
+          "goal": "pair",
+          "stage": 1,
+          "freeFace": "U",
+          "flexibleInsert": true,
+          "review": "through-21",
+          "group": "07 · Apart · white up, join",
+          "tip": "Corner at UFR with white facing up. Edge at UB (orange up).",
+          "guide": "Route · Right Join → Front Join. White points up. Compare the edge with case 22. Its top sticker is the other colour. Mirror position · 21m.",
+          "moves": ["U2", "R", "U", "R'", "F'", "U'", "F"],
+          "setup": ["F'", "U", "F", "U2", "F'", "U'", "F"]
+        },
+        {
+          "id": "case-21m",
+          "title": "21m · UL edge → Right Join",
+          "goal": "pair",
+          "stage": 1,
+          "freeFace": "U",
+          "flexibleInsert": true,
+          "review": "through-21",
+          "group": "07 · Apart · white up, join",
+          "tip": "Corner at UFR with white facing up. Edge at UL (green up).",
+          "guide": "Route · Front Join → Right Join. White points up. Compare the edge with case 22. Its top sticker is the other colour. Mirror position · 21.",
+          "moves": ["U2", "F'", "U'", "F", "R", "U", "R'"],
+          "setup": ["R", "U'", "R'", "U2", "R", "U", "R'"]
+        },
+        {
+          "id": "case-22",
+          "title": "22 · UB edge → Right Insert",
+          "goal": "pair",
+          "stage": 1,
+          "freeFace": "U",
+          "flexibleInsert": true,
+          "review": "through-22",
+          "group": "08 · Apart · white up, insert",
+          "tip": "Corner at UFR with white facing up. Edge at UB (green up).",
+          "guide": "Route · R U2 R′ → U → Right Insert. White points up. Compare the edge orientation with case 21. Mirror position · 22m.",
+          "moves": ["U", "R", "U2", "R'", "U", "R", "U'", "R'"]
+        },
+        {
+          "id": "case-22m",
+          "title": "22m · UL edge → Front Insert",
+          "goal": "pair",
+          "stage": 1,
+          "freeFace": "U",
+          "flexibleInsert": true,
+          "review": "through-22",
+          "group": "08 · Apart · white up, insert",
+          "tip": "Corner at UFR with white facing up. Edge at UL (orange up).",
+          "guide": "Route · F′ U2 F → U′ → Front Insert. White points up. Compare the edge orientation with case 21. Mirror position · 22.",
+          "moves": ["U'", "F'", "U2", "F", "U'", "F'", "U", "F"]
+        },
+        {
+          "id": "case-20",
+          "title": "20 · UB edge → Front Join",
+          "goal": "pair",
+          "stage": 1,
+          "freeFace": "U",
+          "flexibleInsert": true,
+          "review": "through-20",
+          "group": "09 · Apart · different tops",
+          "tip": "Corner at UFR with white facing front. Edge at UB (orange up).",
+          "guide": "Main route · Right Insert → U → Front Join. Look for two different top colours across the gap. Mirror position · 20m.",
+          "moves": ["U'", "R", "U'", "R'", "U", "F'", "U'", "F"],
+          "setup": ["F'", "U", "F", "U", "F'", "U", "F", "U'"],
+          "alternatives": [
+            ["U", "R", "U", "R'", "U2", "F'", "U'", "F"],
+            ["U", "F'", "U'", "F", "U'", "F'", "U'", "F"],
+            ["U2", "F'", "U", "F", "U", "F'", "U'", "F"]
+          ]
+        },
+        {
+          "id": "case-20m",
+          "title": "20m · UL edge → Right Join",
+          "goal": "pair",
+          "stage": 1,
+          "freeFace": "U",
+          "flexibleInsert": true,
+          "review": "through-20",
+          "group": "09 · Apart · different tops",
+          "tip": "Corner at UFR with white facing right. Edge at UL (green up).",
+          "guide": "Main route · Right Join → U → Right Join. Look for two different top colours across the gap. Mirror position · 20.",
+          "moves": ["U'", "R", "U", "R'", "U", "R", "U", "R'"],
+          "alternatives": [
+            ["U2", "R", "U'", "R'", "U'", "R", "U", "R'"],
+            ["U", "F'", "U", "F", "U'", "R", "U", "R'"],
+            ["U'", "F'", "U'", "F", "U2", "R", "U", "R'"]
+          ]
+        },
+        {
+          "id": "case-19",
+          "title": "19 · UB edge → Right Insert",
+          "goal": "pair",
+          "stage": 1,
+          "freeFace": "U",
+          "flexibleInsert": true,
+          "review": "through-19",
+          "group": "10 · Apart · matching tops",
+          "tip": "Corner at UFR with white facing front. Edge at UB (green up).",
+          "guide": "Route · Right Join → U2 → Right Insert. Compare the two top colours with case 20. The edge is flipped relative to that case. Mirror position · 19m.",
+          "moves": ["U'", "R", "U", "R'", "U2", "R", "U'", "R'"]
+        },
+        {
+          "id": "case-19m",
+          "title": "19m · UL edge → Front Insert",
+          "goal": "pair",
+          "stage": 1,
+          "freeFace": "U",
+          "flexibleInsert": true,
+          "review": "through-19",
+          "group": "10 · Apart · matching tops",
+          "tip": "Corner at UFR with white facing right. Edge at UL (orange up).",
+          "guide": "Route · Front Join → U2 → Front Insert. Compare the two top colours with case 20. The edge is flipped relative to that case. Mirror position · 19.",
+          "moves": ["U", "F'", "U'", "F", "U2", "F'", "U", "F"]
+        },
+        {
+          "id": "case-17",
+          "title": "17 · UL edge → Right Insert",
+          "goal": "pair",
+          "stage": 1,
+          "freeFace": "U",
+          "flexibleInsert": true,
+          "review": "through-17",
+          "group": "11 · Apart · edge to the side",
+          "tip": "Corner at UFR with white facing front. Edge at UL (green up).",
+          "guide": "Route · R U2 R′ → U2 → Right Insert. The top colours match. Find the edge to the side of the white sticker. Mirror position · 17m.",
+          "moves": ["U'", "R", "U2", "R'", "U2", "R", "U'", "R'"]
+        },
+        {
+          "id": "case-17m",
+          "title": "17m · UB edge → Front Insert",
+          "goal": "pair",
+          "stage": 1,
+          "freeFace": "U",
+          "flexibleInsert": true,
+          "review": "through-17",
+          "group": "11 · Apart · edge to the side",
+          "tip": "Corner at UFR with white facing right. Edge at UB (orange up).",
+          "guide": "Route · F′ U2 F → U2 → Front Insert. The top colours match. Find the edge to the side of the white sticker. Mirror position · 17.",
+          "moves": ["U", "F'", "U2", "F", "U2", "F'", "U", "F"]
+        }
+      ]
+    },
+    {
+      "id": "chapter-4",
+      "title": "Corner in slot",
+      "color": "#ffc178",
+      "guide": "The corner is downstairs. Find the edge on top and look at which way white faces.",
+      "steps": [
+        {
+          "id": "case-10",
+          "title": "10 · UF edge → Front Join",
+          "goal": "pair",
+          "stage": 1,
+          "freeFace": "U",
+          "flexibleInsert": true,
+          "review": "through-10",
+          "group": "12 · Corner · edge above white",
+          "tip": "Corner at DFR with white facing front. Edge at UF (orange up).",
+          "guide": "Route · Right Insert → Front Join. Look for the edge directly above the white sticker. Mirror position · 10m.",
+          "moves": ["U2", "R", "U'", "R'", "F'", "U'", "F"],
+          "setup": ["F'", "U", "F", "U'", "F'", "U", "F"]
+        },
+        {
+          "id": "case-10m",
+          "title": "10m · UR edge → Right Join",
+          "goal": "pair",
+          "stage": 1,
+          "freeFace": "U",
+          "flexibleInsert": true,
+          "review": "through-10",
+          "group": "12 · Corner · edge above white",
+          "tip": "Corner at DFR with white facing right. Edge at UR (green up).",
+          "guide": "Route · Front Insert → Right Join. Look for the edge directly above the white sticker. Mirror position · 10.",
+          "moves": ["U2", "F'", "U", "F", "R", "U", "R'"],
+          "setup": ["R", "U'", "R'", "U", "R", "U'", "R'"]
+        },
+        {
+          "id": "case-9",
+          "title": "9 · UR edge → Right Insert",
+          "goal": "pair",
+          "stage": 1,
+          "freeFace": "U",
+          "flexibleInsert": true,
+          "review": "through-9",
+          "group": "13 · Corner · edge to one side",
+          "tip": "Corner at DFR with white facing front. Edge at UR (green up).",
+          "guide": "Main route · Right Insert → U → Right Insert. The edge sits one side away from the white sticker. Mirror position · 9m.",
+          "moves": ["R", "U'", "R'", "U", "R", "U'", "R'"],
+          "alternatives": [
+            ["F'", "U'", "F", "U2", "R", "U'", "R'"],
+            ["F'", "U2", "F", "U'", "R", "U'", "R'"]
+          ]
+        },
+        {
+          "id": "case-9m",
+          "title": "9m · UF edge → Front Insert",
+          "goal": "pair",
+          "stage": 1,
+          "freeFace": "U",
+          "flexibleInsert": true,
+          "review": "through-9",
+          "group": "13 · Corner · edge to one side",
+          "tip": "Corner at DFR with white facing right. Edge at UF (orange up).",
+          "guide": "Main route · Right Join → U2 → Front Insert. The edge sits one side away from the white sticker. Mirror position · 9.",
+          "moves": ["R", "U", "R'", "U2", "F'", "U", "F"],
+          "setup": ["F'", "U'", "F", "U", "F'", "U'", "F"],
+          "alternatives": [
+            ["R", "U2", "R'", "U", "F'", "U", "F"],
+            ["F'", "U", "F", "U'", "F'", "U", "F"]
+          ]
+        },
+        {
+          "id": "case-8",
+          "title": "8 · UF edge → Front Insert",
+          "goal": "pair",
+          "stage": 1,
+          "freeFace": "U",
+          "flexibleInsert": true,
+          "review": "through-8",
+          "group": "14 · Corner · white down",
+          "tip": "Corner at DFR with white facing down. Edge at UF (orange up).",
+          "guide": "Main route · Right Insert → U′ → Front Insert. Lift the solved corner to collect the edge. Mirror position · 8m.",
+          "moves": ["U", "R", "U'", "R'", "U'", "F'", "U", "F"],
+          "setup": ["F'", "U", "F", "U2", "R", "U2", "R'", "U"],
+          "alternatives": [
+            ["U", "R", "U", "R'", "U'", "F'", "U'", "F"],
+            ["U'", "R", "U2", "R'", "U2", "F'", "U'", "F"]
+          ]
+        },
+        {
+          "id": "case-8m",
+          "title": "8m · UR edge → Right Insert",
+          "goal": "pair",
+          "stage": 1,
+          "freeFace": "U",
+          "flexibleInsert": true,
+          "review": "through-8",
+          "group": "14 · Corner · white down",
+          "tip": "Corner at DFR with white facing down. Edge at UR (green up).",
+          "guide": "Main route · Front Insert → U → Right Insert. Lift the solved corner to collect the edge. Mirror position · 8.",
+          "moves": ["U'", "F'", "U", "F", "U", "R", "U'", "R'"],
+          "setup": ["R", "U'", "R'", "U2", "F'", "U2", "F", "U'"],
+          "alternatives": [
+            ["U'", "F'", "U'", "F", "U", "R", "U", "R'"],
+            ["U", "F'", "U2", "F", "U2", "R", "U", "R'"]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chapter-5",
+      "title": "Edge in slot",
+      "color": "#fa9bb6",
+      "guide": "The edge is in the slot. Compare its stickers with the centres before moving the corner.",
+      "steps": [
+        {
+          "id": "case-7",
+          "title": "7 · FR edge → Front Join",
+          "goal": "pair",
+          "stage": 1,
+          "freeFace": "U",
+          "flexibleInsert": true,
+          "review": "through-7",
+          "group": "15 · Edge flipped · white up",
+          "tip": "Corner at UFR with white facing up. Edge at FR (flipped).",
+          "guide": "Main route · R U2 R′ → Front Join. Both edge colours face the wrong centres. Look for white on top.",
+          "moves": ["U", "R", "U2", "R'", "F'", "U'", "F"],
+          "setup": ["F'", "U'", "F", "U'", "R", "U", "R'"],
+          "alternatives": [
+            ["U'", "F'", "U2", "F", "R", "U", "R'"]
+          ]
+        },
+        {
+          "id": "case-6",
+          "title": "6 · FR edge → Right Join",
+          "goal": "pair",
+          "stage": 1,
+          "freeFace": "U",
+          "flexibleInsert": true,
+          "review": "through-6",
+          "group": "16 · Edge flipped · white sideways",
+          "tip": "Corner at UFR with white facing right. Edge at FR (flipped).",
+          "guide": "Main route · Front Join → U′ → Right Join. Compare the edge colours with the centres. The edge is flipped. Mirror position · 6m.",
+          "moves": ["U", "F'", "U'", "F", "U'", "R", "U", "R'"],
+          "alternatives": [
+            ["U2", "F'", "U", "F", "U", "R", "U", "R'"],
+            ["U2", "F'", "U'", "F", "U", "R", "U'", "R'"]
+          ]
+        },
+        {
+          "id": "case-6m",
+          "title": "6m · FR edge → Front Join",
+          "goal": "pair",
+          "stage": 1,
+          "freeFace": "U",
+          "flexibleInsert": true,
+          "review": "through-6",
+          "group": "16 · Edge flipped · white sideways",
+          "tip": "Corner at UFR with white facing front. Edge at FR (flipped).",
+          "guide": "Main route · Right Join → U → Front Join. Compare the edge colours with the centres. The edge is flipped. Mirror position · 6.",
+          "moves": ["U'", "R", "U", "R'", "U", "F'", "U'", "F"],
+          "alternatives": [
+            ["U2", "R", "U", "R'", "U'", "F'", "U", "F"],
+            ["U2", "R", "U'", "R'", "U'", "F'", "U'", "F"]
+          ]
+        },
+        {
+          "id": "case-4",
+          "title": "4 · FR edge → Right Join",
+          "goal": "pair",
+          "stage": 1,
+          "freeFace": "U",
+          "flexibleInsert": true,
+          "review": "through-4",
+          "group": "17 · Edge solved · white sideways",
+          "tip": "Corner at UFR with white facing right. Edge at FR (solved).",
+          "guide": "Main route · Right Join → U2 → Right Join. The edge matches both centres. Track it while the corner moves into place. Mirror position · 4m.",
+          "moves": ["U", "R", "U", "R'", "U2", "R", "U", "R'"],
+          "setup": ["R", "U'", "R'", "U'", "R", "U2", "R'", "U"],
+          "alternatives": [
+            ["U'", "R", "U2", "R'", "U", "R", "U", "R'"],
+            ["U", "F'", "U", "F", "U2", "F'", "U", "F"]
+          ]
+        },
+        {
+          "id": "case-4m",
+          "title": "4m · FR edge → Right Insert",
+          "goal": "pair",
+          "stage": 1,
+          "freeFace": "U",
+          "flexibleInsert": true,
+          "review": "through-4",
+          "group": "17 · Edge solved · white sideways",
+          "tip": "Corner at UFR with white facing front. Edge at FR (solved).",
+          "guide": "Main route · Right Insert → U2 → Right Insert. The edge matches both centres. Track it while the corner moves into place. Mirror position · 4.",
+          "moves": ["U'", "R", "U'", "R'", "U2", "R", "U'", "R'"],
+          "setup": ["F'", "U", "F", "U", "F'", "U2", "F", "U'"],
+          "alternatives": [
+            ["U'", "F'", "U'", "F", "U2", "F'", "U'", "F"],
+            ["U", "F'", "U2", "F", "U'", "F'", "U'", "F"]
+          ]
+        }
+      ]
+    },
+    {
+      "id": "chapter-6",
+      "title": "Longer cases",
+      "color": "#80d8dc",
+      "guide": "Recognise an earlier case after the first three moves. Only an opening U adjustment is free.",
+      "steps": [
+        {
+          "id": "case-3",
+          "title": "3 · FR edge → Case 21",
+          "goal": "pair",
+          "stage": 1,
+          "freeFace": "U",
+          "flexibleInsert": true,
+          "review": "through-3",
+          "group": "18 · Both in slot · flipped edge",
+          "tip": "Corner at DFR with white facing right. Edge at FR (flipped).",
+          "guide": "Route · Right Insert → U2 → case 21. After three counted turns, look for case 21. Finish with Front Join. Mirror position · 3m.",
+          "moves": ["R", "U'", "R'", "U2", "R", "U", "R'", "F'", "U'", "F"]
+        },
+        {
+          "id": "case-3m",
+          "title": "3m · FR edge → Case 21m",
+          "goal": "pair",
+          "stage": 1,
+          "freeFace": "U",
+          "flexibleInsert": true,
+          "review": "through-3",
+          "group": "18 · Both in slot · flipped edge",
+          "tip": "Corner at DFR with white facing front. Edge at FR (flipped).",
+          "guide": "Route · Front Insert → U2 → case 21m. After three counted turns, look for case 21m. Finish with Right Join. Mirror position · 3.",
+          "moves": ["F'", "U", "F", "U2", "F'", "U'", "F", "R", "U", "R'"]
+        },
+        {
+          "id": "case-15",
+          "title": "15 · UR edge → Case 21",
+          "goal": "pair",
+          "stage": 1,
+          "freeFace": "U",
+          "flexibleInsert": true,
+          "review": "through-15",
+          "group": "19 · White up · pieces touching",
+          "tip": "Corner at UFR with white facing up. Edge at UR (orange up).",
+          "guide": "Main route · Right Insert → U′ → case 21. Compare with case 3. Both reach case 21, but the next U turn is different. The F/U alternative combines F2 F′ into F. Mirror position · 15m.",
+          "moves": ["U'", "R", "U'", "R'", "U'", "R", "U", "R'", "F'", "U'", "F"],
+          "setup": ["F'", "U'", "F", "F2", "U2", "F", "U", "F'", "U", "F2"],
+          "alternatives": [
+            ["U", "R'", "U2", "R", "U", "R'", "U", "R", "F'", "U", "F"],
+            ["U'", "R", "U", "R'", "U2", "R", "U2", "R'", "F'", "U'", "F"],
+            ["F2", "U'", "F", "U'", "F'", "U2", "F2", "F'", "U", "F"],
+            ["F2", "U'", "F", "U'", "F'", "U2", "F", "U", "F"],
+            ["U", "F", "U", "F'", "U", "F", "U2", "F'", "F'", "U", "F"],
+            ["U", "F", "U", "F'", "U", "F", "U2", "F2", "U", "F"],
+            ["U2", "F", "U2", "F'", "U'", "F", "U'", "F'", "F'", "U'", "F"],
+            ["U2", "F", "U2", "F'", "U'", "F", "U'", "F2", "U'", "F"],
+            ["U'", "F2", "U2", "F", "U", "F'", "U", "F2", "F'", "U'", "F"],
+            ["U'", "F2", "U2", "F", "U", "F'", "U", "F", "U'", "F"]
+          ]
+        },
+        {
+          "id": "case-15m",
+          "title": "15m · UF edge → Right Insert",
+          "goal": "pair",
+          "stage": 1,
+          "freeFace": "U",
+          "flexibleInsert": true,
+          "review": "through-15",
+          "group": "19 · White up · pieces touching",
+          "tip": "Corner at UFR with white facing up. Edge at UF (green up).",
+          "guide": "Main route · R2 U R′ U R U2 R2 → Right Insert. Combine R2 R into R′. To practise case 21m instead, choose the front solution beginning U F′ U F. Mirror position · 15.",
+          "moves": ["R2", "U", "R'", "U", "R", "U2", "R2", "R", "U'", "R'"],
+          "alternatives": [
+            ["R2", "U", "R'", "U", "R", "U2", "R'", "U'", "R'"],
+            ["U2", "R'", "U2", "R", "U", "R'", "U", "R", "R", "U", "R'"],
+            ["U2", "R'", "U2", "R", "U", "R'", "U", "R2", "U", "R'"],
+            ["U'", "R'", "U'", "R", "U'", "R'", "U2", "R", "R", "U'", "R'"],
+            ["U'", "R'", "U'", "R", "U'", "R'", "U2", "R2", "U'", "R'"],
+            ["U", "R2", "U2", "R'", "U'", "R", "U'", "R2", "R", "U", "R'"],
+            ["U", "R2", "U2", "R'", "U'", "R", "U'", "R'", "U", "R'"],
+            ["U", "F'", "U", "F", "U", "F'", "U'", "F", "R", "U", "R'"],
+            ["U'", "F", "U2", "F'", "U'", "F", "U'", "F'", "R", "U'", "R'"],
+            ["U", "F'", "U'", "F", "U2", "F'", "U2", "F", "R", "U", "R'"]
+          ]
+        },
+        {
+          "id": "case-1",
+          "title": "1 · FR edge → Case 13m",
+          "goal": "pair",
+          "stage": 1,
+          "freeFace": "U",
+          "flexibleInsert": true,
+          "review": "through-1",
+          "group": "20 · Both in slot · twisted corner",
+          "tip": "Corner at DFR with white facing right. Edge at FR (solved).",
+          "guide": "Main route · Right Join → U2 → case 13m. After three counted turns, look for case 13m. Finish with Right Join. Mirror position · 1m.",
+          "moves": ["R", "U", "R'", "U2", "R", "U'", "R'", "U", "R", "U", "R'"],
+          "alternatives": [
+            ["R", "U2", "R'", "U", "R", "U'", "R'", "U", "R", "U", "R'"],
+            ["R", "U'", "R'", "U", "R", "U2", "R'", "U", "R", "U'", "R'"],
+            ["F'", "U", "F", "U", "F'", "U'", "F", "U2", "F'", "U", "F"],
+            ["F2", "U2", "F", "U", "F'", "U", "F2", "U", "F'", "U", "F"],
+            ["F'", "U'", "F", "U", "F'", "U2", "F", "U", "F'", "U'", "F"],
+            ["F'", "U2", "F", "U2", "F'", "U2", "F", "U", "F'", "U'", "F"]
+          ]
+        },
+        {
+          "id": "case-1m",
+          "title": "1m · FR edge → Case 19",
+          "goal": "pair",
+          "stage": 1,
+          "freeFace": "U",
+          "flexibleInsert": true,
+          "review": "through-1",
+          "group": "20 · Both in slot · twisted corner",
+          "tip": "Corner at DFR with white facing front. Edge at FR (solved).",
+          "guide": "Main route · Right Insert → U′ → case 19. After three counted turns, look for case 19. Finish with Right Insert. Mirror position · 1.",
+          "moves": ["R", "U'", "R'", "U'", "R", "U", "R'", "U2", "R", "U'", "R'"],
+          "setup": ["F'", "U", "F", "U", "F'", "U'", "F", "U2", "F'", "U", "F"],
+          "alternatives": [
+            ["R2", "U2", "R'", "U'", "R", "U'", "R2", "U'", "R", "U'", "R'"],
+            ["R", "U", "R'", "U'", "R", "U2", "R'", "U'", "R", "U", "R'"],
+            ["R", "U2", "R'", "U2", "R", "U2", "R'", "U'", "R", "U", "R'"],
+            ["F'", "U'", "F", "U2", "F'", "U", "F", "U'", "F'", "U'", "F"],
+            ["F'", "U", "F", "U'", "F'", "U2", "F", "U'", "F'", "U", "F"],
+            ["F'", "U2", "F", "U'", "F'", "U", "F", "U'", "F'", "U'", "F"]
+          ]
+        },
+        {
+          "id": "case-2",
+          "title": "2 · FR edge → Case 12",
+          "goal": "pair",
+          "stage": 1,
+          "freeFace": "U",
+          "flexibleInsert": true,
+          "review": "through-2",
+          "group": "21 · Both in slot · solved corner",
+          "tip": "Corner at DFR with white facing down. Edge at FR (flipped).",
+          "guide": "Main route · Right Join → U2 → case 12. After three counted turns, look for case 12. Finish with Front Join.",
+          "moves": ["R", "U", "R'", "U2", "R", "U2", "R'", "U", "F'", "U'", "F"],
+          "alternatives": [
+            ["R'", "U'", "R2", "U'", "R2", "U2", "R", "U'", "F'", "U", "F"],
+            ["R", "U2", "R'", "U", "R", "U2", "R'", "U", "F'", "U'", "F"],
+            ["F", "U", "F2", "U", "F2", "U2", "F'", "U", "R", "U'", "R'"],
+            ["F'", "U2", "F", "U'", "F'", "U2", "F", "U'", "R", "U", "R'"],
+            ["F'", "U'", "F", "U2", "F'", "U2", "F", "U'", "R", "U", "R'"]
+          ]
+        },
+        {
+          "id": "case-5",
+          "title": "5 · FR edge → Case 9",
+          "goal": "pair",
+          "stage": 1,
+          "freeFace": "U",
+          "flexibleInsert": true,
+          "review": "through-5",
+          "group": "22 · Three Inserts",
+          "tip": "Corner at UFR with white facing up. Edge at FR (solved).",
+          "guide": "Main route · Right Insert → U → case 9. Repeat Right Insert three times with a U between repetitions. The shorter alternative combines R R into R2.",
+          "moves": ["U", "R", "U'", "R'", "U", "R", "U'", "R'", "U", "R", "U'", "R'"],
+          "setup": ["R", "U'", "R'", "U", "R", "U'", "R'", "U", "R", "U'", "R'"],
+          "alternatives": [
+            ["U'", "R'", "U'", "R2", "U'", "R2", "U2", "R", "R", "U'", "R'"],
+            ["U'", "R'", "U'", "R2", "U'", "R2", "U2", "R2", "U'", "R'"],
+            ["U", "F", "U", "F2", "U", "F2", "U2", "F'", "F'", "U", "F"],
+            ["U", "F", "U", "F2", "U", "F2", "U2", "F2", "U", "F"],
+            ["U'", "F'", "U", "F", "U'", "F'", "U", "F", "U'", "F'", "U", "F"]
+          ]
+        }
+      ]
+    }
+  ],
+  "sets": [
+    {
+      "id": "through-18",
+      "name": "01 · Joins",
+      "color": "#57e5bd",
+      "cards": ["case-18m", "case-18"]
+    },
+    {
+      "id": "through-11",
+      "name": "02 · Inserts",
+      "color": "#57e5bd",
+      "cards": ["case-18m", "case-18", "case-11", "case-11m"]
+    },
+    {
+      "id": "through-16",
+      "name": "03 · Beside · white up",
+      "color": "#83b7ff",
+      "cards": ["case-18m", "case-18", "case-11", "case-11m", "case-16", "case-16m"]
+    },
+    {
+      "id": "through-14",
+      "name": "04 · Beside · matching tops",
+      "color": "#83b7ff",
+      "cards": ["case-18m", "case-18", "case-11", "case-11m", "case-16", "case-16m", "case-14", "case-14m"]
+    },
+    {
+      "id": "through-12",
+      "name": "05 · Beside · mismatched tops",
+      "color": "#83b7ff",
+      "cards": ["case-18m", "case-18", "case-11", "case-11m", "case-16", "case-16m", "case-14", "case-14m", "case-12", "case-12m"]
+    },
+    {
+      "id": "through-13",
+      "name": "06 · Beside · white by edge",
+      "color": "#83b7ff",
+      "cards": ["case-18m", "case-18", "case-11", "case-11m", "case-16", "case-16m", "case-14", "case-14m", "case-12", "case-12m", "case-13", "case-13m"]
+    },
+    {
+      "id": "through-21",
+      "name": "07 · Apart · white up, join",
+      "color": "#c1a1ff",
+      "cards": ["case-18m", "case-18", "case-11", "case-11m", "case-16", "case-16m", "case-14", "case-14m", "case-12", "case-12m", "case-13", "case-13m", "case-21", "case-21m"]
+    },
+    {
+      "id": "through-22",
+      "name": "08 · Apart · white up, insert",
+      "color": "#c1a1ff",
+      "cards": ["case-18m", "case-18", "case-11", "case-11m", "case-16", "case-16m", "case-14", "case-14m", "case-12", "case-12m", "case-13", "case-13m", "case-21", "case-21m", "case-22", "case-22m"]
+    },
+    {
+      "id": "through-20",
+      "name": "09 · Apart · different tops",
+      "color": "#c1a1ff",
+      "cards": ["case-18m", "case-18", "case-11", "case-11m", "case-16", "case-16m", "case-14", "case-14m", "case-12", "case-12m", "case-13", "case-13m", "case-21", "case-21m", "case-22", "case-22m", "case-20", "case-20m"]
+    },
+    {
+      "id": "through-19",
+      "name": "10 · Apart · matching tops",
+      "color": "#c1a1ff",
+      "cards": ["case-18m", "case-18", "case-11", "case-11m", "case-16", "case-16m", "case-14", "case-14m", "case-12", "case-12m", "case-13", "case-13m", "case-21", "case-21m", "case-22", "case-22m", "case-20", "case-20m", "case-19", "case-19m"]
+    },
+    {
+      "id": "through-17",
+      "name": "11 · Apart · edge to the side",
+      "color": "#c1a1ff",
+      "cards": ["case-18m", "case-18", "case-11", "case-11m", "case-16", "case-16m", "case-14", "case-14m", "case-12", "case-12m", "case-13", "case-13m", "case-21", "case-21m", "case-22", "case-22m", "case-20", "case-20m", "case-19", "case-19m", "case-17", "case-17m"]
+    },
+    {
+      "id": "through-10",
+      "name": "12 · Corner · edge above white",
+      "color": "#ffc178",
+      "cards": ["case-18m", "case-18", "case-11", "case-11m", "case-16", "case-16m", "case-14", "case-14m", "case-12", "case-12m", "case-13", "case-13m", "case-21", "case-21m", "case-22", "case-22m", "case-20", "case-20m", "case-19", "case-19m", "case-17", "case-17m", "case-10", "case-10m"]
+    },
+    {
+      "id": "through-9",
+      "name": "13 · Corner · edge to one side",
+      "color": "#ffc178",
+      "cards": ["case-18m", "case-18", "case-11", "case-11m", "case-16", "case-16m", "case-14", "case-14m", "case-12", "case-12m", "case-13", "case-13m", "case-21", "case-21m", "case-22", "case-22m", "case-20", "case-20m", "case-19", "case-19m", "case-17", "case-17m", "case-10", "case-10m", "case-9", "case-9m"]
+    },
+    {
+      "id": "through-8",
+      "name": "14 · Corner · white down",
+      "color": "#ffc178",
+      "cards": ["case-18m", "case-18", "case-11", "case-11m", "case-16", "case-16m", "case-14", "case-14m", "case-12", "case-12m", "case-13", "case-13m", "case-21", "case-21m", "case-22", "case-22m", "case-20", "case-20m", "case-19", "case-19m", "case-17", "case-17m", "case-10", "case-10m", "case-9", "case-9m", "case-8", "case-8m"]
+    },
+    {
+      "id": "through-7",
+      "name": "15 · Edge flipped · white up",
+      "color": "#fa9bb6",
+      "cards": ["case-18m", "case-18", "case-11", "case-11m", "case-16", "case-16m", "case-14", "case-14m", "case-12", "case-12m", "case-13", "case-13m", "case-21", "case-21m", "case-22", "case-22m", "case-20", "case-20m", "case-19", "case-19m", "case-17", "case-17m", "case-10", "case-10m", "case-9", "case-9m", "case-8", "case-8m", "case-7"]
+    },
+    {
+      "id": "through-6",
+      "name": "16 · Edge flipped · white sideways",
+      "color": "#fa9bb6",
+      "cards": ["case-18m", "case-18", "case-11", "case-11m", "case-16", "case-16m", "case-14", "case-14m", "case-12", "case-12m", "case-13", "case-13m", "case-21", "case-21m", "case-22", "case-22m", "case-20", "case-20m", "case-19", "case-19m", "case-17", "case-17m", "case-10", "case-10m", "case-9", "case-9m", "case-8", "case-8m", "case-7", "case-6", "case-6m"]
+    },
+    {
+      "id": "through-4",
+      "name": "17 · Edge solved · white sideways",
+      "color": "#fa9bb6",
+      "cards": ["case-18m", "case-18", "case-11", "case-11m", "case-16", "case-16m", "case-14", "case-14m", "case-12", "case-12m", "case-13", "case-13m", "case-21", "case-21m", "case-22", "case-22m", "case-20", "case-20m", "case-19", "case-19m", "case-17", "case-17m", "case-10", "case-10m", "case-9", "case-9m", "case-8", "case-8m", "case-7", "case-6", "case-6m", "case-4", "case-4m"]
+    },
+    {
+      "id": "through-3",
+      "name": "18 · Both in slot · flipped edge",
+      "color": "#80d8dc",
+      "cards": ["case-18m", "case-18", "case-11", "case-11m", "case-16", "case-16m", "case-14", "case-14m", "case-12", "case-12m", "case-13", "case-13m", "case-21", "case-21m", "case-22", "case-22m", "case-20", "case-20m", "case-19", "case-19m", "case-17", "case-17m", "case-10", "case-10m", "case-9", "case-9m", "case-8", "case-8m", "case-7", "case-6", "case-6m", "case-4", "case-4m", "case-3", "case-3m"]
+    },
+    {
+      "id": "through-15",
+      "name": "19 · White up · pieces touching",
+      "color": "#80d8dc",
+      "cards": ["case-18m", "case-18", "case-11", "case-11m", "case-16", "case-16m", "case-14", "case-14m", "case-12", "case-12m", "case-13", "case-13m", "case-21", "case-21m", "case-22", "case-22m", "case-20", "case-20m", "case-19", "case-19m", "case-17", "case-17m", "case-10", "case-10m", "case-9", "case-9m", "case-8", "case-8m", "case-7", "case-6", "case-6m", "case-4", "case-4m", "case-3", "case-3m", "case-15", "case-15m"]
+    },
+    {
+      "id": "through-1",
+      "name": "20 · Both in slot · twisted corner",
+      "color": "#80d8dc",
+      "cards": ["case-18m", "case-18", "case-11", "case-11m", "case-16", "case-16m", "case-14", "case-14m", "case-12", "case-12m", "case-13", "case-13m", "case-21", "case-21m", "case-22", "case-22m", "case-20", "case-20m", "case-19", "case-19m", "case-17", "case-17m", "case-10", "case-10m", "case-9", "case-9m", "case-8", "case-8m", "case-7", "case-6", "case-6m", "case-4", "case-4m", "case-3", "case-3m", "case-15", "case-15m", "case-1", "case-1m"]
+    },
+    {
+      "id": "through-2",
+      "name": "21 · Both in slot · solved corner",
+      "color": "#80d8dc",
+      "cards": ["case-18m", "case-18", "case-11", "case-11m", "case-16", "case-16m", "case-14", "case-14m", "case-12", "case-12m", "case-13", "case-13m", "case-21", "case-21m", "case-22", "case-22m", "case-20", "case-20m", "case-19", "case-19m", "case-17", "case-17m", "case-10", "case-10m", "case-9", "case-9m", "case-8", "case-8m", "case-7", "case-6", "case-6m", "case-4", "case-4m", "case-3", "case-3m", "case-15", "case-15m", "case-1", "case-1m", "case-2"]
+    },
+    {
+      "id": "through-5",
+      "name": "22 · Three Inserts",
+      "color": "#80d8dc",
+      "cards": ["case-18m", "case-18", "case-11", "case-11m", "case-16", "case-16m", "case-14", "case-14m", "case-12", "case-12m", "case-13", "case-13m", "case-21", "case-21m", "case-22", "case-22m", "case-20", "case-20m", "case-19", "case-19m", "case-17", "case-17m", "case-10", "case-10m", "case-9", "case-9m", "case-8", "case-8m", "case-7", "case-6", "case-6m", "case-4", "case-4m", "case-3", "case-3m", "case-15", "case-15m", "case-1", "case-1m", "case-2", "case-5"]
+    }
+  ],
+  "triggers": []
+}

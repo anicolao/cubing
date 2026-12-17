@@ -33,7 +33,8 @@ async function cube(page: Page, state: number[], panels = 'LBD', focus?: string)
     if (!focus || piece.length === 1) return true
     const colors = piece.map((j) => faces[state[j]])
     if (focus === 'cross') return piece.length === 2 && colors.includes('D')
-    if (focus === 'edges') return piece.length === 2 || !colors.includes('U')
+    if (focus === 'edges') return piece.length === 2 && state[i] === 0
+    if (focus === 'orient') return state[i] === 0
     if (focus === 'corners') return piece.length === 3 || !colors.includes('U')
     return (
       (piece.length === 2 && colors.includes('D')) ||
@@ -43,7 +44,15 @@ async function cube(page: Page, state: number[], panels = 'LBD', focus?: string)
   }
   if (focus)
     expect(state.filter((_, i) => visible(i))).toHaveLength(
-      focus === 'cross' ? 14 : focus === 'edges' ? 42 : focus === 'corners' ? 46 : 19
+      focus === 'cross'
+        ? 14
+        : focus === 'edges'
+          ? 10
+          : focus === 'orient'
+            ? 14
+            : focus === 'corners'
+              ? 46
+              : 19
     )
   expect(actual).toEqual(
     [...panels].map((face) => {
@@ -246,7 +255,7 @@ test('Follow a lesson on a Bluetooth cube and start again', async ({ page }, inf
     await expect(page.getByRole('progressbar')).toHaveAttribute('value', String(count))
     await expect(page.locator('.tokens .matched')).toHaveText(moves.slice(0, count))
     await expect(page.locator('[aria-current="step"]')).toHaveText(moves.slice(count, count + 1))
-    await cube(page, apply([...moves.slice(0, count), ...extra], start))
+    await cube(page, apply([...moves.slice(0, count), ...extra], start), 'LBD', 'orient')
   }
   await s.step(
     'start',
@@ -347,7 +356,7 @@ test('Advance from OLL to PLL with the cube', async ({ page }, info) => {
       await click(page, 'Case library')
       await click(page, 'H shape')
       await emit(page, 'L') // physical R in the yellow-up grip starts practice
-      await cube(page, courses[2][9].start)
+      await cube(page, courses[2][9].start, 'LBD', 'orient')
       for (const [i, token] of "L D L' D L D' L' D L D D L'".split(' ').entries())
         await emit(page, token, i * 100)
     },
@@ -526,7 +535,7 @@ test('Use the narrow layout', async ({ page }, info) => {
     },
     async () => {
       const { moves, start } = courses[2][3]
-      await cube(page, apply(moves.slice(0, 3), start))
+      await cube(page, apply(moves.slice(0, 3), start), 'LBD', 'orient')
       await expect(page.getByRole('status')).toHaveText('Next U')
       await expect(page.getByRole('progressbar')).toHaveAttribute('value', '3')
     }
@@ -934,13 +943,13 @@ test('Learn a trigger and locate it in a full algorithm', async ({ page }, info)
       await title(page, 'Chameleon')
       await expect(page.locator('.tokens .highlight')).toHaveText(['R', 'U2', "R'", 'R', 'U2', "R'"])
       await expect(page.getByRole('button', { name: /Play trigger/ })).toHaveCount(2)
-      await cube(page, courses[2][6].start)
+      await cube(page, courses[2][6].start, 'LBD', 'orient')
     }
   )
   await click(page, 'Train this case')
   await title(page, 'Timed drill')
   await title(page, 'Chameleon')
-  await cube(page, courses[2][6].start)
+  await cube(page, courses[2][6].start, 'LBD', 'orient')
   await click(page, 'Learn')
   await title(page, 'CFOP essentials')
   await title(page, 'Chameleon')
@@ -964,15 +973,15 @@ test('Learn a trigger and locate it in a full algorithm', async ({ page }, info)
       await expect(page.locator('.tokens button')).toHaveText([...sexy, ...sledge])
       await expect(page.locator('.tokens .highlight')).toHaveText(sledge)
       await expect(page.getByRole('button', { name: 'Train this case' })).toHaveCount(0)
-      await cube(page, apply(inverse([...sexy, ...sledge])))
+      await cube(page, apply(inverse([...sexy, ...sledge])), 'LBD', 'orient')
     }
   )
   await emit(page, 'L') // R starts untimed review for a bonus algorithm
   for (const t of ['L', 'D', "L'", "D'"]) await emit(page, t)
-  await cube(page, apply(inverse(sledge)))
+  await cube(page, apply(inverse(sledge)), 'LBD', 'orient')
   for (const t of ["L'", 'F', 'L', "F'"]) await emit(page, t)
   await expect(page.getByRole('status')).toHaveText('Sequence complete')
-  await cube(page, solved)
+  await cube(page, solved, 'LBD', 'orient')
   await emit(page, 'R')
   await title(page, 'Diagonal corners')
   await expect(page.locator('.tokens .highlight')).toHaveText(sledge)
@@ -997,14 +1006,14 @@ test('Play only the selected trigger, then resume or switch lesson', async ({ pa
   for (const at of [8, 4]) {
     await click(page, 'Play trigger · ' + (at + 1) + '–' + (at + 3))
     await expect(page.locator('.scene')).toBeInViewport({ ratio: 1 })
-    await cube(page, apply(moves.slice(0, at), start))
+    await cube(page, apply(moves.slice(0, at), start), 'LBD', 'orient')
     await page.clock.runFor(3200)
-    await cube(page, apply(moves.slice(0, at + 3), start))
+    await cube(page, apply(moves.slice(0, at + 3), start), 'LBD', 'orient')
     await expect(page.getByTitle('Play moves')).toBeVisible()
   }
   await page.getByTitle('Play moves').click()
   await page.clock.runFor(800)
-  await cube(page, apply(moves.slice(0, 8), start))
+  await cube(page, apply(moves.slice(0, 8), start), 'LBD', 'orient')
   await click(page, 'Cases')
   await page.clock.runFor(3200)
   await title(page, 'Align a white edge')
@@ -1163,7 +1172,7 @@ test('Spaced repetition on a smart cube', async ({ page }, info) => {
         'Reveal the case without a name or solution',
         () => page.clock.runFor(3000),
         async () => {
-          await cube(page, courses[1][0].start, 'LBD', 'FR')
+          await cube(page, courses[1][0].start)
           await expect(page.getByText('Insert on the right')).toHaveCount(0)
         }
       )

@@ -8,7 +8,7 @@
   import {
     adjustedMoves,
     adjustments,
-    f2lLesson,
+    lessonConstraints,
     lessonClips,
     lessonFocus,
     checkStep,
@@ -38,9 +38,10 @@
     draw = $state(0)
   const clips = $derived(lessonClips(step, index))
   const mask = $derived(lessonFocus(step, method, index, clips))
+  const constraints = $derived(lessonConstraints(step, method, mask))
   const display = $derived.by(() => {
     draw
-    return appearance(mask, mode, clips, f2lLesson(step, method))
+    return appearance(mask, mode, clips, constraints)
   })
   let preview = $state<SequencePreview>()
   let capturingSetup = $state(false)
@@ -54,7 +55,9 @@
       ? method.stages[step.stage]?.name
       : step.goal === 'stage'
         ? ''
-        : goals[step.goal]
+        : step.goal === 'mask'
+          ? 'Selected facelets'
+          : goals[step.goal]
   )
   const problem = $derived.by(() => {
     if (!step.moves.length) return 'Enter the primary solution or pick an algorithm.'
@@ -106,8 +109,9 @@
       value={step.stage !== undefined ? String(step.stage) : step.goal}
       onchange={(e) => {
         const v = e.currentTarget.value
-        if (v in goals) {
-          step.goal = v as keyof typeof goals
+        if (v === 'mask' || v in goals) {
+          if (v === 'mask') step.focus = mask
+          step.goal = v as Step['goal']
           delete step.stage
         } else {
           step.goal = 'stage'
@@ -120,12 +124,19 @@
         {#each method.stages as s, i}<option value={String(i)}>{s.name}</option>{/each}
       </optgroup>
       <optgroup label="Practice targets">
+        <option value="mask">Selected facelets</option>
         {#each Object.entries(goals) as [key, title]}<option value={key}>{title}</option>{/each}
       </optgroup>
     </select>
   </label>
   <small class="hint">
-    Choose a stage for a partial solve. The goal must first be met on the last turn.
+    {#if step.goal === 'mask'}
+      Solve the colours selected in Edit mask on the final turn.
+      {#if ['F2L', 'OLL'].includes(step.sources?.[0]?.category ?? '')}Keep the first two layers solved
+        too.{/if}
+    {:else}
+      The mask guides recognition. The goal checks the full target on the final turn.
+    {/if}
   </small>
 </div>
 
@@ -179,6 +190,7 @@
       onchange={(e) => {
         rotation = ''
         const face = e.currentTarget.value
+        if (face !== 'U') delete step.flexibleInsert
         if (face) step.freeFace = face
         else delete step.freeFace
       }}
@@ -200,6 +212,12 @@
   <small>
     Timed and spaced drills can turn this face after setup. Learn and Practice use the written setup.
   </small>
+  {#if step.freeFace === 'U' && step.goal === 'pair'}
+    <label>
+      <input type="checkbox" bind:checked={step.flexibleInsert} />
+      In Spaced, allow any U turns that solve the final three-move insert
+    </label>
+  {/if}
 </div>
 
 <div class="line">
@@ -275,7 +293,7 @@
   {#if clips.length}<small>
       The mask follows each insert. A custom mask covers the entire route.
     </small>{/if}
-  <PracticeDisplay {mask} bind:mode shuffle={() => draw++} />
+  <PracticeDisplay {mask} {constraints} bind:mode shuffle={() => draw++} />
 </div>
 <MaskEditor
   {mask}

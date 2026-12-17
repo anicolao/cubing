@@ -40,9 +40,10 @@ export function validate(b: Book) {
   }
   function step(s: Step) {
     unique(s.id)
-    require(s.focus === undefined || validFocus(s.focus), 'Choose at least one cubie.')
+    require(s.focus === undefined || validFocus(s.focus), 'Choose at least one cubie or facelet.')
     require(s.freeFace === undefined ||
       (text(s.freeFace, 1) && /^[URFDLB]$/.test(s.freeFace)), 'Choose one free face.')
+    require(s.flexibleInsert === undefined || typeof s.flexibleInsert === 'boolean', 'Invalid insert setting.')
     require(!s.review || b.sets.some((d) => d.id === s.review), 'Review set missing for ' + s.title)
     require(!('target' in s) &&
       !('start' in s) &&
@@ -66,7 +67,7 @@ export function validate(b: Book) {
         )), 'The algorithm source does not match its moves.')
     require(s.goal === 'stage'
       ? Number.isInteger(s.stage)
-      : Object.hasOwn(goals, s.goal), 'Unknown target.')
+      : (s.goal === 'mask' && s.stage === undefined) || Object.hasOwn(goals, s.goal), 'Unknown target.')
     require(['solve', 'follow', 'exact', 'unaided'].includes(s.grade ?? 'solve') &&
       range(s.count ?? 1, 100) &&
       [true, false].includes(s.optional ?? false), 'Check completion settings.')

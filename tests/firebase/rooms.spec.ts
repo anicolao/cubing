@@ -525,7 +525,14 @@ test('Collaborate across lessons, camera, practice, history and the editor', asy
   }
   await emit(guest, 'L', 600) // R starts the shared countdown.
   await expect(cube(host)).toBeVisible()
-  await expect(cube(guest)).toHaveAttribute('data-state', (await cube(host).getAttribute('data-state'))!)
+  const deal = (await cube(host).getAttribute('data-state'))!
+  await expect(cube(guest)).toHaveAttribute('data-state', deal)
+  await expect(cube(guest).locator('.sticker.muted')).toHaveCount(0)
+  await guest.getByLabel('Mask unrelated stickers').click()
+  for (const p of [host, guest]) await expect(cube(p).locator('.sticker.muted')).toHaveCount(20)
+  await host.getByLabel('Mask unrelated stickers').uncheck()
+  await expect(cube(guest).locator('.sticker.muted')).toHaveCount(0)
+  await expect(cube(guest)).toHaveAttribute('data-state', deal)
   await click(host, 'Rooms')
   await expect(guest.getByRole('status')).toContainText('Sharing is paused')
   await expect(guest.getByText('Sign out')).toHaveCount(0)
@@ -615,7 +622,9 @@ test('Algorithms sync across devices and become visible to others only after pub
   await page.getByLabel('Algorithm name').fill(title)
   await page.getByLabel('Algorithm', { exact: true }).fill("F R U R' U' F'")
   await page.locator('dialog summary').click()
-  await page.getByLabel('Cubie preset').selectOption({ label: 'Front right pair' })
+  await page.getByLabel('Mask preset').selectOption({ label: 'Front right pair' })
+  await click(page, 'Facelets')
+  await click(page, 'Up sticker 2')
   await click(page, 'Save algorithm')
   await click(page, 'Close')
   for (const p of [page, second, reader]) {
@@ -632,7 +641,7 @@ test('Algorithms sync across devices and become visible to others only after pub
   await click(page, 'Publish algorithm')
   await expect(reader.locator('dialog strong')).toHaveText(title)
   for (const p of [reader, second])
-    await expect(p.locator('dialog [data-state]')).toHaveAttribute('data-focus', '14,6')
+    await expect(p.locator('dialog [data-state]')).toHaveAttribute('data-focus', '14,97,6')
   await second.close()
   await reader.close()
 })

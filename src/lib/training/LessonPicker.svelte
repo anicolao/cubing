@@ -37,11 +37,11 @@
     {/each}
   </select>
 {:else}
-  <div class="stages">
+  <div class="stages" class:six={stages.length === 6}>
     {#each stages as item, s}
       <button style:--accent={item.color} aria-pressed={stage === s} onclick={() => choose(s)}>
         <Badge
-          stage={s}
+          stage={courses[s][0].stage ?? s}
           target={course.content.book.method.id === 'cfop' ? undefined : courses[s][0].target}
         /><span>
           <small>STAGE {String(s + 1).padStart(2, '0')}</small><b>{facing().cue(item.title)}</b>
@@ -53,13 +53,15 @@
     {/each}
   </div>
   {#if f2lGroups.length > 1}
-    <div class="pairs">
-      {#each f2lGroups as group}
-        {@const first = courses[stage].indexOf(group.cases[0])}
-        <button aria-pressed={course.pairGroup === group} onclick={() => choose(stage, first)}>
-          {group.name} <span>{group.cases.length}</span>
-        </button>
-      {/each}
+    <div class="pairs" class:compact={f2lGroups.length !== 4}>
+      {#if f2lGroups.length <= 4}
+        {#each f2lGroups as group}
+          {@const first = courses[stage].indexOf(group.cases[0])}
+          <button aria-pressed={course.pairGroup === group} onclick={() => choose(stage, first)}>
+            {group.name} <span>{group.cases.length}</span>
+          </button>
+        {/each}
+      {/if}
       <select
         class="full-select"
         aria-label={stages[stage].title + ' lesson'}
@@ -84,12 +86,26 @@
 {/if}
 
 <style>
+  @media (min-width: 761px) {
+    .stages.six {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .stages.six button {
+      padding: 10px 16px;
+    }
+  }
   .pairs {
     display: grid;
     grid-template-columns: repeat(4, auto) minmax(0, 1fr);
     gap: 6px;
     margin: -8px 0 18px;
     font-size: 14px;
+  }
+  .pairs.compact {
+    grid-template-columns: repeat(auto-fit, minmax(min(180px, 100%), 1fr));
+  }
+  .pairs.compact select {
+    grid-column: 1 / -1;
   }
   .pairs button {
     padding: 10px 14px;
