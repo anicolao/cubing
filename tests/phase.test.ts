@@ -36,7 +36,7 @@ test('Single-sticker goals accept interchangeable pieces without adding unrelate
   const mask = stickers.map((_, i) => (i === 1 ? '1' : '0')).join('')
   const focused = phasePieces(mask)
   assert.equal(focused.size, 4)
-  assert.equal(visibleTiles(solved, focused).filter(Boolean).length, 14)
+  assert.equal(visibleTiles(solved, focused).filter(Boolean).length, 10)
 })
 
 test('Both phase routes start at the recorded boundary and keep their own moves', () => {
@@ -63,4 +63,18 @@ test('Both phase routes start at the recorded boundary and keep their own moves'
       start
     )
   )
+})
+
+test('A two-sticker corner target leaves its third facelet muted in replay', () => {
+  const mask = stickers.map((s) => (s.pos.join() === '1,1,1' && s.face !== 2 ? '1' : '0')).join('')
+  const path = ['F', 'R', 'U']
+  const visible = visibleTiles(apply(path), phasePieces(mask))
+  assert.deepEqual(
+    visible,
+    apply(
+      path,
+      Array.from(mask, (c, i) => (i % 9 === 4 ? 1 : Number(c)))
+    ).map(Boolean)
+  )
+  assert.equal(visible.filter(Boolean).length, 8)
 })

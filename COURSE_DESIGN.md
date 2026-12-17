@@ -18,7 +18,11 @@ A few cross examples first mix the other pieces to avoid ending on a fully solve
 
 In a lesson’s scramble settings, choose **Free face** and use **Preview adjustment** to inspect the four possibilities. The default is **None**. The optional `freeFace` field stores one of `U R F D L B`. The adjustment follows the full setup. For example, U gives the written start, U, U2 or U′. The preview includes the corresponding alignment in the solution. The saved moves stay unchanged.
 
-**Learn** and guided **Practice** keep the written start. **Train** and spaced repetition randomly choose among the alignments that still need solving. Restarting a paused problem keeps its alignment. The recorded start includes the adjustment. All alignments and listed alternatives contribute to the same spaced history. A symmetric case such as Line may accept the listed algorithm directly or after aligning U. Unlisted solutions and assisted attempts count as misses.
+**Learn** and guided **Practice** keep the written start. **Train** and spaced repetition randomly choose among the alignments that still need solving. Restarting a paused problem keeps its alignment. The recorded start includes the adjustment. All alignments and listed alternatives contribute to the same spaced history. Spaced repetition grades consecutive opening turns of the free face by their net rotation, including any first move on that face in the written solution. Timing and replay retain every turn. A symmetric case such as Line may accept the listed algorithm directly or after aligning U. Unlisted solutions and assisted attempts count as misses.
+
+[Alex’s F2L](src/lib/catalog/alex-f2l.json) uses ordinary review sets for cumulative practice. Each set lists the preceding cards followed by the newly taught mirror group. Both lessons link to that set through `review`. A self-mirroring position uses one card with a reflected alternative. This gives each distinct position the same scheduling weight. Learn can pause at earlier cases by comparing the first two layers’ pieces in all four U positions after each side turn. This works for alternate solutions too.
+
+For a pair lesson with U free, authors can enable `flexibleInsert`. Spaced then accepts any net U adjustment inside the final R … R′ or F′ … F trigger that solves the actual deal. The written demonstration and guided practice stay exact. The setup still follows a listed solution, including an explicitly listed combined form where applicable.
 
 ## Algorithm library
 
@@ -30,27 +34,25 @@ In **Method**, select a stage, choose a chapter and use **Add algorithm to this 
 
 Each saved edition gets an independent ID. **Edit a copy** creates a new edition. A lesson pins the selected edition’s ID, moves, any custom mask and credits so offline playback and published courses stay reproducible. Editing the moves detaches that solution from the library entry. **Save to algorithm library** saves the new moves independently of the lesson, even when the lesson still needs a different setup. Publishing a course shares its embedded solutions and credits. Publishing an algorithm separately shares the standalone entry.
 
-### Practise with a cubie mask
+### Practise with a facelet mask
 
-Cross lessons show the six centres and both stickers of each white edge, including edges already in place. F2L adds the pair being inserted. Isolated triggers that work on one slot and preserve the cross use the same mask. When you study the trigger inside a longer algorithm, the lesson’s own stage determines the mask. Even when one half of the pair is already home, both pieces stay visible. In a worked solve the highlight follows each block. In timed practice it advances when the highlighted pieces reach the block’s ending positions. **Scrambled** keeps all four pairs available throughout a worked solve so later inserts still work.
+Open **Edit mask** in the library or lesson editor. Use **Cubies** to select whole pieces or **Facelets** to select individual stickers. The net shows solved positions. Centres stay visible for orientation. **Save mask** saves a private algorithm edition. A lesson can override that selection.
 
-Last-layer recognition uses the group you need to inspect, including pieces that stay put. **Line**, **L shape** and **Dot** show all four yellow edges and grey out the four yellow corners. The second OLL look shows the whole yellow face. In two-look PLL, **Adjacent corners** and **Diagonal corners** grey out the four top edges. In scrambled practice those edges can swap places but stay yellow on top. The final edge step keeps the solved corners and all four edges visible so you can spot a fixed bar. The first two layers stay in colour throughout.
+New lessons default to **Goal → Selected facelets**. Each selected position must match its centre at the end. Selecting just the U sticker of the UR edge accepts any U-coloured edge there. Selecting both stickers requires the actual UR edge in the right orientation. The editor checks the scramble and every listed solution against the goal. Choose a stage or a named goal instead to practise a wider target while highlighting only part of it.
 
-Other automatic masks combine pieces solved in any earlier stage with pieces whose position or orientation changes between the start and end of the algorithm. A single orientation sticker in a stage target doesn’t count as a solved piece. The lesson uses its own setup and method, so the same sequence can have different masks in different courses.
+Cross highlights both stickers of all four white edges. F2L adds the pair being inserted. A worked example follows each pair as it is placed. Scrambled practice protects all four slots throughout the route. In the library, **Any solution** checks the selected colours and keeps F2L intact for F2L and OLL entries. The same protection applies when using those entries as a lesson’s facelet goal. **Exact moves** rehearses the written sequence. Spaced repetition still requires a listed solution.
 
-Open **Edit cubie mask** in the library or lesson editor. Select a preset or click a sticker on the solved net to toggle its entire edge or corner. The coloured pieces stay in focus as they move. Centres remain visible for orientation. **Save mask** saves a private edition. A lesson can also override the mask for its own case.
+In masked lessons and the library, **Line**, **L shape** and **Dot** show just the four U edge stickers plus centres. The second look shows all eight movable U stickers. With the default grip those stickers are yellow. The side colours may change and the first two layers must remain solved. For the corner step of PLL the hidden U edges may permute but must stay oriented.
 
-Use **Practice algorithm** to rehearse the exact sequence directly in the library. Connect a cube or use the turn buttons. **Try again** starts a fresh repetition. These quick repetitions are untimed. Open a course for timed practice and spaced repetition.
+Change the display in the library, in a lesson, or under **Learn → Courses** for ordinary practice.
 
-F2L also offers **Any solution**. It accepts a different sequence when the cross and all four slots are solved. **To finish** lists the remaining slots. The display mask determines visibility independently of the goal. Even with a custom mask, scrambled backgrounds vary only the remaining top-layer pieces for F2L.
-
-Set **Other cubies** in the library to preview the three options. In **Learn → Courses**, the same setting applies to the current training session, including spaced practice. **Learn → Notation** also lets you change it on an existing lesson.
-
-- **Masked** greys out unselected cubies in the cube and mirrors.
-- **Scrambled** varies the unselected pieces while preserving every selected sticker. **Reshuffle** draws another background. At least two unselected edges or two unselected corners are needed to vary a legal cube.
+- **Masked** follows selected stickers through turns on the cube and its mirrors.
+- **Scrambled** varies the other colours while preserving the pattern and any protected layers. **Reshuffle** draws another legal arrangement when one exists.
 - **Original** displays the authored case in full colour.
 
-The [background generator](src/lib/focus.ts) preserves permutation parity, total corner twist and edge flip parity. It assigns a fixed replacement to each unselected cubie before applying the setup. Each turn carries that replacement with the cubie. Scoring, saved attempts and history replays use the original exercise. A successful repetition can therefore finish with the unselected pieces still scrambled. Physical solves are unaffected.
+Spaced repetition opens in full colour even if the lesson is masked. **Mask unrelated stickers** keeps the recognition pattern and all stickers needed for the goal in colour, including the first two layers in OLL. Toggle it during a problem without changing the deal, clock or grade. The setting lasts until you leave Spaced. **Shuffle unrelated stickers** starts checked if you chose **Scrambled** in ordinary practice. You can change it independently before starting a set.
+
+The [generator](src/lib/facelets.ts) assigns pieces and orientations that preserve the selected colours, equal edge and corner permutation parity, zero net corner twist and even edge flip count. Whole-piece masks can use the existing 20-bit order. Partial masks use the same 54 positions as a method target, with the six centre bits clear. Timed and spaced attempts record the actual deal for scoring and replay. A variation that would invalidate a listed solution falls back to the authored arrangement. Physical solves are unaffected.
 
 ## Authoring
 

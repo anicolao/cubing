@@ -34,7 +34,13 @@ export function timedPractice(progress: Progress) {
       if (id === generation) generating = false
     }
   }
-  function reset(lesson: Lesson, physical: boolean, selected?: Sequence, vary = false) {
+  function reset(
+    lesson: Lesson,
+    physical: boolean,
+    selected?: Sequence,
+    vary = false,
+    background?: number[]
+  ) {
     generation++
     clock.reset()
     activeMethod = null
@@ -44,7 +50,10 @@ export function timedPractice(progress: Progress) {
     active = physical ? (selected ?? progress.nextSequence()) : undefined
     session = physical
       ? newSession(solved, 'solve')
-      : newSession(vary ? trainingStart(lesson) : lesson.start, lesson.target ?? lesson.goal)
+      : newSession(
+          vary ? trainingStart(lesson, Math.random, background) : lesson.start,
+          lesson.target ?? lesson.goal
+        )
     generating = !!active
     if (active) {
       progress.remember(active)

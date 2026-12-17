@@ -37,7 +37,7 @@ export const maxStages = 10
 
 // A mask selects stickers that must match the centre of their face.
 // Centres are fixed in the trainer's reference frame.
-function mask(matches: (pos: Vec, face: number) => boolean) {
+export function mask(matches: (pos: Vec, face: number) => boolean) {
   return stickers.map(({ pos, face }, i) => (i % 9 !== 4 && matches(pos, face) ? '1' : '0')).join('')
 }
 export const cfop: Method = fridrichBook.method

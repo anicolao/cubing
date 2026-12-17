@@ -1,13 +1,9 @@
 import { yellowCross, alignedCorners, cfop, roux, petrus, type Method, type Stage } from './method.ts'
 import { apply, labels, moveNames, solved } from './cube.ts'
-import { cs, es, corners, edges } from './twoPhase.ts'
+import { facelets, partial, union, mixedLabels, names, slots, validFocus } from './facelets.ts'
+export { canShuffle, mixedLabels, names, slots, validFocus } from './facelets.ts'
 
-// Stable order of cubie identities, independent of where each one currently sits.
-export const slots = [...cs, ...es]
-export const names = [...corners, ...edges]
 export const everything = '1'.repeat(20)
-export const validFocus = (s: unknown): s is string =>
-  typeof s === 'string' && /^[01]{20}$/.test(s) && s.includes('1')
 export type DisplayMode = 'original' | 'masked' | 'scrambled'
 export type PairClip = { at: number; mask: string; complete: (state: number[]) => boolean }
 export type Appearance = { focus?: Set<number>; background?: number[]; clips?: PairClip[] }
@@ -15,13 +11,29 @@ export function identity(state: number[], piece: number[]) {
   return piece.reduce((bits, j) => bits | (1 << state[j]), 0)
 }
 const ids = slots.map((slot) => identity(solved, slot))
-export function focusSet(mask: string) {
-  return new Set(ids.filter((_, i) => mask[i] === '1'))
+// Whole pieces use the six-bit colour set. A partial selection includes
+// the sticker colour in the higher bits and travels with that sticker.
+export const stickerKey = (id: number, colour: number) => id + 64 * (colour + 1)
+export function focusSet(mask: string, test?: Stage['test']) {
+  const bits = facelets(mask)
+  const focus = new Set<number>()
+  slots.forEach((slot, i) => {
+    // Stage-wide orientation and placement tests also depend on stationary pieces.
+    const tested = test === (slot.length === 2 ? 'edges' : 'corners')
+    if (tested || slot.every((j) => bits[j] === '1')) focus.add(ids[i])
+    else for (const j of slot) if (bits[j] === '1') focus.add(stickerKey(ids[i], solved[j]))
+  })
+  return focus
 }
 export function selectPieces(test: (name: string, index: number) => boolean) {
   return names.map((name, i) => (test(name, i) ? '1' : '0')).join('')
 }
+const top = (mask: string) => mask.slice(0, 9) + '0'.repeat(45)
+export const orientation = top(cfop.stages[2].mask)
+export const edgeOrientation = top(yellowCross)
 export const presets = {
+  'OLL · U facelets': orientation,
+  'OLL · U edge facelets': edgeOrientation,
   'All pieces': everything,
   'White cross': selectPieces((n) => n.length === 2 && n.includes('D')),
   'Front right pair': selectPieces((n) => ['DFR', 'FR'].includes(n)),
@@ -100,7 +112,7 @@ export function recognitionFocus(category: string, target?: Stage, source?: Cont
   if (target?.test) return
   if (target ? target.mask === cfop.stages[0].mask : /^(?:(?:basic|white) )?cross$/i.test(category))
     return presets['White cross']
-  if (target?.mask === yellowCross || (!target && category === 'edges')) return edgeLook
+  if (target?.mask === yellowCross || (!target && category === 'edges')) return edgeOrientation
   if (target?.mask === alignedCorners || (!target && category === 'corners')) return cornerLook
 
   // A library edition can teach one look within a broader OLL or PLL stage.
@@ -109,7 +121,10 @@ export function recognitionFocus(category: string, target?: Stage, source?: Cont
   const pll = target
     ? target.mask === cfop.stages[3].mask && /^pll$/i.test(target.name)
     : /^(?:2-look )?pll$/i.test(category)
-  if (oll) return source?.category === 'OLL' && source.focus === edgeLook ? edgeLook : everything
+  if (oll)
+    return source?.category === 'OLL' && (source.focus === edgeLook || source.focus === edgeOrientation)
+      ? edgeOrientation
+      : orientation
   if (pll) return source?.category === 'PLL' && source.focus === cornerLook ? cornerLook : everything
 }
 
@@ -143,6 +158,7 @@ export function suggestedFocus(moves: string[], category = '', context: Context 
   const prior = earlierStages(category, context)
   const previouslySolved = (i: number) =>
     prior.some((s) => slots[i].filter((j) => s.mask[j] === '1').length >= 2)
+  if (recognition?.length === 54) return recognition
   if (recognition) return selectPieces((_, i) => recognition[i] === '1' || previouslySolved(i))
   // Track sticker identities at the actual start. A twist or flip counts, a
   // temporary displacement that is undone by the final move does not.
@@ -166,83 +182,29 @@ export function suggestedFocus(moves: string[], category = '', context: Context 
     )
       return pairFocus(selected)
   }
+  // Preserve a custom stage's partial constraints, including single colours.
+  if (target && !target.test && partial(target.mask)) return target.mask
   const mask = selectPieces((_, i) => changed(i) || previouslySolved(i))
   return validFocus(mask) ? mask : everything
 }
 
-export function freeGroups(mask: string) {
-  return [cs, es].map((group) => group.filter((s) => mask[slots.indexOf(s)] === '0'))
-}
-export function canShuffle(mask: string) {
-  return freeGroups(mask).some((group) => group.length >= 2)
-}
-
-// Apply a legal cubie permutation in the solved frame, then carry that
-// relabelling through the authored setup and every turn of the attempt.
-export function mixedLabels(mask: string, random = Math.random) {
-  const result = labels.slice()
-  const groups = freeGroups(mask)
-  let odd = false
-  const draw = (n: number) => Math.floor(random() * n)
-  for (const group of groups) {
-    const pool = group.slice()
-    for (let i = pool.length - 1; i > 0; i--) {
-      const j = draw(i + 1)
-      if (i !== j) odd = !odd
-      ;[pool[i], pool[j]] = [pool[j], pool[i]]
-    }
-    let sum = 0
-    group.forEach((slot, i) => {
-      const n = slot.length
-      // PLL starts with yellow facing up. Only vary edge permutation.
-      const twist = mask === cornerLook ? 0 : i === group.length - 1 ? (n - (sum % n)) % n : draw(n)
-      sum += twist
-      slot.forEach((j, k) => (result[j] = pool[i][(k + twist) % n]))
-    })
-  }
-  // Edge and corner permutations must have the same parity, even if
-  // only one of the two groups contains multiple free pieces.
-  const pair = groups.find((group) => group.length >= 2)
-  if (pair && odd) {
-    const [a, b] = pair
-    a.forEach((j, k) => {
-      const other = b[k]
-      ;[result[j], result[other]] = [result[other], result[j]]
-    })
-  }
-  if (pair && result.every((j, i) => j === i)) {
-    // Small masks can have only one non-identity variation.
-    const [a, b] = pair
-    if (mask === cornerLook) {
-      const c = pair[2]
-      a.forEach((j, k) => {
-        result[j] = b[k]
-        result[b[k]] = c[k]
-        result[c[k]] = j
-      })
-      return result
-    }
-    a.forEach((j, k) => (result[j] = a[(k + 1) % a.length]))
-    b.forEach((j, k) => (result[j] = b[(k + b.length - 1) % b.length]))
-  }
-  return result
+// A library exercise also keeps the layers assumed by its category.
+export function algorithmMask(mask: string, category = '', title?: string) {
+  if (isF2L(category, undefined, title) || /^(?:2-look )?oll$/i.test(category))
+    return union(mask, firstTwoLayers)
+  if (/^(?:2-look )?pll$/i.test(category)) return union(mask, cfop.stages[2].mask)
+  return facelets(mask)
 }
 export function appearance(
   mask: string,
   mode: DisplayMode,
   clips: PairClip[] = [],
-  protectF2L = false
+  protect?: string
 ): Appearance {
   if (mode === 'masked') return { focus: focusSet(mask), clips }
   if (mode === 'scrambled') {
-    // Keep a single legal cube throughout the route, including future inserts.
-    const fixed = selectPieces(
-      (_, i) =>
-        mask[i] === '1' ||
-        (protectF2L && firstTwoLayers[i] === '1') ||
-        clips.some((c) => c.mask[i] === '1')
-    )
-    if (canShuffle(fixed)) return { background: mixedLabels(fixed) }
+    const fixed = union(mask, protect ?? mask, ...clips.map((c) => c.mask))
+    return { background: mixedLabels(fixed) }
   }
   return {}
 }

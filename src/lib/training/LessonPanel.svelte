@@ -5,6 +5,7 @@
   import type { Playback } from '../ui/playback.svelte.ts'
   import type { Snippet } from 'svelte'
   import type { Course, Navigate } from './course.svelte.ts'
+  import { freeOpening, pairCheckpoints } from '../book.ts'
   interface Props {
     course: Course
     reviewing: boolean
@@ -19,6 +20,10 @@
   const cursor = $derived(player.state.cursor)
   const route = $derived(course.lesson.route)
   const moves = $derived(course.lesson.moves)
+  const free = $derived(freeOpening(course.lesson))
+  const checkpoints = $derived(pairCheckpoints(course.lesson, course.content.courses))
+  const count = $derived(moves.length - free)
+  const done = $derived(Math.max(0, progress - free))
   function inTrigger(i: number) {
     return unit?.offsets.some((at) => i >= at && i < at + trigger.moves.length)
   }
@@ -27,10 +32,9 @@
 <div class="moves" class:review-moves={reviewing}>
   <div class="casebar">
     <h3>{reviewing ? 'Practice sequence' : 'Move sequence'}</h3>
-    {#if reviewing}<span>{progress} / {moves.length} moves</span>{:else}{@render notation()}{/if}
+    {#if reviewing}<span>{done} / {count} moves</span>{:else}{@render notation()}{/if}
   </div>
-  {#if reviewing}<progress aria-label="Moves completed" max={moves.length} value={progress}
-    ></progress>{/if}
+  {#if reviewing}<progress aria-label="Moves completed" max={count} value={done}></progress>{/if}
   {#if route}
     {#key course.lesson}<details>
         <summary>Starting scramble and cross</summary>
@@ -63,7 +67,9 @@
   {:else}
     <div class="tokens">
       {#each moves as m, i}
-        {#if unit?.offsets.includes(i)}
+        {#if i < free}
+          <div class="trigger-run adjustment">{@render lessonToken(m, i, false)} Free</div>
+        {:else if unit?.offsets.includes(i)}
           <div class="trigger-run" role="group" aria-label={trigger.title}>
             {#each trigger.moves as turn, j}
               {@render lessonToken(turn, i + j, true)}
@@ -83,6 +89,18 @@
         </button>
       {/each}
     </div>
+  {/if}
+  {#if !reviewing && course.lesson.freeFace && course.lesson.goal === 'pair'}
+    <small class="count">{count} counted moves · Opening {course.lesson.freeFace} turns are free.</small>
+    {#each checkpoints as point}
+      <button
+        class="link checkpoint"
+        aria-pressed={cursor === point.at}
+        onclick={() => player.step(point.at)}
+      >
+        <ArrowRight size={14} />After {point.at - free} · {facing().cue(point.lesson.title)}
+      </button>
+    {/each}
   {/if}
 </div>
 <div class="note">
@@ -149,6 +167,28 @@
 {/snippet}
 
 <style>
+  .adjustment {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding-right: 10px;
+    border-right: 1px solid var(--line);
+    font-size: 13px;
+    color: #ffc178;
+  }
+  .count {
+    display: block;
+    margin-top: 8px;
+    color: var(--muted);
+  }
+  .checkpoint {
+    margin-top: 6px;
+    text-align: left;
+    color: var(--mint);
+  }
+  .checkpoint[aria-pressed='true'] {
+    text-decoration: underline;
+  }
   details,
   .block {
     margin-top: 12px;

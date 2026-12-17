@@ -1,8 +1,7 @@
 <script lang="ts">
   import { orientation } from '../ui/orientation.ts'
   const facing = orientation()
-  import { atMove, appearance, type DisplayMode } from '../focus.ts'
-  import { f2lLesson, lessonClips, defaultDisplay, lessonFocus } from '../book.ts'
+  import { focusSet } from '../focus.ts'
   import TurnPad from '../ui/TurnPad.svelte'
   import { untrack } from 'svelte'
   import { ArrowLeft, ChevronRight, CircleCheck, Play, Sparkles, Zap } from '@lucide/svelte'
@@ -13,9 +12,9 @@
   import type { HistoryState } from '../platform/history.ts'
   import { seconds } from '../session.ts'
   import type { Content } from '../book.ts'
-  import { answersFor, listed, matches, type Result } from '../spaced.ts'
+  import { answersFor, listed, matchedAnswer, type Result } from '../spaced.ts'
   interface Props {
-    mode?: DisplayMode
+    initialShuffle: boolean
     content: Content
     records: HistoryState
     initial: number
@@ -24,12 +23,23 @@
     blocked: boolean
     journal: Recording
   }
-  let { mode, content, records, initial, paired, shared = false, blocked, journal }: Props = $props()
+  let {
+    initialShuffle,
+    content,
+    records,
+    initial,
+    paired,
+    shared = false,
+    blocked,
+    journal
+  }: Props = $props()
+  let shuffle = $state(untrack(() => initialShuffle))
+  let masked = $state(false)
   const algorithmSets = $derived(content.sets)
   const session = drill(
     untrack(() => initial),
     untrack(() => content),
-    () => ({ records, paired: shared || paired, blocked, journal })
+    () => ({ records, shuffle, paired: shared || paired, blocked, journal })
   )
   const { start, prepare, showReport, end, pause, back, hint } = session
   export const turn = session.turn
@@ -54,19 +64,16 @@
     assisted,
     countdown
   } = $derived(session.display)
-  const problemStart = $derived(review.start)
-  const look = $derived.by(() => {
-    // A problem gets a fresh legal background, held still through every turn.
-    problemStart
-    const clips = lessonClips(item)
-    const method = content.book.method
-    return appearance(
-      lessonFocus(item, method, 0, clips),
-      mode ?? defaultDisplay(item, method),
-      clips,
-      f2lLesson(item, method)
-    )
-  })
+  const focus = $derived(masked ? focusSet(session.constraints, item.target?.test) : undefined)
+  const freeFace = $derived(
+    set.cases.every((c) => c.freeFace === set.cases[0].freeFace) ? set.cases[0].freeFace : undefined
+  )
+  const previous = $derived(algorithmSets[stage - 1])
+  const additions = $derived(
+    previous && previous.cards.every((id, i) => set.cards[i] === id)
+      ? set.cases.slice(previous.cards.length)
+      : []
+  )
   const sessionSize = $derived(set.size ?? 20)
   const runs = $derived([...deck.runs.entries()].reverse())
   function outcome(r: Result) {
@@ -147,36 +154,71 @@
   </section>
 {/snippet}
 
+{#snippet maskControl()}
+  <label><input type="checkbox" bind:checked={masked} /> Mask unrelated stickers</label>
+{/snippet}
+
 {#if phase === 'setup'}
   {#if error}<p role="alert">{error}</p>{/if}
-  <div class="sets" role="group" aria-label="Algorithm set">
-    {#each algorithmSets as s, i}
-      <button style:--accent={s.color} aria-pressed={stage === i} onclick={() => session.select(i)}>
-        {#if content.triggers.some((t) => t.steps[0].lesson.id === s.cards[0])}<Zap
-            size={32}
-          />{:else}<Badge
-            target={content.book.method.id === 'cfop' ? undefined : s.cases[0].target}
-            stage={Math.max(
-              0,
-              content.courses.findIndex((c) => c.includes(s.cases[0]))
-            )}
-          />{/if}
-        <span>
-          <strong>{s.name}</strong><small>
-            {s.cases.length}
+  {#if algorithmSets.length > 6}
+    <label class="set-picker">
+      Algorithm set
+      <select
+        class="full-select"
+        value={stage}
+        onchange={(e) => session.select(Number(e.currentTarget.value))}
+      >
+        {#each algorithmSets as s, i}
+          <option value={i}>
+            {s.name} · {s.cases.length}
             {s.cases.length === 1 ? 'case' : 'cases'}
-          </small>
-        </span>
-      </button>
-    {/each}
-  </div>
+          </option>
+        {/each}
+      </select>
+    </label>
+  {:else}
+    <div class="sets" role="group" aria-label="Algorithm set">
+      {#each algorithmSets as s, i}
+        <button style:--accent={s.color} aria-pressed={stage === i} onclick={() => session.select(i)}>
+          {#if content.triggers.some((t) => t.steps[0].lesson.id === s.cards[0])}<Zap
+              size={32}
+            />{:else}<Badge
+              target={content.book.method.id === 'cfop' ? undefined : s.cases[0].target}
+              stage={Math.max(
+                0,
+                content.courses.findIndex((c) => c.includes(s.cases[0]))
+              )}
+            />{/if}
+          <span>
+            <strong>{s.name}</strong><small>
+              {s.cases.length}
+              {s.cases.length === 1 ? 'case' : 'cases'}
+            </small>
+          </span>
+        </button>
+      {/each}
+    </div>
+  {/if}
   <div class="columns">
     <div>
       <section class="panel">
         <div class="eyebrow">Virtual cube · {sessionSize} problems</div>
         <h2>Recognize the case</h2>
+        {#if additions.length}
+          <p>
+            Review {previous.cards.length}
+            {previous.cards.length === 1 ? 'case' : 'cases'} from <b>{previous.name}</b> plus
+            <b>{additions.map((c) => facing().cue(c.title)).join(' and ')}</b>.
+          </p>
+        {/if}
         <p>
-          {#if set.cases.some((c) => c.freeFace || c.alternatives?.length)}
+          {#if freeFace}
+            Turn <b>{freeFace}</b> as many times as you need to line up the case, then perform a listed
+            solution.
+            {#if set.cases.every((c) => c.flexibleInsert)}
+              Any U turns inside the final three-move insert count if they solve the pair.
+            {/if}
+          {:else if set.cases.some((c) => c.freeFace || c.alternatives?.length)}
             Perform any listed solution.{#if set.cases.some((c) => c.freeFace)}
               Adjust the free face first if needed.{/if}
           {:else}
@@ -191,6 +233,10 @@
           Wrong moves and hints count as failures. Those cases return first, followed by cases where
           either time was slower than your set average.
         </p>
+        <div class="options">
+          {@render maskControl()}
+          <label><input type="checkbox" bind:checked={shuffle} /> Shuffle unrelated stickers</label>
+        </div>
         <button class="primary" disabled={blocked || loading} onclick={start}>
           <Play size={16} /> Start {sessionSize} problems
         </button>
@@ -238,7 +284,8 @@
       </p>
       <div class="grid header"><span>Problem</span><span>Recognize</span><span>Execute</span></div>
       {#each results as r}
-        {@const accepted = answersFor(set.cases[r.attempt.lesson], r.attempt.start)}
+        {@const problem = set.cases[r.attempt.lesson]}
+        {@const accepted = matchedAnswer(problem, r.attempt.start, r.attempt.turns)}
         <details>
           <summary class="grid">
             <strong>
@@ -252,7 +299,7 @@
           </summary>
           <div class="detail">
             <b>Expected</b>
-            {(accepted.find((m) => matches(m, r.attempt.turns)) ?? accepted[0]).join(' ')}<br />
+            {(accepted ?? answersFor(problem, r.attempt.start)[0]).join(' ')}<br />
             <b>Yours</b>
             {r.attempt.turns.map((t) => t.token).join(' ')}
             <p>
@@ -271,6 +318,7 @@
         <div class="eyebrow">{set.name}</div>
         <h2>Problem {results.length + Number(phase !== 'solved')} of {sessionSize}</h2>
       </div>
+      {@render maskControl()}
       <button class="outline" onclick={end}>End session</button>
     </div>
     <div
@@ -311,7 +359,7 @@
           <p>{seconds(last.recognition)} recognition · {seconds(last.execution)} execution</p>
         </div>
       {:else if phase === 'active'}
-        <Cube state={review.state} {motion} {...atMove(look, review.cursor)} />
+        <Cube state={review.state} {motion} {focus} />
       {/if}
     </div>
     {#if phase === 'active'}
@@ -343,6 +391,11 @@
   .track {
     display: grid;
     gap: 12px;
+  }
+  .set-picker {
+    display: grid;
+    gap: 6px;
+    margin-bottom: 20px;
   }
   .sets {
     grid-template-columns: repeat(6, minmax(0, 1fr));
@@ -420,6 +473,30 @@
   }
   .barline {
     margin-bottom: 16px;
+  }
+  .options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 20px;
+    margin-bottom: 16px;
+  }
+  label {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 13px;
+    cursor: pointer;
+    min-height: 32px;
+  }
+  input {
+    width: 16px;
+    height: 16px;
+    padding: 0;
+    margin: 0;
+    accent-color: var(--mint);
+  }
+  .barline label {
+    margin-left: auto;
   }
   .metrics {
     grid-template-columns: repeat(3, 1fr);
@@ -608,6 +685,14 @@
     }
   }
   @media (max-width: 590px) {
+    .exercise .barline {
+      flex-wrap: wrap;
+      row-gap: 4px;
+    }
+    .barline label {
+      order: 1;
+      flex-basis: 100%;
+    }
     .sets {
       grid-template-columns: repeat(2, 1fr);
     }

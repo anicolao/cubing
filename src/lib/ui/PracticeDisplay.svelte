@@ -3,11 +3,13 @@
   let {
     mode = $bindable(),
     mask,
+    constraints,
     shuffle,
     disabled = false
   }: {
     mode: DisplayMode
     mask?: string
+    constraints?: string
     shuffle?: () => void
     disabled?: boolean
   } = $props()
@@ -15,16 +17,16 @@
 
 <div class="display-options">
   <label>
-    Other cubies
-    <select aria-label="Other cubies" {disabled} bind:value={mode}>
+    {mask?.length === 54 ? 'Other stickers' : 'Other cubies'}
+    <select {disabled} bind:value={mode}>
       <option value="masked">Masked</option>
       <option value="scrambled">Scrambled</option>
       <option value="original">Original</option>
     </select>
   </label>
   {#if mode === 'scrambled'}
-    {#if mask && !canShuffle(mask)}
-      <small>Leave at least two edges or two corners unselected to scramble them.</small>
+    {#if mask && !canShuffle(constraints ?? mask)}
+      <small>The selected colours and goal leave no other legal arrangement.</small>
     {:else if shuffle}
       <button class="link" {disabled} onclick={shuffle}>Reshuffle</button>
     {/if}

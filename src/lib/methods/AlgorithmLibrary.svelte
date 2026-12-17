@@ -5,6 +5,7 @@
   import { ChevronLeft, Plus, Radio, Copy, Globe, Check, LayoutGrid, List } from '@lucide/svelte'
   import {
     appearance,
+    algorithmMask,
     isF2L,
     suggestedFocus,
     validFocus,
@@ -18,7 +19,15 @@
   import AlgorithmPractice from './AlgorithmPractice.svelte'
   import { inverse } from '../cube.ts'
   import { groupAlgorithms, findAlgorithms, recordTurn, type Algorithm } from '../algorithms.ts'
-  import { tokens, checkStep, startingMoves, goals, type Step } from '../book.ts'
+  import {
+    tokens,
+    checkStep,
+    startingMoves,
+    goals,
+    lessonConstraints,
+    lessonFocus,
+    type Step
+  } from '../book.ts'
   import type { Method } from '../method.ts'
   import type { Cloud } from '../account/cloud.svelte.ts'
   import MoveField from './MoveField.svelte'
@@ -62,14 +71,23 @@
     target?.step.stage !== undefined
       ? target.method.stages[target.step.stage]?.name
       : target && target.step.goal !== 'stage'
-        ? goals[target.step.goal]
+        ? target.step.goal === 'mask'
+          ? 'Selected facelets'
+          : goals[target.step.goal]
         : ''
   )
-  function trial(moves: string[]) {
+  function trial(moves: string[], source?: Algorithm) {
     if (!target) return
     const s = target.step
     // Alternatives always rehearse from the primary solution's starting position.
-    return { ...s, moves, setup: target.index ? startingMoves(s) : s.setup, alternatives: [] }
+    return {
+      ...s,
+      ...(target.index && s.goal === 'mask' ? { focus: lessonFocus(s, target.method) } : {}),
+      ...(source && !target.index ? { sources: [source], focus: overrides[source.id] ?? s.focus } : {}),
+      moves,
+      setup: target.index ? startingMoves(s) : s.setup,
+      alternatives: []
+    }
   }
   function problem(s?: Step) {
     if (!s || !target) return ''
@@ -82,7 +100,8 @@
     }
   }
   const fits = $derived.by(
-    () => new Set(target ? rows.filter((a) => !problem(trial(tokens(a.notation)))).map((a) => a.id) : [])
+    () =>
+      new Set(target ? rows.filter((a) => !problem(trial(tokens(a.notation), a))).map((a) => a.id) : [])
   )
   const matches = $derived.by(() => {
     const matching = findAlgorithms(rows, query, category, facing().cue)
@@ -133,10 +152,13 @@
   }
   function preview(a: Omit<Algorithm, 'id'> & { id?: string }) {
     const answer = tokens(a.notation)
-    const candidate = trial(answer)
+    const candidate = trial(answer, a.id ? (a as Algorithm) : undefined)
     const setup = candidate ? startingMoves(candidate) : inverse(answer)
     const custom = a.id ? overrides[a.id] : a.focus
-    const category = target && target.step.goal !== 'solve' ? target.step.goal : a.category
+    const category =
+      target && target.step.goal !== 'solve' && target.step.goal !== 'mask'
+        ? target.step.goal
+        : a.category
     const mask =
       custom ??
       target?.step.focus ??
@@ -162,9 +184,14 @@
         item.title
       )
   )
+  const constraints = $derived(
+    target && candidate
+      ? lessonConstraints(candidate, target.method, mask)
+      : algorithmMask(mask, item?.category, item?.title)
+  )
   const display = $derived.by(() => {
     draw
-    return appearance(mask, mode, [], f2l)
+    return appearance(mask, mode, [], constraints)
   })
   function setMask(value?: string) {
     if (mode === 'original') mode = 'masked'
@@ -405,11 +432,12 @@
               </select>
             </label>
           {/if}
-          <PracticeDisplay bind:mode {mask} shuffle={retry} />
+          <PracticeDisplay bind:mode {mask} {constraints} shuffle={retry} />
           {#if practising}
             <AlgorithmPractice
               bind:this={drill}
               {f2l}
+              {constraints}
               {setup}
               {answer}
               appearance={display}

@@ -53,8 +53,8 @@ service cloud.firestore {
       return validId(id) && a.id == id
         && a.title is string && a.title.size()>0 && a.title.size()<=120
         && a.category is string && a.category.size()>0 && a.category.size()<=48
-        && a.get('focus','11111111111111111111').matches('^[01]{20}$')
-        && a.get('focus','') != '00000000000000000000'
+        && a.get('focus','11111111111111111111').matches('^([01]{20}|([01]{4}0[01]{4}){6})$')
+        && !a.get('focus','1').matches('^0+$')
         && a.credit is string && a.credit.size()<=240
         && a.notation is string && a.notation.size()<=599
         && a.notation.matches("^[URFDLB]['2]?( [URFDLB]['2]?){0,199}$");

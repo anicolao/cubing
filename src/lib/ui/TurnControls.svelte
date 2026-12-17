@@ -11,12 +11,23 @@
     review?: Review
     moves: string[]
     guided: boolean
+    free?: number
     device: Device | null
     restartReview: () => void
     turn: (token: string, time: number) => void
     disabled: boolean
   }
-  let { player, review, moves, guided, device, restartReview, turn, disabled }: Props = $props()
+  let {
+    player,
+    review,
+    moves,
+    guided,
+    device,
+    restartReview,
+    turn,
+    disabled,
+    free = 0
+  }: Props = $props()
   const { play, step } = $derived(player)
   const { running, cursor } = $derived(player.state)
 </script>
@@ -56,7 +67,7 @@
     <button title="Next move" disabled={cursor === moves.length} onclick={() => step(cursor + 1)}>
       <ChevronRight />
     </button>
-    <span>{cursor} / {moves.length}</span>
+    <span>{Math.max(0, cursor - free)} / {moves.length - free}</span>
   </div>
 {:else if !review || !device}
   {#if device}

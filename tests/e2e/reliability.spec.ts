@@ -2,7 +2,7 @@ import { firstRecording, clearHistory } from '../history.ts'
 import { test, expect, type Page } from '@playwright/test'
 import { story } from './story.ts'
 import { emit, simulateRadio } from '../radio.ts'
-import { apply, inverse, solved } from '../../src/lib/cube.ts'
+import { apply, colors, inverse, solved } from '../../src/lib/cube.ts'
 import { courses } from '../../src/lib/lessons.ts'
 import { quarters } from '../../src/lib/sequence.ts'
 import { grip } from '../../src/lib/grip.ts'
@@ -248,10 +248,22 @@ test('Spaced OLL replays the dealt U2 and credits an alternative alignment after
   await page.clock.runFor(3000)
   const line = courses[2][0]
   const start = apply(['U2'], line.start)
-  await expect(page.locator('[data-state]')).toHaveAttribute('data-state', start.join(''))
+  const cube = page.locator('[data-state]')
+  const mask = page.getByLabel('Mask unrelated stickers')
+  await expect(cube).toHaveAttribute('data-state', start.join(''))
+  await expect(cube.locator('.sticker:not(.muted)')).toHaveCount(54)
+  await mask.check()
+  await expect(cube.locator('.sticker.muted')).toHaveCount(16)
+  await expect(cube.locator('.sticker[fill="' + colors[0] + '"]')).toHaveCount(5)
+  await expect(cube.locator('.sticker[fill="' + colors[3] + '"]')).toHaveCount(9)
+  await expect(cube).toHaveAttribute('data-state', start.join(''))
   await page.clock.runFor(620)
   // Line also works directly from U2. A written U2 alignment is unnecessary.
-  for (const t of line.moves) await click(page, t)
+  await page.keyboard.press('f')
+  await mask.uncheck()
+  await expect(cube).toHaveAttribute('data-state', apply(['F'], start).join(''))
+  await expect(cube).not.toHaveAttribute('data-focus')
+  for (const t of line.moves.slice(1)) await click(page, t)
   await expect(page.getByRole('status')).toContainText('On pace')
   await click(page, 'End session')
   await expect(page.getByText('1 / 1', { exact: true })).toBeVisible()

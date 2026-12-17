@@ -12,15 +12,15 @@ Cubing is an open-source speedcubing trainer for a Bluetooth 3×3×3 cube. The f
 
 ## Courses
 
-Open **Learn → Courses** to switch between Fridrich, Roux and Petrus. Choose **New course** to start from a method or **Copy** to adapt an existing course. Add chapters, record algorithms on a connected cube, set completion rules and choose the cards for spaced practice. Save and open the draft to try it.
+Open **Learn → Courses** to switch between CFOP essentials, Alex’s F2L, Roux and Petrus. Choose **New course** to start from a method or **Copy** to adapt an existing course. Add chapters, record algorithms on a connected cube, set completion rules and choose the cards for spaced practice. Save and open the draft to try it.
 
 Open **Algorithms** to compare starting cubes, names and moves side by side. **Learn → Courses → Algorithm library** still opens the list. Open a card to play or practise it, then choose **Back to grid** to resume browsing.
 
 In the course editor, select **Method → Add algorithm to this stage** or **Lessons → Choose algorithm**. Use **Fits goal only** to check candidates against the case.
 
-Cross lessons highlight the four white edges and centres. F2L adds the current pair. In the algorithm library, choose **Exact moves** to rehearse the sequence or **Any solution** to try your own insertion. Finish with the cross and all four slots restored. Scrambled backgrounds leave those pieces intact. Last-layer drills keep the complete recognition pattern visible. For example, Line shows all four yellow edges and hides the four yellow corners. Other automatic masks include pieces solved in earlier stages and pieces the algorithm moves or reorients.
+In masked lessons, Cross highlights the four white edges and centres. F2L adds the current pair. OLL highlights only the U stickers needed for recognition, four edges for the first look and all eight stickers for the second. Scrambled practice varies the side colours while keeping F2L intact.
 
-Identical algorithms share a row. Choose a use, open **Edit cubie mask**, and select the pieces you want to follow. Set **Other cubies** to **Masked**, **Scrambled** or **Original**, then choose **Practice algorithm**. The [mask guide](COURSE_DESIGN.md#practise-with-a-cubie-mask) explains how this also works in virtual lessons and spaced practice.
+In **Edit mask**, switch between **Cubies** and **Facelets**. New lessons use **Selected facelets** as the solve goal. Pick a separate stage goal when you want to hide pieces that must still be solved. In the algorithm library, **Any solution** checks the target colours and **Exact moves** rehearses the sequence. See the [mask guide](COURSE_DESIGN.md#practise-with-a-facelet-mask) for scrambled, masked and original views.
 
 Open **Learn → Notation** to see where a lesson starts. In the editor, play the scramble from solved and the solution from the lesson start. Pause at any move and turn your cube or select **Try moves**. **Undo turn** backs up one turn. **Reset preview** returns to the paused position. Only explicit recording changes the move fields. For a partial solve like a cross, choose that stage as the goal. The [worked example](COURSE_DESIGN.md#try-a-case) shows how to diagnose a solution that leaves the top layer turned.
 
@@ -100,13 +100,25 @@ The [generator](src/lib/scramble.ts) samples legal random 3×3 positions, exclud
 
 ## Train with spaced repetition
 
-Open **Train → Spaced** and choose Basic cross, Basic F2L, 2-look OLL, 2-look PLL, Triggers or Full F2L. **Full F2L** trains 41 distinct pair positions. The basic set keeps its original four cases and progress. Each session presents 20 virtual problems. With a connected cube, turn U to change sets and R to start. Keep yellow on top and green in front. The physical cube can be in any state.
+Open **Learn → Courses → Alex's F2L** to load version 2, including if you previously opened v1. Start with **Right Join** `R U R'` and **Front Join** `F' U' F` to bring separate pieces together. **Right Insert** `R U' R'` and **Front Insert** `F' U F` put an already joined pair in its slot.
+
+The next four chapters group the 29 intermediate positions by what you see. With both pieces on top, check whether they are beside each other (8 cases) or apart (10). Otherwise, look for the corner (6) or edge (5) in the slot. Learn mirrors together. **m** marks a reflected Fridrich case. Cases 2, 5 and 7 each have one card with both solutions.
+
+The eight longer cases build on those groups. Click **After 3** in case 15 to see case 21, then **After 7** to see Front Join. The count excludes opening U turns. When equally short setups exist, the course prefers R/U and offers F/U alternatives. Case 5 teaches three Right Inserts, with shorter alternatives available.
+
+Choose **Spaced repetition** from either lesson in a pair. The selected set includes that group and every earlier group. **01 · Joins** has two cases, **02 · Inserts** has four and **22 · Three Inserts** has all 41. Use **Algorithm set** to switch groups. Each set tracks its own pace and review intervals.
+
+In **CFOP essentials**, open **Train → Spaced** and choose Basic cross, Basic F2L, 2-look OLL, 2-look PLL, Triggers or Full F2L. **Full F2L** trains 41 distinct pair positions. The basic set keeps its original four cases and progress. Each session presents 20 virtual problems. With a connected cube, turn U to change sets and R to start. Keep yellow on top and green in front. The physical cube can be in any state.
+
+Spaced repetition starts in full colour. Turn on **Mask unrelated stickers** before or during a problem to keep just the recognition pattern, centres and stickers required by the goal visible. Both OLL looks keep the first two layers in colour. You can switch back at any time without restarting the problem or pausing the timer.
+
+Choose **Shuffle unrelated stickers** before starting to vary the other colours on each deal. You can practise with those colours visible or masked.
 
 Wait for the three-second countdown. Recognize the case from the cube and perform any solution listed for that lesson. After **Solved!**, the next countdown starts automatically. Turns during a countdown or celebration are ignored. A disconnect pauses the current problem. Reconnect and turn R to restart it.
 
 - **Recognition** measures the time from the reveal to the first turn. **Execution** measures the first turn to the last, so a single-turn case has zero execution time.
 - **Listed solutions** all count, including the primary algorithm when you prefer an alternative. Full F2L accepts either 5a or 5b for case 5 and either 14a or 14b for case 14. Either direction works for a half turn.
-- **Free face** varies the starting alignment in timed drills and spaced repetition. For OLL, the trainer adds no turn, U, U2 or U′ after setup. Align U if needed, then do a listed algorithm. Hints and replays reflect the actual starting position.
+- **Free face** varies the starting alignment in timed drills and spaced repetition. For Alex’s F2L and OLL, the trainer adds no turn, U, U2 or U′ after setup. In Spaced you can turn U as often as you like to find the angle. The net adjustment must fit a listed solution. Alex’s F2L also accepts any number of U turns within the final three-move insert if the sequence solves the pair. For example, case 11 dealt with U2 accepts `R U2 R'`. Hints and replays reflect the actual starting position.
 - **Wrong moves** means an unlisted sequence, even if it reaches the goal. Undoing a mistake helps finish the problem but still counts as a miss. **Hint** guides you through the moves and marks the attempt as assisted, which also counts as a failure.
 - A correct response is slow if either time exceeds the corresponding average for the selected set before that attempt. The first correct answer sets the initial pace. Each subsequent correct answer contributes 20% to the new exponential moving average.
 
