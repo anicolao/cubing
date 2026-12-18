@@ -1,4 +1,5 @@
 import { validFocus } from './focus.ts'
+import { uid } from './ids.ts'
 import { moveNames } from './cube.ts'
 
 // One immutable ID per edition. A lesson can pin the whole record for offline use.
@@ -10,6 +11,11 @@ export type Algorithm = {
   credit: string
   focus?: string
 }
+// Only pinned editions need an immutable algorithm ID.
+export function pinAlgorithm(a: Algorithm) {
+  return a.id.startsWith('course:') ? { ...a, id: uid() } : a
+}
+
 export function validAlgorithm(a: Algorithm) {
   const label = (s: string, n: number) => typeof s === 'string' && !!s.trim() && s.length <= n
   return (
@@ -27,18 +33,25 @@ export function validAlgorithm(a: Algorithm) {
     a.notation.split(' ').every((m) => moveNames.includes(m))
   )
 }
-export function findAlgorithms(
-  rows: Algorithm[],
-  search: string,
-  category: string,
-  display = (title: string) => title
-) {
-  const query = search.trim().replace(/[’′]/g, "'").replace(/\s+/g, ' ').toLowerCase()
+export function findAlgorithms<
+  T extends Pick<Algorithm, 'title' | 'category' | 'notation'> & {
+    credit?: string
+    group?: string
+    alternatives?: string[][]
+  }
+>(rows: T[], search: string, category: string, display = (title: string) => title) {
+  const normalize = (text: string) =>
+    text.trim().replace(/[’′]/g, "'").replace(/\s+/g, ' ').toLowerCase()
+  const query = normalize(search)
+  const compact = query.replaceAll(' ', '')
   return rows.filter(
     (a) =>
       (!category || a.category === category) &&
-      ([a.title, display(a.title), a.category, a.credit].some((v) => v.toLowerCase().includes(query)) ||
-        a.notation.toLowerCase().replaceAll(' ', '').includes(query.replaceAll(' ', '')))
+      ([a.title, display(a.title), a.category, a.credit ?? a.group ?? ''].some((v) =>
+        normalize(v).includes(query)
+      ) ||
+        a.notation.toLowerCase().replaceAll(' ', '').includes(compact) ||
+        a.alternatives?.some((turns) => turns.join('').toLowerCase().includes(compact)))
   )
 }
 export function recordTurn(moves: string[], token: string) {

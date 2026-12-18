@@ -403,9 +403,24 @@ test('Collaborate across lessons, camera, practice, history and the editor', asy
   await expect(guest.getByRole('status')).toContainText('Waiting for the host')
   await click(host, 'Allow')
   await expect(guest.locator('h1')).toHaveText('CFOP essentials')
+  await click(guest, 'Case library')
+  await guest.getByLabel('Find a case').fill('Sune')
+  for (const p of [host, guest])
+    await expect(
+      p.getByRole('group', { name: 'Case grid' }).getByRole('button', { name: 'Sune', exact: true })
+    ).toBeVisible()
+  await click(guest, 'Sune')
+  await expect(host.locator('article h2')).toHaveText('Sune')
+  await click(host, 'Case library')
+  await host.getByLabel('Case chapter').selectOption({ label: 'Basic cross' })
+  await click(guest, 'Align a white edge')
+  await expect(host.locator('article h2')).toHaveText('Align a white edge')
   await click(guest, 'Courses')
   await click(guest, 'Algorithm library')
-  await click(guest, 'Grid')
+  await expect(guest.getByRole('button', { name: 'Grid', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  )
   const cards = (p: Page) => p.getByRole('group', { name: 'Algorithm grid' }).getByRole('button')
   await expect(cards(guest).nth(7)).toBeVisible()
   const desktopCount = await cards(host).count()
@@ -633,6 +648,7 @@ test('Algorithms sync across devices and become visible to others only after pub
     await click(p, 'Close')
     await click(p, 'Courses')
     await click(p, 'Algorithm library')
+    await click(p, 'List')
     await p.getByLabel('Find an algorithm').fill(title)
     if (p !== reader) await expect(p.locator('dialog strong')).toHaveText(title)
   }
@@ -1023,7 +1039,48 @@ test('Offline algorithm and scramble changes show pending counts and sync on rec
   await click(other, 'Learn')
   await click(other, 'Courses')
   await click(other, 'Algorithm library')
+  await click(other, 'List')
   await other.getByLabel('Find an algorithm').fill(title)
   await expect(other.locator('dialog strong')).toHaveText(title)
   await other.close()
+})
+
+test('A new course can use a community algorithm beyond the first 100 publications', async ({
+  page
+}) => {
+  const documents = 'projects/demo-cubing/databases/(default)/documents'
+  const title = 'Older insert ' + randomUUID()
+  const items = Array.from({ length: 101 }, (_, i) => {
+    const id = randomUUID().replaceAll('-', '')
+    const fields = value({
+      id,
+      title: i === 0 ? title : 'Sample ' + i,
+      category: 'Group',
+      notation: "R U R'",
+      credit: 'Test',
+      author: 'sample'
+    }).mapValue.fields
+    fields.publishedAt = { timestampValue: new Date(Date.UTC(2025, 0, 1, 0, i)).toISOString() }
+    return { update: { name: documents + '/algorithms/' + id, fields } }
+  })
+  await admin.post('/' + documents + ':commit', { writes: items })
+  try {
+    await page.goto('/')
+    await login(page, randomUUID() + '@example.test')
+    await click(page, 'Close')
+    await click(page, 'Courses')
+    await click(page, 'New course')
+    await click(page, 'Choose algorithm')
+    await page.getByLabel('Algorithm source').selectOption('Community')
+    await page.getByLabel('Find an algorithm').fill(title)
+    await expect(page.locator('dialog')).toContainText('No matches')
+    await click(page, 'Load older algorithms')
+    await page.getByRole('group', { name: 'Algorithm grid' }).getByRole('button').click()
+    await click(page, 'Use algorithm')
+    await expect(page.getByLabel('Lesson title')).toHaveValue(title)
+  } finally {
+    await admin.post('/' + documents + ':commit', {
+      writes: items.map((item) => ({ delete: item.update.name }))
+    })
+  }
 })

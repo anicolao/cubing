@@ -5,7 +5,7 @@
 
   import { type Course } from './course.svelte.ts'
   let { course, training }: { course: Course; training: () => void } = $props()
-  const { stages, sets } = $derived(course.content)
+  const { stages, sets } = $derived(course.source)
   const { trigger, unit, lesson, part, triggerIndex, selectTrigger, rehearsed } = $derived(course)
 </script>
 
