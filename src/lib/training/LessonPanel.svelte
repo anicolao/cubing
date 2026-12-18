@@ -1,4 +1,5 @@
 <script lang="ts">
+  import MoveSequence from './MoveSequence.svelte'
   import { orientation } from '../ui/orientation.ts'
   const facing = orientation()
   import { Lightbulb, Play, ArrowRight } from '@lucide/svelte'
@@ -24,9 +25,6 @@
   const checkpoints = $derived(pairCheckpoints(course.lesson, course.content.courses))
   const count = $derived(moves.length - free)
   const done = $derived(Math.max(0, progress - free))
-  function inTrigger(i: number) {
-    return unit?.offsets.some((at) => i >= at && i < at + trigger.moves.length)
-  }
 </script>
 
 <div class="moves" class:review-moves={reviewing}>
@@ -59,36 +57,18 @@
         {/if}
         <div class="tokens">
           {#each moves.slice(clip.at, clip.at + clip.length) as m, j}
-            {@render lessonToken(m, clip.at + j, false)}
+            {@render lessonToken(m, clip.at + j)}
           {/each}
         </div>
       </div>
     {/each}
   {:else}
-    <div class="tokens">
-      {#each moves as m, i}
-        {#if i < free}
-          <div class="trigger-run adjustment">{@render lessonToken(m, i, false)} Free</div>
-        {:else if unit?.offsets.includes(i)}
-          <div class="trigger-run" role="group" aria-label={trigger.title}>
-            {#each trigger.moves as turn, j}
-              {@render lessonToken(turn, i + j, true)}
-            {/each}
-          </div>
-        {:else if !inTrigger(i)}
-          {@render lessonToken(m, i, false)}
-        {/if}
-      {/each}
-    </div>
-  {/if}
-  {#if !reviewing && unit?.offsets.length}
-    <div class="trigger-clips">
-      {#each unit.offsets as at}
-        <button onclick={() => player.clip(at, trigger.moves.length)}>
-          <Play size={13} /> Play trigger · {at + 1}–{at + trigger.moves.length}
-        </button>
-      {/each}
-    </div>
+    <MoveSequence
+      {course}
+      {moves}
+      player={reviewing ? undefined : player}
+      progress={reviewing ? progress : undefined}
+    />
   {/if}
   {#if !reviewing && course.lesson.freeFace && course.lesson.goal === 'pair'}
     <small class="count">{count} counted moves · Opening {course.lesson.freeFace} turns are free.</small>
@@ -144,10 +124,9 @@
     <button class="primary" onclick={() => go('Train')}>Train this case</button>
   {/if}
 </div>
-{#snippet lessonToken(m: string, i: number, highlight: boolean)}
+{#snippet lessonToken(m: string, i: number)}
   {#if reviewing}
     <span
-      class:highlight
       class:matched={i < progress}
       class:current={i === progress}
       aria-current={i === progress ? 'step' : undefined}
@@ -156,7 +135,6 @@
     </span>
   {:else}
     <button
-      class:highlight
       class:current={cursor === i + 1}
       title={'Go to move ' + (i + 1)}
       onclick={() => player.step(i + 1)}
@@ -167,21 +145,14 @@
 {/snippet}
 
 <style>
-  .adjustment {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    padding-right: 10px;
-    border-right: 1px solid var(--line);
-    font-size: 13px;
-    color: #ffc178;
-  }
   .count {
     display: block;
     margin-top: 8px;
     color: var(--muted);
   }
   .checkpoint {
+    display: flex;
+    width: fit-content;
     margin-top: 6px;
     text-align: left;
     color: var(--mint);

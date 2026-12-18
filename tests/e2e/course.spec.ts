@@ -834,6 +834,8 @@ test("Alex's F2L opens the current pair's cumulative set and accepts repeated U 
 test("Alex's longer cases pause at learned positions and keep free alignment separate", async ({
   page
 }) => {
+  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') })
+  await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'))
   await page.goto('/')
   await page.getByRole('button', { name: 'Courses', exact: true }).click()
   await page.getByRole('button', { name: "Open Alex's F2L" }).click()
@@ -847,10 +849,20 @@ test("Alex's longer cases pause at learned positions and keep free alignment sep
   await page.getByRole('button', { name: /After 3 · 21 ·/ }).click()
   await expect(page.locator('.transport')).toContainText('3 / 10')
   const lesson = resolve(bundled.find((b) => b.id === 'alex-f2l')!).courses[5][2]
-  await expect(page.locator('[data-state]')).toHaveAttribute(
-    'data-state',
-    apply(lesson.moves.slice(0, 4), lesson.start).join('')
-  )
+  const position = (count: number) =>
+    expect(page.locator('[data-state]')).toHaveAttribute(
+      'data-state',
+      apply(lesson.moves.slice(0, count), lesson.start).join('')
+    )
+  await position(4)
+  const join = page.getByRole('group', { name: 'Right Join', exact: true })
+  await expect(join.locator('.tokens button')).toHaveText(['R', 'U', "R'"])
+  await join.getByRole('button', { name: 'Play Right Join · 6–8' }).click()
+  await position(5)
+  await page.clock.runFor(3200)
+  await position(8)
+  await join.getByTitle('Go to move 7').click()
+  await position(7)
   await page.getByLabel('Longer cases lesson').selectOption('3')
   await page.getByLabel('Preferred algorithm').selectOption('1')
   await expect(page.getByText(/9 counted moves/)).toBeVisible()

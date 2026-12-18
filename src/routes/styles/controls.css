@@ -10,8 +10,7 @@ p, .note { color: #b2bed0; font-size: 14px; line-height: 1.7; }
 .moves { margin: 24px 0; }
 .link { font-size: 12px; gap: 5px; justify-content: flex-start; }
 .tokens { flex-wrap: wrap; gap: 7px; margin-top: 13px; }
-.tokens > :not(.trigger-run),
-.trigger-run > * {
+.tokens > * {
   height: 38px;
   min-width: 40px;
   background: #252e40;

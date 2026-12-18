@@ -26,21 +26,6 @@
 .trigger-steps ~ h2 { margin: 10px 0; }
 .trigger-steps ~ .note { margin-bottom: 0; }
 .trigger-steps ~ .moves { margin: 18px 0; }
-.trigger-run { display: flex; gap: inherit; }
-.tokens .highlight { box-shadow: inset 0 -3px #bba4ff; }
-.tokens .highlight:not(.current, .matched) { color: #dfd4ff; background: #392f53; }
-.trigger-clips {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-  margin-top: 12px;
-}
-.trigger-clips button {
-  font-size: 13px;
-  color: #c4afff;
-  min-height: 26px;
-  gap: 6px;
-}
 @media (max-width: 760px) {
   .headline:has(.learn-mode) { flex-flow: row wrap; align-items: end; }
   .learn-mode { order: 3; width: 100%; }
