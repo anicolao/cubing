@@ -6,30 +6,30 @@
       "id": "lesson",
       "caption": "Open the Sune lesson from the library",
       "image": {
-        "blobDigest": "sha256:29bd786a1514bcc4c35dd91ea30593c301ddb3990b2830d054c6508cf7773146",
-        "byteLength": 187768,
+        "blobDigest": "sha256:41a03ecf324927ebfab1f99e5abd4f8908ab36bd8b46ad59648fd582c7a6c444",
+        "byteLength": 192761,
         "width": 390,
-        "height": 1554
+        "height": 1570
       }
     },
     {
       "id": "practice",
       "caption": "Reveal the solution during a drill",
       "image": {
-        "blobDigest": "sha256:236635ba14918a3f062e3de3094c8a1d36e030622ac6e869fb86d69a0e063afe",
-        "byteLength": 179415,
+        "blobDigest": "sha256:3d4f4996be607fb4f2714ccdde72ea3f0ee7cf3bc4c5a5458657bc178af9d575",
+        "byteLength": 184075,
         "width": 390,
-        "height": 1552
+        "height": 1568
       }
     },
     {
       "id": "review",
       "caption": "Follow the first three moves of Sune with on-screen and keyboard turns",
       "image": {
-        "blobDigest": "sha256:3f368ddf0412e5b241c59e33185959ca37602175e016b271ef97cec6f0f0547b",
-        "byteLength": 195232,
+        "blobDigest": "sha256:079cc31c5b10b6d8479ed90079ec66a74ec3bd1aee9270e0315e3bac4bbcc1fb",
+        "byteLength": 199422,
         "width": 390,
-        "height": 1586
+        "height": 1602
       }
     }
   ]

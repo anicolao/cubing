@@ -6,50 +6,50 @@
       "id": "isolate",
       "caption": "Practise the four turns of the sexy move on their own",
       "image": {
-        "blobDigest": "sha256:36f4c668b7039a7c25c0221396d99c98ac24c62372b3471aae3a28358ba1746b",
-        "byteLength": 278644,
+        "blobDigest": "sha256:0578f8715ea7ba56f695e32caea01a08f5479135a596cebd677e9564d119d6ae",
+        "byteLength": 287958,
         "width": 1240,
-        "height": 920
+        "height": 940
       }
     },
     {
       "id": "complete",
       "caption": "Follow along on a GAN cube and repeat from the start",
       "image": {
-        "blobDigest": "sha256:589b8f8dabfae6c6315fa8b8db74ff5047ed3e1f3ec257fef43bef7d179b7670",
-        "byteLength": 298806,
+        "blobDigest": "sha256:3f270df0c7337df59110344b2a533ef6f61881e2942b0ff94927e31fe6c1cb6c",
+        "byteLength": 307713,
         "width": 1240,
-        "height": 949
+        "height": 977
       }
     },
     {
       "id": "line",
       "caption": "Find the same four moves between the two front turns in Line",
       "image": {
-        "blobDigest": "sha256:5c3643343fd2b0528d2c924057a10947103a4a2d2db1591acd11da7562b4d203",
-        "byteLength": 285547,
+        "blobDigest": "sha256:9c93d1dfba0f282c7be03da7bd095d4da77d188397539e6797fb2b8a1be3dd42",
+        "byteLength": 282260,
         "width": 1240,
-        "height": 928
+        "height": 920
       }
     },
     {
       "id": "repeat",
       "caption": "Compare both U2 inserts in Chameleon on a phone",
       "image": {
-        "blobDigest": "sha256:6c1ab08ba23f542eb6712b6f97d1f90a504351fef96ae188b62394138ba56992",
-        "byteLength": 190613,
+        "blobDigest": "sha256:d3c896f8c7b631bd50fc98209bf9d15be5adf94cd430995cb759324b13b2223a",
+        "byteLength": 195221,
         "width": 390,
-        "height": 1616
+        "height": 1592
       }
     },
     {
       "id": "sledgehammer",
       "caption": "Join the sexy move to Sledgehammer in OLL 33",
       "image": {
-        "blobDigest": "sha256:55e29e3adc47b1c7b995ecab647c1c5587744460a68d0bd3df8dd2633616ec5d",
-        "byteLength": 282914,
+        "blobDigest": "sha256:222d46d0fd7df7010d92b3dcbb414018610b55b67fa21adac0674a844592bf17",
+        "byteLength": 293779,
         "width": 1240,
-        "height": 914
+        "height": 937
       }
     }
   ]
