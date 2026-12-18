@@ -81,6 +81,34 @@ export type Book = {
 }
 export type Lesson = Omit<Step, 'goal'> & { start: number[]; goal: Goal; target?: Stage }
 export type Deck = ReviewSet & { cases: Lesson[]; course: string }
+// Index course moves without saving copies into the learner's private library.
+// A case's custom setup and goal stay with the lesson, not the move sequence.
+export function courseAlgorithms(book: Book) {
+  const rows: Algorithm[] = []
+  function add(step: Step, chapter: string) {
+    for (const [index, moves] of [step.moves, ...(step.alternatives ?? [])].entries()) {
+      const source = step.sources?.[index]
+      const suffix = index ? ' · Alternative ' + index : ''
+      const focus = step.focus ?? source?.focus
+      rows.push({
+        id: ['course', book.id, book.version, step.id, index].join(':'),
+        title: step.title.slice(0, 120 - suffix.length) + suffix,
+        category: (step.goal === 'pair' ? 'F2L' : chapter).slice(0, 48),
+        notation: moves.join(' '),
+        credit: [book.title, chapter, source?.title, source?.credit]
+          .filter(Boolean)
+          .join(' · ')
+          .slice(0, 240),
+        ...(focus ? { focus } : {})
+      })
+    }
+  }
+  for (const chapter of book.chapters) for (const step of chapter.steps) add(step, chapter.title)
+  for (const trigger of book.triggers)
+    for (const { step } of trigger.steps) if (step) add(step, 'Triggers')
+  return rows
+}
+
 export function occurrences(moves: string[], pattern: string[]) {
   return moves.flatMap((_, i) => (pattern.every((m, j) => moves[i + j] === m) ? [i] : []))
 }

@@ -2,7 +2,7 @@
   import { orientation } from '../ui/orientation.ts'
   const facing = orientation()
   import { tick, untrack } from 'svelte'
-  import { ChevronLeft, Plus, Radio, Copy, Globe, Check, LayoutGrid, List } from '@lucide/svelte'
+  import { ChevronLeft, Plus, Radio, Copy, Globe, Check } from '@lucide/svelte'
   import {
     appearance,
     algorithmMask,
@@ -15,11 +15,19 @@
   } from '../focus.ts'
   import MaskEditor from './MaskEditor.svelte'
   import PracticeDisplay from '../ui/PracticeDisplay.svelte'
-  import AlgorithmGrid from './AlgorithmGrid.svelte'
+  import LibraryView from '../ui/LibraryView.svelte'
+  import LibraryGrid from '../ui/LibraryGrid.svelte'
   import AlgorithmPractice from './AlgorithmPractice.svelte'
   import { inverse } from '../cube.ts'
-  import { groupAlgorithms, findAlgorithms, recordTurn, type Algorithm } from '../algorithms.ts'
   import {
+    pinAlgorithm,
+    groupAlgorithms,
+    findAlgorithms,
+    recordTurn,
+    type Algorithm
+  } from '../algorithms.ts'
+  import {
+    courseAlgorithms,
     tokens,
     checkStep,
     startingMoves,
@@ -38,10 +46,8 @@
     close,
     pick,
     target,
-    initial,
-    startInGrid = false
+    initial
   }: {
-    startInGrid?: boolean
     cloud: Cloud
     close: () => void
     pick?: (a: Algorithm, override?: string) => void
@@ -58,12 +64,25 @@
     confirm = $state(''),
     recording = $state(false)
   let draft = $state(untrack(() => initial))
+  const courses = $derived(
+    cloud.books.available.map((book) => ({
+      key: 'course:' + book.id,
+      title: book.title,
+      entries: courseAlgorithms(book)
+    }))
+  )
   const rows = $derived.by(() => {
+    if (scope.startsWith('course:')) return courses.find((c) => c.key === scope)?.entries ?? []
     if (scope === 'Mine') return library.mine
     if (scope === 'Community') return library.community
     if (scope === 'System') return library.system
     const mine = new Set(library.mine.map((a) => a.id))
-    return [...library.mine, ...library.system, ...library.community.filter((a) => !mine.has(a.id))]
+    return [
+      ...library.mine,
+      ...library.system,
+      ...library.community.filter((a) => !mine.has(a.id)),
+      ...courses.flatMap((c) => c.entries)
+    ]
   })
   const categories = $derived([...new Set(rows.map((a) => a.category))].sort())
   let onlyFits = $state(false)
@@ -130,7 +149,7 @@
   function retry() {
     draw++
   }
-  let view = $state<'list' | 'grid' | 'detail'>(untrack(() => (startInGrid ? 'grid' : 'list')))
+  let view = $state<'list' | 'grid' | 'detail'>('grid')
   let root: HTMLDivElement
   function select(id: string) {
     selected = id
@@ -309,6 +328,9 @@
         onchange={() => (category = '')}
       >
         {#each ['All', 'Mine', 'System', 'Community'] as name}<option>{name}</option>{/each}
+        <optgroup label="Courses">
+          {#each courses as course}<option value={course.key}>{course.title}</option>{/each}
+        </optgroup>
       </select>
       {#if target}<button
           disabled={practising}
@@ -318,30 +340,16 @@
         >
           Fits goal only
         </button>{/if}
-      <div class="views" role="group" aria-label="Library view">
-        <button
-          aria-label="List"
-          class:active={view === 'list'}
-          aria-pressed={view === 'list'}
-          disabled={practising}
-          onclick={() => (view = 'list')}
-        >
-          <List size={15} /><span>List</span>
+      {#if library.older && (scope === 'All' || scope === 'Community')}
+        <button disabled={library.loading || practising} onclick={() => library.loadOlder()}>
+          {library.loading ? 'Loading…' : 'Load older algorithms'}
         </button>
-        <button
-          aria-label="Grid"
-          class:active={view === 'grid'}
-          aria-pressed={view === 'grid'}
-          disabled={practising}
-          onclick={() => (view = 'grid')}
-        >
-          <LayoutGrid size={15} /><span>Grid</span>
-        </button>
-      </div>
+      {/if}
+      <LibraryView bind:view disabled={practising} />
     </div>
   {/if}
   {#if view === 'grid' && !draft && hits.length}
-    <AlgorithmGrid
+    <LibraryGrid
       items={hits}
       {selected}
       {preview}
@@ -425,9 +433,9 @@
                 }}
               >
                 {#each aliases as a, i}<option value={a.id}>
-                    {facing().cue(a.title)} · {a.category}{library.mine.includes(a)
-                      ? ' · Mine ' + (i + 1)
-                      : ''}
+                    {facing().cue(a.title)} · {a.category}{a.id.startsWith('course:')
+                      ? ' · ' + a.credit.split(' · ')[0]
+                      : ''}{library.mine.includes(a) ? ' · Mine ' + (i + 1) : ''}
                   </option>{/each}
               </select>
             </label>
@@ -485,7 +493,7 @@
                   <button
                     class="primary"
                     disabled={!validFocus(mask)}
-                    onclick={() => pick(current, overrides[current.id])}
+                    onclick={() => pick(pinAlgorithm(current), overrides[current.id])}
                   >
                     {target?.label ?? 'Use algorithm'}
                   </button>
@@ -583,22 +591,6 @@
     width: 100%;
     margin-top: 4px;
   }
-  .views {
-    display: flex;
-    gap: 3px;
-    padding: 3px;
-    border: 1px solid var(--line);
-    background: #0e141e;
-    border-radius: 10px;
-  }
-  .views button {
-    gap: 6px;
-    border-radius: 7px;
-    padding: 8px 10px;
-  }
-  .views button:not(.active) {
-    color: var(--muted);
-  }
   .filters select {
     max-width: 100%;
   }
@@ -678,12 +670,6 @@
       padding-inline: 6px;
       min-width: 0;
       flex: 1;
-    }
-    .views span {
-      display: none;
-    }
-    .views button {
-      padding: 8px;
     }
     .filters > button {
       order: 1;

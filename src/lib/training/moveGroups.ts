@@ -11,7 +11,13 @@ type Group = {
 
 // Match the displayed moves, including the user's preferred solution. Only
 // the opening alignment can be left out of a learned pattern.
-export function moveGroups(content: Content, lesson: Lesson, moves: string[], active?: Pattern) {
+export function moveGroups(
+  content: Content,
+  lesson: Lesson,
+  moves: string[],
+  active?: Pattern,
+  shared: Pattern[] = []
+) {
   const groups: Group[] = []
   const patterns: Pattern[] = [...content.triggers]
   for (const chapter of content.courses) {
@@ -36,6 +42,9 @@ export function moveGroups(content: Content, lesson: Lesson, moves: string[], ac
   }
   patterns.sort((a, b) => b.moves.length - a.moves.length)
   if (active) patterns.unshift(active)
+  const fallback = shared
+    .filter((t) => !patterns.some((p) => p.moves.join(' ') === t.moves.join(' ')))
+    .sort((a, b) => b.moves.length - a.moves.length)
   const matches = (p: Pattern, at: number) =>
     p.moves.length > 0 && p.moves.every((t, i) => t === moves[at + i])
   let at = 0
@@ -43,11 +52,15 @@ export function moveGroups(content: Content, lesson: Lesson, moves: string[], ac
   if (at) groups.push({ at: 0, moves: moves.slice(0, at), free: true })
   while (at < moves.length) {
     // Do not let a longer algorithm swallow the trigger being taught.
-    const found = patterns.find(
-      (p) =>
-        matches(p, at) &&
-        (!active || p === active || !p.moves.some((_, i) => i && matches(active, at + i)))
-    )
+    const found =
+      patterns.find(
+        (p) =>
+          matches(p, at) &&
+          (!active || p === active || !p.moves.some((_, i) => i && matches(active, at + i)))
+      ) ??
+      fallback.find(
+        (p) => matches(p, at) && !p.moves.some((_, i) => i && patterns.some((t) => matches(t, at + i)))
+      )
     if (found) {
       groups.push({ at, moves: found.moves, name: found.title, focused: found === active })
       at += found.moves.length

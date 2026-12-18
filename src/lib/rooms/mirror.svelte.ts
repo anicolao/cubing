@@ -135,7 +135,7 @@ export function mirror(
     try {
       fill(main, JSON.parse(frame.main ?? '[]'))
       fill(modal, JSON.parse(frame.dialog ?? '[]'))
-      modal.classList.toggle('library', frame.popup === 'methods' || frame.popup === 'courses')
+      modal.classList.toggle('library', ['methods', 'courses', 'cases'].includes(frame.popup))
       if (frame.dialog && !modal.open) modal.showModal()
       if (!frame.dialog && modal.open) modal.close()
       const cards = modal.querySelector('.algorithms .cards')

@@ -65,6 +65,7 @@
   } from '../lib/book.ts'
   import { matches as exact } from '../lib/spaced.ts'
   import { attempt as makeAttempt } from '../lib/session.ts'
+  import CaseLibrary from '../lib/training/CaseLibrary.svelte'
   import CourseLibrary from '../lib/methods/CourseLibrary.svelte'
   import { faces, faceNames, apply, solved } from '../lib/cube.ts'
   import { duration, type Attempt } from '../lib/session.ts'
@@ -114,10 +115,10 @@
   let variation = $state(0)
   const clips = $derived(lessonClips(lesson))
   let practiceClip = $state(0)
-  const mask = $derived(lessonFocus(lesson, course.content.book.method, 0, clips))
-  const displayMode = $derived(choice ?? defaultDisplay(lesson, course.content.book.method))
-  const f2l = $derived(f2lLesson(lesson, course.content.book.method))
-  const constraints = $derived(lessonConstraints(lesson, course.content.book.method, mask))
+  const mask = $derived(lessonFocus(lesson, course.source.book.method, 0, clips))
+  const displayMode = $derived(choice ?? defaultDisplay(lesson, course.source.book.method))
+  const f2l = $derived(f2lLesson(lesson, course.source.book.method))
+  const constraints = $derived(lessonConstraints(lesson, course.source.book.method, mask))
   const look = $derived.by(() => {
     variation
     return appearance(mask, displayMode, clips, constraints)
@@ -133,7 +134,7 @@
     if (shuffle && !solving) reshuffle()
   }
   const { choose, advance } = course
-  const { book, stages, courses, sets } = $derived(course.content)
+  const { book, stages, courses } = $derived(course.content)
   let catalog = $state<CourseLibrary>()
   let usedHint = $state(false)
   let followTurns: Attempt['turns'] = []
@@ -148,18 +149,21 @@
     const place = cloud.books.place(b)
     view = 'Learn'
     physical = false
-    course.load(b, place?.step, place?.preferences)
+    course.load(b, cloud.books.available, place?.step, place?.preferences)
   }
   function prefer(index: number) {
     const choices = { ...cloud.books.place(book)?.preferences, [lesson.id]: index }
     cloud.books.remember(book, lesson.id, choices)
-    course.load(book, lesson.id, choices)
+    course.load(book, cloud.books.available, lesson.id, choices)
   }
   $effect(() => {
     const owner = cloud.owner
     if (ready)
       untrack(() => {
-        if (cloud.books.owner === owner) loadBook(cloud.books.current)
+        if (cloud.books.owner === owner) {
+          course.resetRehearsals()
+          loadBook(cloud.books.current)
+        }
       })
   })
   $effect(() => {
@@ -365,7 +369,7 @@
     )
   }
   function go(dest: View, full = false, selected?: Sequence) {
-    if (dest !== 'Learn' && dest !== 'Practice') course.leave(dest === 'Train')
+    course.navigate(dest)
     if (robotOpen && dest !== 'History' && dest !== 'Replay') dest = 'Robot'
     view = dest
     physical = full
@@ -757,7 +761,7 @@
         books={() => open('courses')}
         methods={() => open('methods')}
         spaced={() => {
-          initialSet = reviewIndex(sets, trigger?.steps[0].lesson ?? lesson)
+          initialSet = reviewIndex(course.source.sets, trigger?.steps[0].lesson ?? lesson)
           go('Spaced')
         }}
       />
@@ -1103,7 +1107,7 @@
 
 <dialog
   class:courses={popup === 'courses'}
-  class:library={popup === 'methods' ||
+  class:library={popup === 'methods' || popup === 'cases' ||
     popup === 'courses' ||
     (popup === 'notation' && view === 'Learn')}
   bind:this={modal}
@@ -1151,23 +1155,11 @@
     <Pairing {radio} />
     <Orientation code={cloud.facing} locked={locked || !ready} set={(code) => cloud.setGrip(code)} />
   {:else if popup === 'cases'}
-    {#each courses as list, s}
-      <h3>{stages[s].title}</h3>
-      {#each list as c, i}
-        <button
-          class="row"
-          onclick={() => {
-            if (view === 'Replay' || physical) go('Learn')
-            choose(s, i)
-            close()
-          }}
-        >
-          {displayed.cue(c.title)}{#if completed.has(c.id)}<Check size={16} />{:else}<ChevronRight
-              size={16}
-            />{/if}
-        </button>
-      {/each}
-    {/each}
+    <CaseLibrary {course} {completed} open={(id) => {
+      if (view === 'Replay' || physical) go('Learn')
+      choose(...course.address(id))
+      close()
+    }}/>
   {:else}
     {#if popup === 'notation' && view === 'Learn'}
       <h3>{displayed.cue(lesson.title)}</h3>

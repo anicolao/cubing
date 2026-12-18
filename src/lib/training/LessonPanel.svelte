@@ -16,13 +16,13 @@
     notation: Snippet
   }
   let { course, reviewing, progress, player, go, notation }: Props = $props()
-  const { unit, trigger, stage, part, triggerIndex, advance } = $derived(course)
-  const { triggers, stages } = $derived(course.content)
+  const { unit, triggers, trigger, stage, part, triggerIndex, advance } = $derived(course)
+  const { stages } = $derived(course.source)
   const cursor = $derived(player.state.cursor)
   const route = $derived(course.lesson.route)
   const moves = $derived(course.lesson.moves)
   const free = $derived(freeOpening(course.lesson))
-  const checkpoints = $derived(pairCheckpoints(course.lesson, course.content.courses))
+  const checkpoints = $derived(pairCheckpoints(course.lesson, course.source.courses))
   const count = $derived(moves.length - free)
   const done = $derived(Math.max(0, progress - free))
 </script>

@@ -14,7 +14,11 @@ Cubing is an open-source speedcubing trainer for a Bluetooth 3×3×3 cube. The f
 
 Open **Learn → Courses** to switch between CFOP essentials, Alex’s F2L, Roux and Petrus. Choose **New course** to start from a method or **Copy** to adapt an existing course. Add chapters, record algorithms on a connected cube, set completion rules and choose the cards for spaced practice. Save and open the draft to try it.
 
-Open **Algorithms** to compare starting cubes, names and moves side by side. **Learn → Courses → Algorithm library** still opens the list. Open a card to play or practise it, then choose **Back to grid** to resume browsing.
+Open **Case library** to browse the current course by starting position. Filter by chapter or search by case name, group or moves, including alternative solutions. Each card shows your preferred solution. Select a card to open the lesson.
+
+**Algorithms** and every course editor use the same library. It includes system algorithms, your private algorithms, community publications and solutions from your available courses, including drafts. Choose a course under **Algorithm source** to see its solutions. Identical moves share a card. Open it to choose a use, play or practise it, then choose **Back to grid** to resume browsing.
+
+Both libraries open in **Grid** view. Hover over a card to watch the moves or choose **List** for a compact view.
 
 In the course editor, select **Method → Add algorithm to this stage** or **Lessons → Choose algorithm**. Use **Fits goal only** to check candidates against the case.
 
@@ -128,9 +132,9 @@ Expand a problem in **Session review** to see your turns, the matched solution (
 
 ## Learn CFOP triggers
 
-Open **Learn → Triggers**. Each lesson starts with a short sequence to practise as one gesture. Choose **Practice** and turn your Bluetooth cube in any starting state. Once you can repeat the sequence smoothly, open the two examples to see it inside full algorithms.
+Open **Learn → Triggers** from any course. The examples and spaced practice use the course that teaches the trigger. Choose **Cases** to return to your current lesson. Each lesson starts with a short sequence to practise as one gesture. Choose **Practice** and turn your Bluetooth cube in any starting state. Once you can repeat the sequence smoothly, open the two examples to see it inside full algorithms.
 
-In a demonstration, **Play trigger** jumps to the position just before the highlighted moves and stops after the last one. The cube’s play button continues the algorithm. Use **Train this case** on a course example to record the original case. Sledgehammer also includes an untimed bonus algorithm, OLL 33. The trigger checkmarks count distinct sequences completed in **Practice** during this session.
+In a demonstration, select the name under a group of moves to play just that group. The cube’s play button continues the algorithm. Use **Train this case** on a course example to record the original case. Sledgehammer also includes an untimed bonus algorithm, OLL 33. The trigger checkmarks count distinct sequences completed in **Practice** during this session.
 
 With a connected cube, B starts **Practice**. R also starts it for an isolated trigger or bonus algorithm and starts timed practice for a course example. L advances during a demonstration or after you complete a sequence. D2 restarts a review.
 

@@ -1,26 +1,28 @@
-<script lang="ts">
-  import { orientation } from '../ui/orientation.ts'
+<script lang="ts" generics="T extends Pick<Algorithm, 'id' | 'category' | 'notation' | 'title'>">
+  import { orientation } from './orientation.ts'
   const facing = orientation()
   import { Check, ChevronLeft, ChevronRight } from '@lucide/svelte'
   import type { Algorithm } from '../algorithms.ts'
   import { apply, solved, validPrefix } from '../cube.ts'
   import { focusSet } from '../focus.ts'
-  import { followMove, observeGrid } from '../ui/grid.ts'
-  import { playback } from '../ui/playback.svelte.ts'
-  import Cube from '../ui/Cube.svelte'
+  import { followMove, observeGrid } from './grid.ts'
+  import { playback } from './playback.svelte.ts'
+  import Cube from './Cube.svelte'
 
   let {
     items,
     selected,
     fits,
+    completed,
     preview,
     open,
     masked
   }: {
-    items: Algorithm[]
+    items: T[]
     selected: string
     fits?: Set<string>
-    preview: (a: Algorithm) => { setup: string[]; answer: string[]; mask: string }
+    completed?: Set<string>
+    preview: (a: T) => { setup: string[]; answer: string[]; mask: string }
     open: (id: string) => void
     masked: boolean
   } = $props()
@@ -92,12 +94,19 @@
 </script>
 
 <div class="pages">
-  <div class="cards" bind:this={grid} use:measure role="group" aria-label="Algorithm grid">
+  <div
+    class="cards"
+    bind:this={grid}
+    use:measure
+    role="group"
+    aria-label={completed ? 'Case grid' : 'Algorithm grid'}
+  >
     {#each cards as card (card.a.id)}
       {@const a = card.a}
       {@const playing = active === card && controls.cursor > 0}
       <button
         class="card"
+        aria-label={completed ? facing().cue(a.title) : undefined}
         aria-pressed={selected === a.id}
         onclick={() => open(a.id)}
         onpointerenter={(event) => {
@@ -108,7 +117,8 @@
         }}
       >
         <small>
-          <span>{a.category}</span>
+          <span>{facing().cue(a.category)}</span>
+          {#if completed?.has(a.id)}<span class="fits" title="Practised"><Check size={14} /></span>{/if}
           {#if fits?.has(a.id)}<span class="fits"><Check size={12} />Fits</span>{/if}
         </small>
         <span class="image" aria-hidden="true">
@@ -137,7 +147,7 @@
   <div class="pager">
     <small aria-live="polite">
       {items.length > size ? start + 1 + '–' + end + ' of ' + items.length : items.length}
-      {items.length === 1 ? 'algorithm' : 'algorithms'}
+      {completed ? 'case' : 'algorithm'}{items.length === 1 ? '' : 's'}
     </small>
     {#if items.length > size}
       <button aria-label="Previous page" disabled={!page} onclick={() => (anchor = start - size)}>

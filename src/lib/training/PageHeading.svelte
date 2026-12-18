@@ -30,7 +30,7 @@
     methods
   }: Props = $props()
   const total = $derived(course.content.courses.flat().length)
-  const triggerTotal = $derived(course.content.triggers.flatMap((t) => t.steps).length)
+  const triggerTotal = $derived(course.triggers.flatMap((t) => t.steps).length)
   const training = $derived(view === 'Train')
   const trigger = $derived(course.trigger)
   const titles = $derived({
@@ -67,15 +67,15 @@
         ? 'SOLVE ANALYSIS'
         : view === 'History'
           ? 'PERSONAL RECORDS'
-          : course.content.book.method.name + ' METHOD'}
+          : course.source.book.method.name + ' METHOD'}
     </div>
-    <h1>{trigger ? course.content.book.method.name + ' triggers' : titles[view]}</h1>
+    <h1>{trigger ? course.source.book.method.name + ' triggers' : titles[view]}</h1>
   </div>
   {#if view === 'Learn' || view === 'Spaced' || trigger}
     <div class="toggle learn-mode" role="group" aria-label="Training section">
       <button onclick={books} aria-label="Courses"><Workflow size={16} />Courses</button>
       {#each modes as mode, i}
-        {#if i === 0 || (i === 1 ? course.content.triggers.length : course.content.sets.length)}
+        {#if i === 0 || (i === 1 ? course.triggers.length : course.source.sets.length)}
           <button
             class:active={selected === i}
             aria-pressed={selected === i}

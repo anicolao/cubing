@@ -6,9 +6,9 @@
 
   import type { Course } from './course.svelte.ts'
   let { course, completed }: { course: Course; completed: Set<string> } = $props()
-  const { courses, stages, triggers } = $derived(course.content)
+  const { courses, stages } = $derived(course.content)
   const f2lGroups = $derived(course.groups)
-  const { trigger, triggerIndex, stage, choose, selectTrigger, rehearsed } = $derived(course)
+  const { triggers, trigger, triggerIndex, stage, choose, selectTrigger, rehearsed } = $derived(course)
 </script>
 
 {#if trigger}
@@ -19,7 +19,11 @@
         aria-pressed={n === triggerIndex}
         onclick={() => selectTrigger(n)}
       >
-        <span><small>0{n + 1} · {item.moves.join(' ')}</small><b>{facing().cue(item.title)}</b></span>
+        <span>
+          <small>{String(n + 1).padStart(2, '0')} · {item.moves.join(' ')}</small><b>
+            {facing().cue(item.title)}
+          </b>
+        </span>
         {#if item.steps.every((s) => rehearsed.includes(s))}
           <Check size={17} />
         {/if}
@@ -33,7 +37,9 @@
     onchange={(e) => selectTrigger(Number(e.currentTarget.value))}
   >
     {#each triggers as item, n}
-      <option value={n}>0{n + 1} · {facing().cue(item.title)} · {item.moves.join(' ')}</option>
+      <option value={n}>
+        {String(n + 1).padStart(2, '0')} · {facing().cue(item.title)} · {item.moves.join(' ')}
+      </option>
     {/each}
   </select>
 {:else}

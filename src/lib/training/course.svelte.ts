@@ -1,3 +1,4 @@
+import { sharedTriggers } from '../triggers.ts'
 import { initialContent, type Lesson } from '../lessons.ts'
 import { resolve, type Book, type Content } from '../book.ts'
 
@@ -10,7 +11,11 @@ export class Course {
   index = $state(0)
   triggerIndex = $state(-1)
   part = $state(0)
-  trigger = $derived(this.content.triggers[this.triggerIndex])
+  triggers = $state.raw(sharedTriggers(initialContent, []))
+  trigger = $derived(this.triggers[this.triggerIndex])
+  source = $derived(this.trigger?.origin ?? this.content)
+  // Borrow the source course for timed examples and its review deck only.
+  private resume?: { content: Content; stage: number; index: number }
   unit = $derived(this.trigger?.steps[this.part])
   lesson: Lesson = $derived(this.unit?.lesson ?? this.content.courses[this.stage][this.index])
   groups = $derived.by(() => {
@@ -23,7 +28,13 @@ export class Course {
   pairGroup = $derived(
     this.groups.length > 1 ? this.groups.find((g) => g.cases.includes(this.lesson)) : undefined
   )
-  rehearsed = $state.raw<Content['triggers'][number]['steps']>([])
+  private completed = $state.raw(new Set<string>())
+  rehearsed = $derived(
+    this.triggers.flatMap((t) => t.steps.filter((s) => this.completed.has(this.key(t, s))))
+  )
+  private key(t: Content['triggers'][number], step: Content['triggers'][number]['steps'][number]) {
+    return t.moves.join(' ') + ':' + step.lesson.id + ':' + step.lesson.moves.join(' ')
+  }
   nextStage = $derived(
     this.index === this.content.courses[this.stage].length - 1
       ? this.content.stages[(this.stage + 1) % this.content.stages.length].title
@@ -34,9 +45,10 @@ export class Course {
   constructor(reset: () => void) {
     this.reset = reset
   }
-  load(book: Book, step?: string, preferences: Record<string, number> = {}) {
+  load(book: Book, books: Book[], step?: string, preferences: Record<string, number> = {}) {
+    this.resume = undefined
     this.content = resolve(book, preferences)
-    this.rehearsed = []
+    this.triggers = sharedTriggers(this.content, books)
     this.choose(...this.address(step))
   }
   address(step?: string): [number, number] {
@@ -55,7 +67,7 @@ export class Course {
     this.reset()
   }
   advance = (offset: number) => {
-    const groups = this.trigger ? this.content.triggers.map((t) => t.steps) : this.content.courses
+    const groups = this.trigger ? this.triggers.map((t) => t.steps) : this.content.courses
     let group = this.trigger ? this.triggerIndex : this.stage
     let next = (this.trigger ? this.part : this.index) + offset
     if (next >= groups[group].length) {
@@ -68,14 +80,28 @@ export class Course {
     const select = this.trigger ? this.selectTrigger : this.choose
     select(group, next)
   }
-  leave(practise: boolean) {
-    if (practise && this.unit?.source) {
-      this.stage = this.unit.source.stage
-      this.index = this.unit.source.index
+  navigate(dest: View) {
+    if (this.resume && dest !== 'Train' && dest !== 'Spaced' && dest !== 'Practice') {
+      Object.assign(this, this.resume)
+      this.resume = undefined
+    }
+    if (dest === 'Learn' || dest === 'Practice') return
+    const example = dest === 'Train' && this.unit?.source
+    if ((example || dest === 'Spaced') && this.source !== this.content) {
+      this.resume = { content: this.content, stage: this.stage, index: this.index }
+      this.content = this.source
+      this.stage = this.index = 0
+    }
+    if (example) {
+      this.stage = example.stage
+      this.index = example.index
     }
     this.triggerIndex = -1
   }
   complete() {
-    if (this.unit && !this.rehearsed.includes(this.unit)) this.rehearsed = [...this.rehearsed, this.unit]
+    if (this.unit) this.completed = new Set(this.completed).add(this.key(this.trigger, this.unit))
+  }
+  resetRehearsals() {
+    this.completed = new Set()
   }
 }

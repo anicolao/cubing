@@ -17,7 +17,9 @@
     player?: Playback
     progress?: number
   } = $props()
-  const groups = $derived(moveGroups(course.content, course.lesson, moves, course.trigger))
+  const groups = $derived(
+    moveGroups(course.source, course.lesson, moves, course.trigger, course.triggers)
+  )
   const cursor = $derived(player?.state.cursor)
 </script>
 

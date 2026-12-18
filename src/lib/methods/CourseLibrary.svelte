@@ -88,7 +88,6 @@
     <AlgorithmLibrary
       bind:this={algorithms}
       {cloud}
-      startInGrid={gridShortcut}
       close={() => {
         browse = false
         gridShortcut = false

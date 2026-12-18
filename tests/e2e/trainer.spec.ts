@@ -266,6 +266,7 @@ test('Follow a lesson on a Bluetooth cube and start again', async ({ page }, inf
       await click(page, 'Scan for cubes')
       await click(page, 'GAN iCarry')
       await click(page, 'Case library')
+      await page.getByLabel('Find a case').fill('Sune')
       await click(page, 'Sune')
       await emit(page, 'L') // R starts practice
       await emit(page, 'F')
@@ -354,6 +355,7 @@ test('Advance from OLL to PLL with the cube', async ({ page }, info) => {
       await click(page, 'Scan for cubes')
       await click(page, 'GAN iCarry')
       await click(page, 'Case library')
+      await page.getByLabel('Find a case').fill('H shape')
       await click(page, 'H shape')
       await emit(page, 'L') // physical R in the yellow-up grip starts practice
       await cube(page, courses[2][9].start, 'LBD', 'orient')
@@ -511,6 +513,7 @@ test('Use the narrow layout', async ({ page }, info) => {
     async () => {
       await page.goto('/')
       await click(page, 'Case library')
+      await page.getByLabel('Find a case').fill('Sune')
       await click(page, 'Sune')
     },
     () => title(page, 'Sune')

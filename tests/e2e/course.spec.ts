@@ -138,6 +138,11 @@ test('Author an algorithm independently, then pin it to a stage and reuse it in 
   await page.getByLabel('Algorithm category').selectOption({ label: 'Triggers' })
   const search = page.getByLabel('Find an algorithm')
   await search.fill('R′ F R F′')
+  await page
+    .getByRole('group', { name: 'Algorithm grid' })
+    .getByRole('button')
+    .filter({ hasText: 'Sledgehammer' })
+    .click()
   await expect(page.locator('dialog strong')).toHaveText('Sledgehammer')
   await click('New algorithm')
   await page.getByLabel('Algorithm name').fill('Club edge')
@@ -151,6 +156,7 @@ test('Author an algorithm independently, then pin it to a stage and reuse it in 
   await click('Add algorithm to this stage')
   await click('Fits goal only')
   await search.fill('Club edge')
+  await page.getByRole('group', { name: 'Algorithm grid' }).getByRole('button').click()
   await click('Add lesson to New chapter')
   await expect(page.getByRole('combobox', { name: 'Goal', exact: true })).toHaveValue('0')
   await expect(field).toHaveValue('U F2')
@@ -158,6 +164,7 @@ test('Author an algorithm independently, then pin it to a stage and reuse it in 
   await click('New course')
   await click('Choose algorithm')
   await page.getByLabel('Algorithm source').selectOption({ label: 'Mine' })
+  await page.getByRole('group', { name: 'Algorithm grid' }).getByRole('button').click()
   await click('Use algorithm')
   await expect(field).toHaveValue('U F2')
   await field.fill('F2')
@@ -167,6 +174,7 @@ test('Author an algorithm independently, then pin it to a stage and reuse it in 
   await click('Cancel')
   await click('Algorithm library')
   await search.fill('Club edge')
+  await click('List')
   await expect(page.locator('dialog strong')).toHaveText('Club edge')
   await expect(page.getByRole('group', { name: 'Move preview' })).toContainText('Solution · 0 / 2')
 })
@@ -214,7 +222,8 @@ test('Group aliases, edit whole cubies and practise with a legal mixed backgroun
   await page.goto('/')
   await click('Courses')
   await click('Algorithm library')
-  await expect(dialog).toContainText('182 algorithms')
+  await click('List')
+  await expect(dialog).toContainText('273 algorithms')
   for (const name of ['Reverse insert', 'Reverse sexy', 'Right insert']) {
     await dialog.getByRole('button', { name: new RegExp('^' + name + ' ') }).click()
     await expect(cube).toHaveAttribute('data-focus', '14,10,12,24,40,6')
@@ -232,6 +241,7 @@ test('Group aliases, edit whole cubies and practise with a legal mixed backgroun
   await page.reload()
   await click('Courses')
   await click('Algorithm library')
+  await click('List')
   await expect(cube).toHaveAttribute('data-focus', '10,12,24,40,6')
   await click('Practice algorithm')
   await dialog.getByLabel('Other cubies').selectOption('scrambled')
@@ -258,6 +268,7 @@ test('A picked mask survives reload and randomized virtual practice still awards
   await click('New course')
   await click('Choose algorithm')
   await page.getByLabel('Algorithm category').selectOption({ label: 'F2L' })
+  await page.getByRole('group', { name: 'Algorithm grid' }).getByRole('button').first().click()
   await click('Use algorithm')
   await click('Save draft')
   await click('Open New course')
@@ -318,6 +329,7 @@ test('Yellow cross drills show only the four U edge stickers and centres', async
   await page.goto('/')
   await click('Courses')
   await click('Algorithm library')
+  await click('List')
   await page.getByLabel('Algorithm category').selectOption({ label: 'OLL' })
   const dialog = page.locator('dialog')
   const cube = dialog.locator('[data-state]')
@@ -367,11 +379,14 @@ test('Recognise an algorithm in the grid, practise it and return to the same pag
       await page.goto('/')
       await click('Courses')
       await click('Algorithm library')
-      await click('Grid')
+      await expect(page.getByRole('button', { name: 'Grid', exact: true })).toHaveAttribute(
+        'aria-pressed',
+        'true'
+      )
     },
     async () => {
       await expect(cards.nth(7)).toBeVisible()
-      await expect(dialog).toContainText(`1–${await cards.count()} of 182 algorithms`)
+      await expect(dialog).toContainText(`1–${await cards.count()} of 273 algorithms`)
       await checkPage()
       expect(await cards.first().innerText()).toBe("Triggers\nR U R'\nRight insert")
       await expect(cards.first().locator('.sticker')).toHaveCount(27)
@@ -454,7 +469,10 @@ test('Hover previews each turn and follows long notation without moving the grid
   await page.goto('/')
   await click('Courses')
   await click('Algorithm library')
-  await click('Grid')
+  await expect(page.getByRole('button', { name: 'Grid', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  )
   const grid = page.getByRole('group', { name: 'Algorithm grid' })
   const cards = grid.getByRole('button')
   await cards.first().hover()
@@ -521,7 +539,10 @@ test('Grid thumbnails use the lesson scramble when choosing a solution', async (
   await click('Custom scramble')
   await page.getByLabel('Scramble from solved').fill('U F2')
   await click('Choose algorithm')
-  await click('Grid')
+  await expect(page.getByRole('button', { name: 'Grid', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  )
   const cards = page.getByRole('group', { name: 'Algorithm grid' }).getByRole('button')
   await expect(cards.nth(2)).toBeVisible()
   for (const index of [0, 1, 2])
@@ -543,6 +564,7 @@ test('Learn, guided practice and training keep the same case. Algorithms opens t
   const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
   await page.goto('/')
   await click('Case library')
+  await page.getByLabel('Find a case').fill('Sune')
   await click('Sune')
   for (const [tab, title] of [
     ['Practice', 'Guided practice'],
@@ -736,6 +758,7 @@ test('Sune recognition varies side colours, protects F2L and grades the visible 
   await click('Algorithm library')
   const dialog = page.getByRole('dialog')
   await page.getByLabel('Algorithm category').selectOption('OLL')
+  await click('List')
   await dialog
     .getByRole('button', { name: /^Sune / })
     .first()
@@ -873,4 +896,110 @@ test("Alex's longer cases pause at learned positions and keep free alignment sep
     await expect(page.getByLabel(name + ' lesson')).toBeVisible()
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
   }
+})
+
+test('Case grid searches alternatives, keeps the original setup and follows the preferred solution on a phone', async ({
+  page
+}) => {
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/')
+  await click('Courses')
+  await click("Open Alex's F2L")
+  await click('Case library')
+  const grid = page.getByRole('group', { name: 'Case grid' })
+  await expect(grid.getByRole('button')).toHaveCount(6)
+  await click('Next page')
+  await expect(page.getByRole('dialog')).toContainText('7–12 of 41 cases')
+  await page.getByLabel('Case chapter').selectOption({ label: 'Longer cases' })
+  const query = page.getByLabel('Find a case')
+  await query.fill('no such case')
+  await expect(page.getByRole('status')).toContainText('No matching cases')
+  const lesson = resolve(bundled.find((b) => b.id === 'alex-f2l')!).courses[5][2]
+  const alternate = lesson.alternatives![0].join(' ')
+  await query.fill(alternate.replaceAll(' ', '').replaceAll("'", '′'))
+  const card = grid.getByRole('button', { name: lesson.title, exact: true })
+  await expect(card.locator('[data-state]')).toHaveAttribute('data-state', lesson.start.join(''))
+  await expect(card.locator('.notation')).toHaveText(lesson.moves.join(' '))
+  await click('List')
+  await click(lesson.title)
+  await page.getByLabel('Preferred algorithm').selectOption('1')
+  await click('Case library')
+  await expect(card).toHaveAttribute('aria-pressed', 'true')
+  await expect(card.locator('.notation')).toHaveText(alternate)
+  await expect(card.locator('[data-state]')).toHaveAttribute('data-state', lesson.start.join(''))
+  expect(
+    await page
+      .locator('dialog')
+      .evaluate((d) => d.scrollWidth <= d.clientWidth && d.scrollHeight <= d.clientHeight)
+  ).toBe(true)
+})
+
+test('Triggers keep their source examples and spaced set while another course is active', async ({
+  page
+}) => {
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  await page.goto('/')
+  await click('Courses')
+  await click('Open Roux foundations')
+  await page.locator('.stages button').filter({ hasText: 'CMLL' }).click()
+  const original = await page.locator('article h2').innerText()
+  await click('Triggers')
+  await click('Sledgehammer')
+  await click('Practice with guidance')
+  for (const move of ["R'", 'F', 'R', "F'"]) await click(move)
+  await expect(page.locator('.progress')).toContainText('1 / 18')
+  await click('Learn this case')
+  await click('Next example')
+  await click('Next example')
+  await click('Train this case')
+  await expect(page.locator('article h2')).toHaveText('Diagonal corners')
+  await click('Learn')
+  await expect(page.locator('article h2')).toHaveText(original)
+  await click('Triggers')
+  await click('Spaced repetition')
+  await expect(
+    page.getByRole('group', { name: 'Algorithm set' }).locator('[aria-pressed=true]')
+  ).toContainText('Triggers')
+  await click('Cases')
+  await expect(page.locator('article h2')).toHaveText(original)
+  await click('Courses')
+  await click("Open Alex's F2L")
+  await click('Triggers')
+  await expect(page.locator('.progress')).toContainText('1 / 18')
+  await click('Cases')
+  await expect(page.locator('article .tray .caption')).toHaveText('Right Join')
+})
+
+test('Pin an alternative from another course, then reuse the saved lesson from a new draft', async ({
+  page
+}) => {
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  await page.goto('/')
+  await click('Courses')
+  await click('New course')
+  await page.getByLabel('Course title').fill('Joint practice')
+  await click('Choose algorithm')
+  const source = page.getByLabel('Algorithm source')
+  await source.selectOption({ label: "Alex's F2L" })
+  const title = '15 · UR edge → Case 21 · Alternative 1'
+  await page.getByLabel('Find an algorithm').fill(title)
+  const cards = page.getByRole('group', { name: 'Algorithm grid' }).getByRole('button')
+  await cards.filter({ has: page.getByText(title, { exact: true }) }).click()
+  await click('Use algorithm')
+  const field = page.getByLabel('Algorithm', { exact: true })
+  const moves = resolve(bundled.find((b) => b.id === 'alex-f2l')!).courses[5][2].alternatives![0].join(
+    ' '
+  )
+  await expect(field).toHaveValue(moves)
+  await page.getByLabel('Lesson title').fill('Club setup')
+  await click('Save draft')
+  await click('New course')
+  await click('Choose algorithm')
+  await source.selectOption({ label: 'Joint practice' })
+  await expect(cards).toHaveCount(1)
+  await expect(cards).toContainText('Club setup')
+  await cards.click()
+  await click('Use algorithm')
+  await expect(field).toHaveValue(moves)
 })

@@ -1,7 +1,10 @@
 import {
   collection,
   doc,
+  getDocsFromServer,
   limit,
+  startAfter,
+  type QueryDocumentSnapshot,
   onSnapshot,
   orderBy,
   query,
@@ -14,6 +17,13 @@ import { validAlgorithm, type Algorithm } from '../algorithms.ts'
 import bundled from '../catalog/algorithms.json'
 import { uid } from '../ids.ts'
 
+const pageSize = 100
+function published(rows: QueryDocumentSnapshot[]) {
+  return rows.flatMap((row) => {
+    const { author, publishedAt, ...a } = row.data()
+    return a.id === row.id && validAlgorithm(a as Algorithm) ? [a as Algorithm] : []
+  })
+}
 const key = (owner: string) => 'algorithms:' + owner
 function cached(owner: string): Algorithm[] {
   return (JSON.parse(localStorage.getItem(key(owner)) ?? '[]') as Algorithm[]).filter(validAlgorithm)
@@ -24,6 +34,34 @@ export class Algorithms {
   mine = $state.raw<Algorithm[]>([])
   community = $state.raw<Algorithm[]>([])
   message = $state('')
+  older = $state.raw<QueryDocumentSnapshot>()
+  loading = $state(false)
+  async loadOlder() {
+    const db = this.db,
+      after = this.older
+    if (!db || !after || this.loading) return
+    this.loading = true
+    try {
+      const page = await getDocsFromServer(
+        query(
+          collection(db, 'algorithms'),
+          orderBy('publishedAt', 'desc'),
+          startAfter(after),
+          limit(pageSize)
+        )
+      )
+      if (this.older !== after) return
+      const known = new Set(this.community.map((a) => a.id))
+      this.community = [...this.community, ...published(page.docs).filter((a) => !known.has(a.id))]
+      this.older = page.size === pageSize ? page.docs.at(-1) : undefined
+      this.message = ''
+    } catch (e) {
+      if (this.older === after)
+        this.message = 'Could not load older algorithms · ' + (e as Error).message
+    } finally {
+      if (db === this.db) this.loading = false
+    }
+  }
   private pending = new PendingWrites()
   get pendingCount() {
     return this.pending.ids.size
@@ -59,6 +97,8 @@ export class Algorithms {
     this.message = ''
     this.system = bundled
     this.community = []
+    this.older = undefined
+    this.loading = false
     this.mine = cached(owner)
     if (!db || !owner) return
     window.addEventListener('online', this.retry)
@@ -71,7 +111,8 @@ export class Algorithms {
       if (this.db === db) this.message = 'Algorithm sync paused · ' + e.message
     }
     // One reconciliation per session. The SDK queues transient failures itself.
-    let reconciled = false
+    let reconciled = false,
+      paged = false
     const personal = collection(db, 'users', owner, 'algorithms')
     this.stops.push(
       onSnapshot(
@@ -108,13 +149,19 @@ export class Algorithms {
         fail
       ),
       onSnapshot(
-        query(collection(db, 'algorithms'), orderBy('publishedAt', 'desc'), limit(100)),
+        query(collection(db, 'algorithms'), orderBy('publishedAt', 'desc'), limit(pageSize)),
+        { includeMetadataChanges: true },
         (snap) => {
-          if (db !== this.db) return
-          this.community = snap.docs.flatMap((row) => {
-            const { author, publishedAt, ...a } = row.data()
-            return a.id === row.id && validAlgorithm(a as Algorithm) ? [a as Algorithm] : []
-          })
+          if (db !== this.db || this.owner !== owner) return
+          // Published editions are immutable. Keep older entries when new
+          // publications push them off the live first page.
+          const first = published(snap.docs)
+          const ids = new Set(first.map((a) => a.id))
+          this.community = [...first, ...this.community.filter((a) => !ids.has(a.id))]
+          if (!paged && !snap.metadata.fromCache && snap.size === pageSize) {
+            this.older = snap.docs.at(-1)
+            paged = true
+          }
         },
         fail
       )
