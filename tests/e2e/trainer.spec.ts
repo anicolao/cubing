@@ -1257,6 +1257,11 @@ test('Spaced repetition pauses on disconnect and restarts only the current probl
   await click(page, 'Scan for cubes')
   await click(page, 'GAN iCarry')
   await click(page, 'Spaced repetition')
+  await emit(page, 'F')
+  await expect(page.getByRole('button', { name: 'Correctness only' })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  )
   await click(page, 'Start 20 problems')
   await page.clock.runFor(3000)
   const before = await page.locator('[data-state]').getAttribute('data-state')

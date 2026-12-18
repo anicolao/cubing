@@ -11,6 +11,7 @@
     type Step,
     type Chapter
   } from '../book.ts'
+  import { defaultBadgeGoal } from '../grading.ts'
   import { validate } from '../validateBook.ts'
   import { readMethod, full, maxStages, presets, type Stage } from '../method.ts'
   import { uid } from '../ids.ts'
@@ -510,6 +511,15 @@
                 max="10"
                 value={deck.countdown ?? 3}
                 onchange={(e) => (deck.countdown = e.currentTarget.valueAsNumber)}
+              />
+            </label>
+            <label>
+              Perfect sessions per badge<input
+                type="number"
+                min="1"
+                max="100"
+                value={deck.badgeGoal ?? defaultBadgeGoal}
+                onchange={(e) => (deck.badgeGoal = e.currentTarget.valueAsNumber)}
               />
             </label>
           </div>

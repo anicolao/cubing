@@ -20,6 +20,8 @@ In a lesson’s scramble settings, choose **Free face** and use **Preview adjust
 
 **Learn** and guided **Practice** keep the written start. **Train** and spaced repetition randomly choose among the alignments that still need solving. Restarting a paused problem keeps its alignment. The recorded start includes the adjustment. All alignments and listed alternatives contribute to the same spaced history. Spaced repetition grades consecutive opening turns of the free face by their net rotation, including any first move on that face in the written solution. Timing and replay retain every turn. A symmetric case such as Line may accept the listed algorithm directly or after aligning U. Unlisted solutions and assisted attempts count as misses.
 
+Each review set can specify a default `badgeGoal` of 1–100 perfect sessions, with five as the fallback. The learner’s enrollment stores per-set overrides and grading choices. Each spaced attempt records the grading mode, sticker variant and session length. Missing grading defaults to combined and missing sticker settings default to full colour without shuffling. Only graded times from correct attempts update the set and case averages. Replay counts complete, consecutively numbered runs with no misses or slow grades toward the badge for that exact mode and sticker variant. All problems in the run must use the same combination. A partial run, or one recorded at a different session length, contributes no badge credit.
+
 [Alex’s F2L](src/lib/catalog/alex-f2l.json) uses ordinary review sets for cumulative practice. Each set lists the preceding cards followed by the newly taught mirror group. Both lessons link to that set through `review`. A self-mirroring position uses one card with a reflected alternative. This gives each distinct position the same scheduling weight. Learn can pause at earlier cases by comparing the first two layers’ pieces in all four U positions after each side turn. This works for alternate solutions too.
 
 For a pair lesson with U free, authors can enable `flexibleInsert`. Spaced then accepts any net U adjustment inside the final R … R′ or F′ … F trigger that solves the actual deal. The written demonstration and guided practice stay exact. The setup still follows a listed solution, including an explicitly listed combined form where applicable.
@@ -52,7 +54,7 @@ Change the display in the library, in a lesson, or under **Learn → Courses** f
 - **Scrambled** varies the other colours while preserving the pattern and any protected layers. **Reshuffle** draws another legal arrangement when one exists.
 - **Original** displays the authored case in full colour.
 
-Spaced repetition opens in full colour even if the lesson is masked. **Mask unrelated stickers** keeps the recognition pattern and all stickers needed for the goal in colour, including the first two layers in OLL. Toggle it during a problem without changing the deal, clock or grade. The setting lasts until you leave Spaced. **Shuffle unrelated stickers** starts checked if you chose **Scrambled** in ordinary practice. You can change it independently before starting a set.
+Spaced repetition offers three badges per grading mode. Choose **Masked**, **Full colour** or **Shuffled** before starting. Older sessions recorded with both options enabled count as **Masked** during replay. Masking keeps the recognition pattern and all stickers needed for the goal in colour, including the first two layers in OLL. Spaced opens with **Shuffled** if you chose **Scrambled** in ordinary practice, otherwise **Full colour**. The choice stays fixed for the session. **Train again** restores the reviewed settings.
 
 The [generator](src/lib/facelets.ts) assigns pieces and orientations that preserve the selected colours, equal edge and corner permutation parity, zero net corner twist and even edge flip count. Whole-piece masks can use the existing 20-bit order. Partial masks use the same 54 positions as a method target, with the six centre bits clear. Timed and spaced attempts record the actual deal for scoring and replay. A variation that would invalidate a listed solution falls back to the authored arrangement. Physical solves are unaffected.
 
@@ -90,7 +92,7 @@ The [edge step](https://lar5.com/cube/fas3.html) preserves the block and checks 
 | `users/{uid}/drafts/{id}` | Owner-only saved working copy. A Firestore transaction checks the base version. Conflicting edits remain local and can be saved as a copy. |
 | `catalog/{id}` | Latest release metadata, author, system flag and digest. The library lists the most recent 50 entries. Older versions are available by ID. |
 | `catalog/{id}/releases/{version}` | Immutable, self-contained JSON payload with a SHA-256 digest. Readers verify the digest and validate the contents. |
-| `users/{uid}/enrollments/{id}` | Private resume location, release and preferred algorithms. |
+| `users/{uid}/enrollments/{id}` | Private resume location, release, preferred algorithms and per-set training options. |
 | `users/{uid}/events/{eventId}` | Existing private attempt stream with course, version, step, grading inputs, outcome, timed turns and any spaced run metadata. |
 | `users/{uid}/methods/{id}` and `methods/{id}` | Independent private and published solve methods. |
 

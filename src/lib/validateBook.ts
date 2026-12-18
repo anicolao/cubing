@@ -1,3 +1,4 @@
+import { validBadgeGoal } from './grading.ts'
 import { validFocus } from './focus.ts'
 import { validAlgorithm } from './algorithms.ts'
 import { readMethod } from './method.ts'
@@ -120,6 +121,7 @@ export function validate(b: Book) {
       color(s.color) &&
       range(s.size ?? 20, 100) &&
       range(s.countdown ?? 3, 10), 'Check set name, countdown and session length.')
+    require(s.badgeGoal === undefined || validBadgeGoal(s.badgeGoal), 'Choose 1–100 perfect sessions per badge.')
     require(list(s.cards) &&
       s.cards.length &&
       new Set(s.cards).size === s.cards.length &&

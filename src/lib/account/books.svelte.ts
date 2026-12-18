@@ -11,6 +11,7 @@ import {
   setDoc,
   type Firestore
 } from '@firebase/firestore'
+import type { TrainingOptions } from '../grading.ts'
 import { publication, readRelease } from '../publication.ts'
 import { validId } from '../ids.ts'
 import { bundled } from '../lessons.ts'
@@ -35,7 +36,12 @@ function remoteDraft(id: string, data?: { [key: string]: unknown }): Draft {
   if (book.id !== id || book.version !== data.version) throw Error('Invalid draft.')
   return { book, base: book.version, pending: false }
 }
-type Place = { step: string; version: string; preferences: Record<string, number> }
+type Place = {
+  step: string
+  version: string
+  preferences: Record<string, number>
+  training?: Record<string, TrainingOptions>
+}
 type Cache = {
   pendingPlaces?: string[]
   active: string
@@ -81,10 +87,32 @@ export class Books {
     const installed = [b, ...this.cache.installed.filter((x) => x.id !== b.id)]
     this.save({ active: b.id, installed })
   }
-  remember(b: Book, step: string, preferences = this.place(b)?.preferences ?? {}) {
+  configureTraining(b: Book, set: string, options: TrainingOptions) {
     const old = this.place(b)
-    if (old?.step === step && old.version === b.version && old.preferences === preferences) return
-    const place = { step, version: b.version, preferences }
+    this.remember(b, old?.step ?? b.chapters[0].steps[0].id, old?.preferences, {
+      ...old?.training,
+      [set]: options
+    })
+  }
+  remember(
+    b: Book,
+    step: string,
+    preferences = this.place(b)?.preferences ?? {},
+    training = this.place(b)?.training
+  ) {
+    const old = this.place(b)
+    // Showing the default lesson before the first remote snapshot is not a user edit.
+    // Writing it now would mask (and overwrite) the saved set settings on a new device.
+    if (!old && step === b.chapters[0].steps[0].id && !training && !Object.keys(preferences).length)
+      return
+    if (
+      old?.step === step &&
+      old.version === b.version &&
+      old.preferences === preferences &&
+      old.training === training
+    )
+      return
+    const place = { step, version: b.version, preferences, training }
     this.save({
       places: { ...this.cache.places, [b.id]: place },
       pendingPlaces: this.db ? [...new Set([...(this.cache.pendingPlaces ?? []), b.id])] : []
@@ -130,13 +158,22 @@ export class Books {
     if (!owner || !db) return
     if (claim) {
       const local = read('')
-      if (local.drafts.length) {
+      const practice = Object.keys(local.places).filter((id) => local.places[id].training)
+      if (local.drafts.length || practice.length) {
         const drafts = local.drafts.map((d) => ({ ...d, pending: true, base: '' }))
+        const places = { ...local.places, ...this.cache.places }
+        for (const id of practice) {
+          const training = { ...places[id].training, ...local.places[id].training }
+          places[id] = { ...places[id], training }
+          delete local.places[id].training
+        }
         this.save({
           drafts: [...drafts, ...this.cache.drafts],
-          places: { ...local.places, ...this.cache.places }
+          places,
+          pendingPlaces: [...new Set([...(this.cache.pendingPlaces ?? []), ...practice])]
         })
-        localStorage.removeItem(key(''))
+        if (local.drafts.length) localStorage.removeItem(key(''))
+        else localStorage.setItem(key(''), JSON.stringify(local))
       }
     }
     const fail = (e: Error) => {

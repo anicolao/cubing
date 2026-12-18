@@ -771,6 +771,8 @@
             bind:this={trainer}
             content={course.content}
             initial={initialSet}
+            training={cloud.books.place(book)?.training}
+            configure={(id, options) => cloud.books.configureTraining(book, id, options)}
             initialShuffle={choice === 'scrambled'}
             {records}
             paired={!!device && !rooms.collaborating}

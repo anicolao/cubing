@@ -305,6 +305,9 @@ test('Restore a spaced trigger session on another device', async ({ page, browse
   await page.goto('/')
   await click(page, 'Triggers')
   await click(page, 'Spaced repetition')
+  await click(page, 'Recognition only')
+  await click(page, 'Shuffled')
+  await page.getByLabel('Perfect sessions per badge').fill('3')
   await click(page, 'Start 20 problems')
   await expect(page.locator('[data-state]')).toBeVisible()
   await click(page, 'Hint · counts as failure')
@@ -322,14 +325,22 @@ test('Restore a spaced trigger session on another device', async ({ page, browse
   await click(other, 'Triggers')
   await click(other, 'Spaced repetition')
   await expect(other.getByText('All sessions · 1 problem')).toBeVisible()
+  await expect(other.getByLabel('Perfect sessions per badge')).toHaveValue('3')
+  await expect(other.getByRole('button', { name: 'Recognition only', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  )
   await other.getByRole('button', { name: /1 \/ 20 problems/ }).click()
   await expect(other.getByText('Assisted', { exact: true })).toBeVisible()
+  await expect(other.locator('.grade')).toContainText('Recognition only · Shuffled')
+  await expect(other.locator('.columns section').first()).not.toContainText('Execution')
   await click(other, 'Rooms')
   await click(other, 'Sign out')
   await click(other, 'Learn')
   await click(other, 'Triggers')
   await click(other, 'Spaced repetition')
   await expect(other.getByText('All sessions · 0 problems')).toBeVisible()
+  await expect(other.getByLabel('Perfect sessions per badge')).toHaveValue('5')
   await other.close()
 })
 
@@ -538,16 +549,24 @@ test('Collaborate across lessons, camera, practice, history and the editor', asy
     await expect(p.getByRole('heading', { name: 'Full F2L' })).toBeVisible()
     await expect(p.getByRole('button', { name: 'Start 20 problems' })).toBeEnabled()
   }
+  await click(guest, 'Execution only')
+  await expect(host.getByRole('button', { name: 'Execution only' })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  )
+  await click(guest, 'Masked')
+  await expect(host.getByRole('button', { name: 'Masked', exact: true })).toHaveAttribute(
+    'aria-pressed',
+    'true'
+  )
   await emit(guest, 'L', 600) // R starts the shared countdown.
   await expect(cube(host)).toBeVisible()
   const deal = (await cube(host).getAttribute('data-state'))!
   await expect(cube(guest)).toHaveAttribute('data-state', deal)
-  await expect(cube(guest).locator('.sticker.muted')).toHaveCount(0)
-  await guest.getByLabel('Mask unrelated stickers').click()
-  for (const p of [host, guest]) await expect(cube(p).locator('.sticker.muted')).toHaveCount(20)
-  await host.getByLabel('Mask unrelated stickers').uncheck()
-  await expect(cube(guest).locator('.sticker.muted')).toHaveCount(0)
-  await expect(cube(guest)).toHaveAttribute('data-state', deal)
+  for (const p of [host, guest]) {
+    await expect(cube(p).locator('.sticker.muted')).toHaveCount(20)
+    await expect(p.getByRole('button', { name: 'Full colour', exact: true })).toHaveCount(0)
+  }
   await click(host, 'Rooms')
   await expect(guest.getByRole('status')).toContainText('Sharing is paused')
   await expect(guest.getByText('Sign out')).toHaveCount(0)

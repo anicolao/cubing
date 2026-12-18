@@ -1,3 +1,4 @@
+import { gradingOf, variantOf, timed, times, type Grading, type Variant } from './grading.ts'
 import { initialContent } from './lessons.ts'
 import {
   adjustedMoves,
@@ -127,30 +128,48 @@ type Card = {
   failures: number
   slowRecognition: number
   slowExecution: number
-  average?: Times
+  average?: Partial<Times>
   interval: number
   due: number
   last: number
 }
 export type Result = Times & {
   attempt: Drill
-  prior?: Times
+  prior?: Partial<Times>
   failed: boolean
   slowRecognition: boolean
   slowExecution: boolean
 }
-function update(old: Times | undefined, sample: Times): Times {
-  const { recognition, execution } = sample
-  if (!old) return { recognition, execution }
-  return {
-    recognition: old.recognition + (recognition - old.recognition) / 5,
-    execution: old.execution + (execution - old.execution) / 5
+function update(old: Partial<Times> | undefined, sample: Times, mode: Grading) {
+  if (mode === 'correctness') return old
+  const next = { ...old }
+  for (const field of times) {
+    if (!timed(mode, field)) continue
+    const prior = old?.[field]
+    next[field] = prior === undefined ? sample[field] : prior + (sample[field] - prior) / 5
   }
+  return next
+}
+
+export function perfectSession(row: Result[], size: number) {
+  if (!row.length || row.length !== size) return false
+  const first = row[0].attempt.spaced
+  return row.every(
+    ({ attempt: { spaced }, failed, slowRecognition, slowExecution }, i) =>
+      !failed &&
+      !slowRecognition &&
+      !slowExecution &&
+      spaced.number === i + 1 &&
+      (spaced.size ?? size) === size &&
+      gradingOf(spaced) === gradingOf(first) &&
+      variantOf(spaced) === variantOf(first)
+  )
 }
 
 export type Stats = {
   cards: Card[]
-  average: Times | undefined
+  average: Partial<Times> | undefined
+  perfect: Record<Grading, Record<Variant, number>>
   runs: Map<string, Result[]>
   count: number
   last?: Drill
@@ -176,6 +195,19 @@ export function updateDeck(records: Attempt[], set: Deck, previous?: Stats): Sta
     }))
   let average = previous?.average
   const runs = new Map<string, Result[]>(previous?.runs)
+  const counts = (mode: Grading) => ({
+    plain: 0,
+    masked: 0,
+    shuffled: 0,
+    ...previous?.perfect[mode]
+  })
+  const perfect = {
+    correctness: counts('correctness'),
+    recognition: counts('recognition'),
+    execution: counts('execution'),
+    combined: counts('combined')
+  }
+  const size = set.size ?? 20
   const bySkill = new Map<string, number>()
   set.cases.forEach((l, i) => reviewSkills(l).forEach((key) => bySkill.set(key, i)))
   const attempts = records
@@ -197,8 +229,17 @@ export function updateDeck(records: Attempt[], set: Deck, previous?: Stats): Sta
     const recognition = turns[0].time
     const execution = elapsedMs(attempt)
     const failed = spaced.assisted || !matchedAnswer(set.cases[lesson], attempt.start, turns)
-    const slowRecognition = !failed && !!average && recognition > average.recognition
-    const slowExecution = !failed && !!average && execution > average.execution
+    const mode = gradingOf(spaced)
+    const slowRecognition =
+      !failed &&
+      timed(mode, 'recognition') &&
+      average?.recognition !== undefined &&
+      recognition > average.recognition
+    const slowExecution =
+      !failed &&
+      timed(mode, 'execution') &&
+      average?.execution !== undefined &&
+      execution > average.execution
     const result: Result = {
       attempt,
       recognition,
@@ -208,15 +249,20 @@ export function updateDeck(records: Attempt[], set: Deck, previous?: Stats): Sta
       slowExecution,
       prior: average
     }
-    runs.set(spaced.run, [...(runs.get(spaced.run) ?? []), result])
+    const before = runs.get(spaced.run) ?? []
+    const row = [...before, result]
+    const first = row[0].attempt.spaced
+    if (perfectSession(before, size)) perfect[gradingOf(first)][variantOf(first)]--
+    if (perfectSession(row, size)) perfect[mode][variantOf(spaced)]++
+    runs.set(spaced.run, row)
     card.last = i
     card.count++
     if (failed) card.failures++
     else {
       if (slowRecognition) card.slowRecognition++
       if (slowExecution) card.slowExecution++
-      card.average = update(card.average, result)
-      average = update(average, result)
+      card.average = update(card.average, result, mode)
+      average = update(average, result, mode)
     }
     // Intervals count other problems in this set, including across sessions.
     card.interval = failed
@@ -230,6 +276,7 @@ export function updateDeck(records: Attempt[], set: Deck, previous?: Stats): Sta
     cards,
     average,
     runs,
+    perfect,
     count: count + attempts.length,
     last: attempts.at(-1) ?? previous?.last
   }

@@ -62,6 +62,7 @@ export type ReviewSet = {
   cards: string[]
   size?: number
   countdown?: number
+  badgeGoal?: number
 }
 export type Book = {
   schema: 1
