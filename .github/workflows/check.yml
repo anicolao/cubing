@@ -34,6 +34,7 @@ jobs:
       - name: Check Svelte and build the web app
         run: nix develop -c bash -ec 'npm run check && npm run build'
       - name: Verify browser stories against reviewed screenshots
+        id: stories
         run: nix develop -c npm run e2e
       - name: Check Firebase rules and multi-user flows
         run: |
@@ -49,3 +50,13 @@ jobs:
           path: |
             test-results/
             *-debug.log
+      - name: Capture a separate walkthrough for screenshot review
+        if: failure() && steps.stories.outcome == 'failure'
+        run: nix develop -c npm run e2e:candidate
+      - uses: actions/upload-artifact@v4
+        if: failure() && steps.stories.outcome == 'failure'
+        with:
+          name: screenshot-candidates-${{ matrix.os }}
+          path: .e2e/candidate/
+          include-hidden-files: true
+          if-no-files-found: error
