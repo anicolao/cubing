@@ -36,30 +36,30 @@
       "id": "pair",
       "caption": "Study Insert on the right",
       "image": {
-        "blobDigest": "sha256:878882be3078f5ec6a50093ff4372e214ce86b4a7fda351728509bc2ac1a9216",
-        "byteLength": 304851,
+        "blobDigest": "sha256:6e43621432aa6f5f7cec3f56a2d448ff8ef37867f872ad2e74a9f71803723e3e",
+        "byteLength": 314556,
         "width": 1240,
-        "height": 1023
+        "height": 1051
       }
     },
     {
       "id": "oll",
       "caption": "Study Line",
       "image": {
-        "blobDigest": "sha256:41a166e1feb960f6ac3b027e254266be985114569abae25c38c9d73af3509845",
-        "byteLength": 279636,
+        "blobDigest": "sha256:df9683bdad6e7392ac64081e1a957460f39e12d79170f0b70b876226868f7a3f",
+        "byteLength": 288367,
         "width": 1240,
-        "height": 928
+        "height": 956
       }
     },
     {
       "id": "pll",
       "caption": "Study Adjacent corners",
       "image": {
-        "blobDigest": "sha256:956ac0f598563c782a942ccd4eb372a94188de6af24f06e112a735e719b44301",
-        "byteLength": 305396,
+        "blobDigest": "sha256:afc68c4c8ba4b8d1b3659c49a3494ab9a4cf29e44e770ce885ecbf007be425d6",
+        "byteLength": 326521,
         "width": 1240,
-        "height": 997
+        "height": 1056
       }
     }
   ]

@@ -6,50 +6,50 @@
       "id": "start",
       "caption": "Review the same case from its initial position",
       "image": {
-        "blobDigest": "sha256:7a2be126a2c7befa83f326630c6fdf31a0f5ee3777dda959b859ae15da10051e",
-        "byteLength": 287793,
+        "blobDigest": "sha256:5d1d4f553a6b1cbb0bc649e100ce33cd96f01732b9d4b672f76ea72188183be2",
+        "byteLength": 299223,
         "width": 1240,
-        "height": 968
+        "height": 996
       }
     },
     {
       "id": "correct",
       "caption": "Keep the first move while correcting a wrong left turn",
       "image": {
-        "blobDigest": "sha256:cf678371d573169809116c5495268e03791ee6b5d7c21e5ab1c2d80e9602969f",
-        "byteLength": 288147,
+        "blobDigest": "sha256:a928ef0df6275b3a8bd1447cf489bf3acb69f1878fdf48c87b1c3a09ed151152",
+        "byteLength": 299821,
         "width": 1240,
-        "height": 968
+        "height": 996
       }
     },
     {
       "id": "half",
       "caption": "Undo the error and turn halfway through U2 in the reverse direction",
       "image": {
-        "blobDigest": "sha256:ab2d11bcf71ac58ab12b3581e5a12c986b6a970f8ca10abb733358c6daa3a04a",
-        "byteLength": 289298,
+        "blobDigest": "sha256:4d9764393e97e7df48c9295656498a12c6c30d221da8bd69a9480465d9c32dec",
+        "byteLength": 301247,
         "width": 1240,
-        "height": 968
+        "height": 996
       }
     },
     {
       "id": "complete",
       "caption": "Finish the sequence without recording a timed solve",
       "image": {
-        "blobDigest": "sha256:4a45a8c8826163ee58bc45227ef3e4e8baf80003817c48fe7ed2a820128b441c",
-        "byteLength": 288260,
+        "blobDigest": "sha256:b473cc163d3d1c2dbb269106b0e8a497a37cb9b0400ea04deeb00e3c42a4b56a",
+        "byteLength": 299973,
         "width": 1240,
-        "height": 968
+        "height": 996
       }
     },
     {
       "id": "restart",
       "caption": "Restart from the cube with D2 or use Reset to start",
       "image": {
-        "blobDigest": "sha256:13f7e017b62bbd0d6958c464b7b8a0d90834263a6329eaafd6fe684601b0e561",
-        "byteLength": 287943,
+        "blobDigest": "sha256:ec9a8d5ee5aa5fb4d2468f0b800ec7096e097724bd0ad25df6a85351355457b7",
+        "byteLength": 299381,
         "width": 1240,
-        "height": 968
+        "height": 996
       }
     }
   ]

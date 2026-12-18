@@ -4,6 +4,7 @@
   import { provideOrientation } from '../lib/ui/orientation.ts'
   import { viewState } from '../lib/phase.ts'
   import Orientation from '../lib/pairing/Orientation.svelte'
+  import MoveSequence from '../lib/training/MoveSequence.svelte'
   import LessonPanel from '../lib/training/LessonPanel.svelte'
   import TriggerIntro from '../lib/training/TriggerIntro.svelte'
   import LessonPicker from '../lib/training/LessonPicker.svelte'
@@ -986,7 +987,7 @@
                 >
                   {#if hint}<EyeOff size={16} /> Hide solution{:else}<Eye size={16} /> Show solution{/if}
                 </button>
-                {#if hint}<MoveTokens moves={movesFrom(lesson, session.target)} />{/if}
+                {#if hint}<MoveSequence {course} moves={movesFrom(lesson, session.target)} />{/if}
               {/if}
               {#if f2l && !physical && !session.done && !interrupted}
                 <small class="slot-status">To finish · {openSlots(session.state).join(' · ')}</small>

@@ -44,8 +44,7 @@ dialog,
 .cluster button,
 .transport button,
 .entry button,
-.tokens > :not(.trigger-run),
-.trigger-run > * {
+.tokens > * {
   display: grid;
   place-items: center;
   min-width: 34px;
