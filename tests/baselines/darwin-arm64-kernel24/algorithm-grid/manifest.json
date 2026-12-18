@@ -6,8 +6,8 @@
       "id": "cases",
       "caption": "Compare the starting cubes, names and moves in the library",
       "image": {
-        "blobDigest": "sha256:7f8f15df3f339bc3128ecd1d461202e20cb38249826135918cb705c0a23d861d",
-        "byteLength": 179100,
+        "blobDigest": "sha256:fc1aa80779b5e4ba078512fd05e99599a8e8a6f100dce457e3f08275089b9776",
+        "byteLength": 176793,
         "width": 1240,
         "height": 952
       }
@@ -16,8 +16,8 @@
       "id": "mobile",
       "caption": "Find the yellow line among the OLL cases on a phone",
       "image": {
-        "blobDigest": "sha256:9a4f36eb892151ba40c0f8332b0f50beb7b5a47918ca45d632634e8efd5116f1",
-        "byteLength": 126865,
+        "blobDigest": "sha256:018ba914bf40543927643f6b65ac1c9d4100a828e8940b21d117b5635cedc2e7",
+        "byteLength": 124276,
         "width": 390,
         "height": 1522
       }

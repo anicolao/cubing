@@ -6,10 +6,10 @@
       "id": "oll",
       "caption": "Finish H shape and see which stage comes next",
       "image": {
-        "blobDigest": "sha256:84123415a89d598413093fec7c37cf2e5ae9a8cd291fa065d90ae5854ae1969e",
-        "byteLength": 296192,
+        "blobDigest": "sha256:cc1e012024f4fc76c59ef7ac9d5a95749fe49d82ab55d98cd9c67950a60eaef9",
+        "byteLength": 306577,
         "width": 1240,
-        "height": 1042
+        "height": 1075
       }
     },
     {
@@ -26,8 +26,8 @@
       "id": "line",
       "caption": "Select OLL again to practise the horizontal line",
       "image": {
-        "blobDigest": "sha256:c715d00d64ddefb019e4443ebc2b7c6d864b0536062f8e7065fe6c0e9941f78b",
-        "byteLength": 250386,
+        "blobDigest": "sha256:3048f87bf8e8d040ad90f4db19c71b28a1d5f2419f24cdb0076640082379a30c",
+        "byteLength": 249892,
         "width": 1240,
         "height": 920
       }
