@@ -1,4 +1,5 @@
 import { onDestroy, untrack } from 'svelte'
+import { gradingOf, gradingModes, variantOf, type Grading, type Variant } from '../grading.ts'
 import { move } from '../cube.ts'
 import { mixedLabels } from '../facelets.ts'
 import {
@@ -22,7 +23,9 @@ export function drill(
   content: Content,
   read: () => {
     records: HistoryState
-    shuffle: boolean
+    grading: (id: string) => Grading
+    setGrading: (id: string, mode: Grading) => void
+    variant: Variant
     paired: boolean
     blocked: boolean
     journal: Recording
@@ -60,6 +63,8 @@ export function drill(
     }
   })
   let phase = $state<'setup' | 'countdown' | 'active' | 'solved' | 'paused' | 'report'>('setup')
+  let mode = $state<Grading>('combined')
+  let variant = $state<Variant>('plain')
   let run = $state('')
   let results = $derived(deck.runs.get(run) ?? [])
   let last = $derived(results.at(-1))
@@ -94,6 +99,9 @@ export function drill(
   }
   function start() {
     if (loading) return
+    const repeat = phase === 'report' ? results[0]?.attempt.spaced : undefined
+    mode = repeat ? gradingOf(repeat) : input.grading(set.id)
+    variant = repeat ? variantOf(repeat) : input.variant
     run = uid()
     prepare()
   }
@@ -102,7 +110,7 @@ export function drill(
     turns = []
     assisted = false
     motion = null
-    const background = !retry && input.shuffle ? mixedLabels(constraints) : undefined
+    const background = !retry && variant === 'shuffled' ? mixedLabels(constraints) : undefined
     const start = (retry ? review.start : trainingStart(item, Math.random, background)).slice()
     paths = pathsFrom(start)
     countdown = set.countdown ?? 3
@@ -152,6 +160,10 @@ export function drill(
     if (paired && (phase === 'setup' || phase === 'report')) {
       if (token === 'R') start()
       if (phase === 'setup' && token === 'U') select((stage + 1) % algorithmSets.length)
+      if (phase === 'setup' && token === 'F') {
+        const i = gradingModes.indexOf(input.grading(set.id))
+        input.setGrading(set.id, gradingModes[(i + 1) % gradingModes.length])
+      }
       return
     }
     if (phase !== 'active') return
@@ -177,7 +189,7 @@ export function drill(
         turns,
         start: review.start,
         learning: evidence(content.book, set.name, item, 'review', false, set.id),
-        spaced: { run, number, assisted }
+        spaced: { run, number, assisted, grading: mode, variant, size: set.size ?? 20 }
       },
       done
     )
@@ -194,6 +206,8 @@ export function drill(
 
   const display = $derived({
     stage,
+    mode,
+    variant,
     set,
     deck,
     more,

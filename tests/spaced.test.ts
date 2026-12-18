@@ -9,6 +9,7 @@ import {
   timedTurn,
   type Drill
 } from '../src/lib/spaced.ts'
+import { gradingModes, type Variant } from '../src/lib/grading.ts'
 import { quarters } from '../src/lib/sequence.ts'
 import { newReview, reviewTurn } from '../src/lib/review.ts'
 import { apply, reached, move, faces } from '../src/lib/cube.ts'
@@ -218,4 +219,114 @@ test('Free-face alignment may be separate or combined with the first written tur
   }
   const aligned = answersFor(lesson, move(lesson.start, 'U'))
   assert.deepEqual(aligned, [['R'], ["U'", 'U', 'R']])
+})
+
+test('Grade and update only the chosen times, with wrong moves and hints always due first', () => {
+  const modes = ['correctness', 'recognition', 'execution', 'combined'] as const
+  for (const grading of modes) {
+    const slow = drill(1, 1, 1500, 3000)
+    Object.assign(slow.spaced, { grading, run: 'slow' })
+    slow.occurredAtMs = 20000
+    const deck = buildDeck([drill(1, 0), slow], 1)
+    const result = deck.runs.get('slow')![0]
+    const r = grading === 'combined' || grading === 'recognition'
+    const e = grading === 'combined' || grading === 'execution'
+    assert.equal(result.slowRecognition, r)
+    assert.equal(result.slowExecution, e)
+    assert.equal(deck.cards[1].interval, r || e ? 2 : deck.cards.length)
+    assert.deepEqual(deck.average, { recognition: r ? 700 : 500, execution: e ? 1400 : 1000 })
+    const fresh = buildDeck([slow], 1)
+    assert.equal(fresh.average?.recognition, r ? 1500 : undefined)
+    assert.equal(fresh.average?.execution, e ? 3000 : undefined)
+    for (const assisted of [true, false]) {
+      const miss = drill(1, 1)
+      Object.assign(miss.spaced, { grading, assisted, size: 1 })
+      if (!assisted) miss.turns.unshift({ token: 'D', time: 0 }, { token: "D'", time: 1 })
+      const stats = buildDeck([miss], 1, { ...algorithmSets[1], size: 1 })
+      assert.equal(stats.cards[1].interval, 1)
+      assert.equal(stats.cards[1].failures, 1)
+      assert.equal(stats.perfect[grading].plain, 0)
+      assert.equal(stats.average, undefined)
+    }
+  }
+})
+
+test('Badge credit requires a complete perfect run in one mode and is stable on replay', () => {
+  const set = algorithmSets[1]
+  let n = 0
+  const rows = Array.from({ length: 9 }, (_, j) =>
+    Array.from({ length: j === 2 ? 19 : 20 }, (_, i) => {
+      const a = drill(i + 1, 0, 500, 1000)
+      a.occurredAtMs = ++n
+      a.spaced.run = 'run-' + j
+      // The original format implies combined grading.
+      if (j !== 0) {
+        a.spaced.size = 20
+        a.spaced.grading = j === 4 ? 'recognition' : j === 6 ? 'execution' : 'correctness'
+      }
+      if (j === 4 && i === 2) a.turns = drill(3, 0, 800).turns
+      if (j === 6 && i === 2) a.turns = drill(3, 0, 5000).turns
+      return a
+    })
+  ).flat()
+  const stats = buildDeck(rows, 1)
+  assert.deepEqual(
+    gradingModes.map((mode) => stats.perfect[mode].plain),
+    [5, 0, 1, 1]
+  )
+  const first = updateDeck(rows.slice(0, 100), set)!
+  assert.deepEqual(updateDeck(rows.slice(100), set, first), stats)
+  const tail = rows.slice(-20)
+  for (const invalid of [
+    tail.slice(1),
+    [...tail.slice(0, -1), { ...tail[19], spaced: { ...tail[19].spaced, variant: 'masked' as const } }],
+    [...tail, tail[19]],
+    [...tail.slice(0, -1), { ...tail[19], interrupted: 'paused' as const }],
+    [...tail.slice(0, -1), { ...tail[19], spaced: { ...tail[19].spaced, number: 19 } }],
+    [
+      ...tail.slice(0, -1),
+      { ...tail[19], spaced: { ...tail[19].spaced, grading: 'execution' as const } }
+    ]
+  ])
+    assert.equal(buildDeck(invalid, 1).perfect.correctness.plain, 0)
+  assert.equal(buildDeck(tail.slice(0, 3), 1, { ...set, size: 3 }).perfect.correctness.plain, 0)
+  assert.equal(buildDeck(tail, 0).count, 0)
+})
+
+test('All twelve badges earn credit separately, including across projection batches', () => {
+  const variants: Variant[] = ['masked', 'plain', 'shuffled']
+  const set = { ...algorithmSets[1], size: 2 }
+  let stats = updateDeck([], set)!
+  const records: Drill[] = []
+  for (const grading of gradingModes) {
+    for (const variant of variants) {
+      const run = grading + '-' + variant
+      assert.equal(stats.perfect[grading][variant], 0)
+      for (const number of [1, 2]) {
+        const attempt = drill(number, 0)
+        attempt.occurredAtMs = records.length + 1
+        Object.assign(attempt.spaced, { run, grading, variant, size: 2 })
+        records.push(attempt)
+        stats = updateDeck([attempt], set, stats)!
+        assert.equal(stats.perfect[grading][variant], number - 1)
+      }
+    }
+  }
+  assert.deepEqual(buildDeck(records, 1, set), stats)
+  for (const mode of gradingModes)
+    assert.deepEqual(stats.perfect[mode], { plain: 1, masked: 1, shuffled: 1 })
+  const extra = { ...records.at(-1)!, occurredAtMs: records.length + 1 }
+  const replay = updateDeck([extra], set, stats)!
+  assert.equal(replay.perfect.combined.shuffled, 0)
+  assert.equal(stats.perfect.combined.shuffled, 1)
+})
+
+test('Older masked and shuffled sessions contribute to the masked badge on replay', () => {
+  const records = (['masked', 'both'] as const).map((variant) => {
+    const a = drill(1, 0)
+    a.spaced = { ...a.spaced, run: variant, variant, size: 1 }
+    return a
+  })
+  const stats = buildDeck(records, 1, { ...algorithmSets[1], size: 1 })
+  assert.deepEqual(stats.perfect.combined, { masked: 2, plain: 0, shuffled: 0 })
 })

@@ -205,7 +205,7 @@ test('A large profile loads only requested pages and resumes review statistics e
   const resumed = await open(422)
   expect((await reads()).filter((r) => r.startsWith('reviews:'))).toEqual(['reviews:1'])
   const fresh = buildDeck([...spaced, next], 0, set)
-  expect(resumed).toContain((fresh.average!.recognition / 1000).toFixed(2) + ' s')
+  expect(resumed).toContain((fresh.average!.recognition! / 1000).toFixed(2) + ' s')
   await clearHistory(page, true)
   await page.reload()
   await expect(page.getByRole('button', { name: 'Sign in' })).toBeEnabled()
@@ -249,10 +249,14 @@ test('Spaced OLL replays the dealt U2 and credits an alternative alignment after
   const line = courses[2][0]
   const start = apply(['U2'], line.start)
   const cube = page.locator('[data-state]')
-  const mask = page.getByLabel('Mask unrelated stickers')
+  const mask = page.getByRole('button', { name: 'Masked', exact: true })
   await expect(cube).toHaveAttribute('data-state', start.join(''))
   await expect(cube.locator('.sticker:not(.muted)')).toHaveCount(54)
-  await mask.check()
+  await expect(mask).toHaveCount(0)
+  await click(page, 'End session')
+  await mask.click()
+  await click(page, 'Start 20 problems')
+  await page.clock.runFor(3000)
   await expect(cube.locator('.sticker.muted')).toHaveCount(16)
   await expect(cube.locator('.sticker[fill="' + colors[0] + '"]')).toHaveCount(5)
   await expect(cube.locator('.sticker[fill="' + colors[3] + '"]')).toHaveCount(9)
@@ -260,15 +264,16 @@ test('Spaced OLL replays the dealt U2 and credits an alternative alignment after
   await page.clock.runFor(620)
   // Line also works directly from U2. A written U2 alignment is unnecessary.
   await page.keyboard.press('f')
-  await mask.uncheck()
+  await expect(mask).toHaveCount(0)
   await expect(cube).toHaveAttribute('data-state', apply(['F'], start).join(''))
-  await expect(cube).not.toHaveAttribute('data-focus')
+  await expect(cube.locator('.sticker.muted')).toHaveCount(16)
   for (const t of line.moves.slice(1)) await click(page, t)
   await expect(page.getByRole('status')).toContainText('On pace')
   await click(page, 'End session')
   await expect(page.getByText('1 / 1', { exact: true })).toBeVisible()
   const saved = await firstRecording(page)
   expect(saved.start).toEqual(start)
+  expect(saved.spaced?.variant).toBe('masked')
   expect(saved.turns.map((t) => t.token)).toEqual(line.moves)
   expect(saved.turns[0].time).toEqual(620)
   await page.reload()
@@ -282,4 +287,54 @@ test('Spaced OLL replays the dealt U2 and credits an alternative alignment after
   await page.clock.runFor(3000)
   await click(page, 'Hint · counts as failure')
   await expect(page.getByRole('status')).toContainText('Next U2')
+})
+
+test('Badge totals include sessions across history pages and survive projection loss', async ({
+  page
+}) => {
+  const set = initialContent.sets[0]
+  const lesson = set.cases[0]
+  const learning = evidence(initialContent.book, set.name, lesson, 'review', false, set.id)
+  const attempts = Array.from({ length: 441 }, (_, i) => ({
+    id: 'old-' + i,
+    occurredAtMs: 4000 + i,
+    title: lesson.title,
+    stage: 0,
+    lesson: 0,
+    start: lesson.start,
+    physical: false,
+    learning,
+    turns: quarters(lesson.moves).map((token, j) => ({ token, time: i + 10 * j })),
+    spaced: {
+      run: i === 0 ? 'partial' : String(Math.floor((i - 1) / 20)),
+      number: i === 0 ? 1 : 1 + ((i - 1) % 20),
+      size: 20,
+      assisted: i > 140,
+      variant: i <= 100 ? undefined : i <= 120 ? 'both' : 'masked',
+      grading: 'correctness'
+    }
+  }))
+  await page.goto('/')
+  await page.evaluate(
+    (rows) => localStorage.setItem('attempts', JSON.stringify(rows)),
+    attempts.reverse()
+  )
+  for (const recover of [false, true]) {
+    if (recover) await clearHistory(page, true)
+    await page.reload()
+    await click(page, 'Spaced repetition')
+    await click(page, 'Correctness only')
+    const badge = page.getByRole('button', { name: 'Full colour', exact: true })
+    await expect(badge).toContainText('Earned')
+    await expect(page.getByRole('button', { name: 'Masked', exact: true })).toContainText('2 / 5')
+    await expect(page.getByRole('button', { name: 'Shuffled', exact: true })).toContainText('0 / 5')
+    await page.getByLabel('Perfect sessions per badge').fill('6')
+    await expect(badge).toContainText('5 / 6')
+    await click(page, 'Show older sessions')
+    await expect(badge).toContainText('5 / 6')
+    await page.getByLabel('Perfect sessions per badge').fill('5')
+    await page.getByRole('button', { name: /Basic F2L/ }).click()
+    await click(page, 'Correctness only')
+    await expect(badge).toContainText('0 / 5')
+  }
 })

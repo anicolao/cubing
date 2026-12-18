@@ -1,3 +1,4 @@
+import type { Grading, RecordedVariant } from './grading.ts'
 import { uid } from './ids.ts'
 import type { Method } from './method.ts'
 import { satisfies, type Evidence } from './book.ts'
@@ -8,7 +9,14 @@ export type Attempt = {
   grip?: string
   interrupted?: 'disconnect' | 'restart' | 'reset' | 'paused' | 'gap'
   learning?: Evidence
-  spaced?: { run: string; number: number; assisted: boolean }
+  spaced?: {
+    run: string
+    number: number
+    assisted: boolean
+    grading?: Grading
+    variant?: RecordedVariant
+    size?: number
+  }
   sequence?: string
   method?: Method
   id?: string

@@ -10,13 +10,15 @@ type Run = { owner: string; key: string; id: string; order: number; results: Res
 // chronological replay because every following EMA can change.
 export function loadDeck(owner: string, set: Deck, limit: number, selected: string) {
   const key = setKey(set.course, set.id)
-  // Regrade free-face sessions using the net opening rotation.
-  const signature = JSON.stringify(
+  // Rebuild projections with separate sticker badges and recount badges when the required length changes.
+  const signature = JSON.stringify([
+    'sticker-badges-v2',
+    set.size ?? 20,
     set.cases.map((l) => [
       l.freeFace && (l.flexibleInsert ? 'insert-' : 'net-') + l.freeFace,
       reviewSkills(l)
     ])
-  )
+  ])
   return transaction(['attempts', 'profiles', 'decks', 'runs'], 'readwrite', async (tx) => {
     const profiles = tx.objectStore('profiles'),
       decks = tx.objectStore('decks'),
@@ -35,19 +37,25 @@ export function loadDeck(owner: string, set: Deck, limit: number, selected: stri
       const bounds = cache.after ? IDBKeyRange.bound(cache.after, [...id, []], true) : range(...id)
       const batch = await read(index.getAll(bounds, 100))
       if (!batch.length) break
+      // A run can span batches, app restarts and the report pagination boundary.
+      // Bring in just the affected rows before checking for completed sessions.
+      const affected = new Set<string>(batch.map((r) => r.run))
+      for (const run of affected) {
+        const previous: Run | undefined = await read(runs.get([...id, run]))
+        if (previous) cache.stats.runs.set(run, previous.results)
+      }
       const stats = updateDeck(
         batch.map((r) => r.attempt),
         set,
         cache.stats
       )!
       for (const [run, results] of stats.runs) {
-        const previous: Run | undefined = await read(runs.get([...id, run]))
         runs.put({
           owner,
           key,
           id: run,
-          order: previous?.order ?? -results[0].attempt.occurredAtMs!,
-          results: [...(previous?.results ?? []), ...results]
+          order: -results[0].attempt.occurredAtMs!,
+          results
         })
       }
       stats.runs.clear()

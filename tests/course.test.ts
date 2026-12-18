@@ -184,3 +184,15 @@ test('A free face survives course publication and rejects move sequences', async
     assert.throws(() => validate(b), /free face/)
   }
 })
+
+test('Course authors can supply a badge goal for each review set', async () => {
+  const book = copyBook(bundled[0])
+  for (const value of [0, -1, 1.5, 101]) {
+    book.sets[0].badgeGoal = value
+    assert.throws(() => validate(book), /perfect sessions/)
+  }
+  book.sets[0].badgeGoal = 3
+  const { metadata, payload } = await publication(book, 'author')
+  const restored = await readRelease({ ...metadata, payload }, book.id, book.version)
+  assert.equal(resolve(restored).sets[0].badgeGoal, 3)
+})

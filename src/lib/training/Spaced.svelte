@@ -8,12 +8,27 @@
   import Badge from '../ui/Badge.svelte'
   import Cube from '../ui/Cube.svelte'
   import type { Recording } from '../platform/recording.ts'
+  import GradePicker from './GradePicker.svelte'
+  import {
+    grades,
+    variants,
+    variantOf,
+    type Variant,
+    defaultBadgeGoal,
+    gradingOf,
+    timed,
+    times,
+    validBadgeGoal,
+    type TrainingOptions
+  } from '../grading.ts'
   import { drill } from './drill.svelte.ts'
   import type { HistoryState } from '../platform/history.ts'
   import { seconds } from '../session.ts'
   import type { Content } from '../book.ts'
-  import { answersFor, listed, matchedAnswer, type Result } from '../spaced.ts'
+  import { answersFor, listed, matchedAnswer, perfectSession, type Result } from '../spaced.ts'
   interface Props {
+    training?: Record<string, TrainingOptions>
+    configure: (id: string, options: TrainingOptions) => void
     initialShuffle: boolean
     content: Content
     records: HistoryState
@@ -24,6 +39,8 @@
     journal: Recording
   }
   let {
+    training,
+    configure,
     initialShuffle,
     content,
     records,
@@ -33,13 +50,20 @@
     blocked,
     journal
   }: Props = $props()
-  let shuffle = $state(untrack(() => initialShuffle))
-  let masked = $state(false)
+  let choice = $state<Variant>(untrack(() => (initialShuffle ? 'shuffled' : 'plain')))
   const algorithmSets = $derived(content.sets)
   const session = drill(
     untrack(() => initial),
     untrack(() => content),
-    () => ({ records, shuffle, paired: shared || paired, blocked, journal })
+    () => ({
+      records,
+      grading: (id) => gradingOf(training?.[id]),
+      setGrading: (id, grading) => configure(id, { ...training?.[id], grading }),
+      variant: choice,
+      paired: shared || paired,
+      blocked,
+      journal
+    })
   )
   const { start, prepare, showReport, end, pause, back, hint } = session
   export const turn = session.turn
@@ -48,6 +72,8 @@
   }
   const {
     stage,
+    mode,
+    variant,
     set,
     deck,
     loading,
@@ -64,7 +90,9 @@
     assisted,
     countdown
   } = $derived(session.display)
-  const focus = $derived(masked ? focusSet(session.constraints, item.target?.test) : undefined)
+  const focus = $derived(
+    variant === 'masked' ? focusSet(session.constraints, item.target?.test) : undefined
+  )
   const freeFace = $derived(
     set.cases.every((c) => c.freeFace === set.cases[0].freeFace) ? set.cases[0].freeFace : undefined
   )
@@ -74,14 +102,35 @@
       ? set.cases.slice(previous.cards.length)
       : []
   )
+  const options = $derived(training?.[set.id])
+  const goal = $derived(
+    validBadgeGoal(options?.badgeGoal) ? options.badgeGoal : (set.badgeGoal ?? defaultBadgeGoal)
+  )
+  const selected = $derived(gradingOf(options))
+  const grade = $derived(phase === 'report' ? gradingOf(results[0]?.attempt.spaced) : mode)
+  const stickers = $derived(phase === 'report' ? variantOf(results[0]?.attempt.spaced) : variant)
+  const credit = $derived(deck.perfect[grade][stickers])
+  const recognition = $derived(timed(grade, 'recognition'))
+  const execution = $derived(timed(grade, 'execution'))
+  function timingLabel(sample?: Partial<Pick<Result, 'recognition' | 'execution'>>) {
+    return times
+      .filter((field) => timed(grade, field))
+      .map((field) => seconds(sample?.[field]) + ' ' + field)
+      .join(' · ')
+  }
   const sessionSize = $derived(set.size ?? 20)
+  const reportSize = $derived(results[0]?.attempt.spaced.size ?? sessionSize)
+  const perfect = $derived(perfectSession(results, reportSize))
   const runs = $derived([...deck.runs.entries()].reverse())
   function outcome(r: Result) {
     if (r.failed) return r.attempt.spaced.assisted ? 'Assisted' : 'Wrong moves'
+    if (gradingOf(r.attempt.spaced) === 'correctness') return 'Correct'
     if (r.slowRecognition) return r.slowExecution ? 'Both slow' : 'Slow recognition'
     return r.slowExecution ? 'Slow execution' : 'On pace'
   }
   const correct = $derived(results.filter((r) => !r.failed))
+  const hasRecognition = $derived(deck.average?.recognition !== undefined)
+  const hasExecution = $derived(deck.average?.execution !== undefined)
   const recognitionCount = $derived(deck.cards.reduce((n, c) => n + c.slowRecognition, 0))
   const executionCount = $derived(deck.cards.reduce((n, c) => n + c.slowExecution, 0))
   const mean = (field: 'recognition' | 'execution') =>
@@ -105,27 +154,30 @@
     <h2>{set.name}</h2>
     {#if deck.count}
       <div class="metrics">
-        <span>Recognition <b>{seconds(deck.average?.recognition)}</b></span>
-        <span>Execution <b>{seconds(deck.average?.execution)}</b></span>
+        {#if hasRecognition}<span>Recognition <b>{seconds(deck.average?.recognition)}</b></span>{/if}
+        {#if hasExecution}<span>Execution <b>{seconds(deck.average?.execution)}</b></span>{/if}
         <span>Failures <b>{deck.cards.reduce((n, c) => n + c.failures, 0)}</b></span>
       </div>
       <div class="breakdown">
-        <span>Slow recognition <b>{recognitionCount}</b></span>
-        <span>Slow execution <b>{executionCount}</b></span>
+        {#if hasRecognition}<span>Slow recognition <b>{recognitionCount}</b></span>{/if}
+        {#if hasExecution}<span>Slow execution <b>{executionCount}</b></span>{/if}
       </div>
       <div class="grid header">
-        <span>Case</span><span>Failed</span><span>Recognize</span><span>Execute</span>
+        <span>Case</span><span>Failed</span>{#if hasRecognition}<span>
+            Recognize
+          </span>{/if}{#if hasExecution}<span>Execute</span>{/if}
       </div>
       {#each deck.cards as card, i}
         <details>
           <summary class="grid">
             <strong>{facing().cue(set.cases[i].title)}</strong>
             <span class:error={card.failures > 0}>{card.failures}/{card.count}</span>
-            <span>{seconds(card.average?.recognition)}</span>
-            <span>{seconds(card.average?.execution)}</span>
+            {#if hasRecognition}<span>{seconds(card.average?.recognition)}</span>{/if}
+            {#if hasExecution}<span>{seconds(card.average?.execution)}</span>{/if}
           </summary>
           <div class="detail">
-            Slow recognition · {card.slowRecognition} <br />Slow execution · {card.slowExecution}
+            {#if hasRecognition}Slow recognition · {card.slowRecognition}
+              <br />{/if}{#if hasExecution}Slow execution · {card.slowExecution}{/if}
             <p>
               {listed(set.cases[i])
                 .map((m) => m.join(' '))
@@ -134,12 +186,12 @@
           </div>
         </details>
       {/each}
-      <p>
-        Times are exponential moving averages of correct attempts. Each new result carries 20% of the
-        weight. Expand a case for slow counts.
-      </p>
+      {#if hasRecognition || hasExecution}<p>
+          Only graded times from correct attempts update the averages. Each new time carries 20% of the
+          weight. Expand a case for slow counts.
+        </p>{/if}
     {:else}
-      <p>Each case starts fresh. Your first correct solve sets the pace for this set.</p>
+      <p>Each case starts fresh. The first correct attempt for each timed skill sets its pace.</p>
       {#each set.cases as c}
         <details>
           <summary>{facing().cue(c.title)}</summary>
@@ -152,10 +204,6 @@
       {/each}
     {/if}
   </section>
-{/snippet}
-
-{#snippet maskControl()}
-  <label><input type="checkbox" bind:checked={masked} /> Mask unrelated stickers</label>
 {/snippet}
 
 {#if phase === 'setup'}
@@ -225,30 +273,35 @@
             Wait for the countdown, then perform the algorithm from the lesson.
           {/if} Keep {facing().hold}.
         </p>
-        <p>
-          <b>Recognition</b> runs until your first turn. <b>Execution</b> runs from your first turn to your
-          last.
-        </p>
-        <p>
-          Wrong moves and hints count as failures. Those cases return first, followed by cases where
-          either time was slower than your set average.
-        </p>
-        <div class="options">
-          {@render maskControl()}
-          <label><input type="checkbox" bind:checked={shuffle} /> Shuffle unrelated stickers</label>
-        </div>
+        <GradePicker
+          mode={selected}
+          {goal}
+          counts={deck.perfect[selected]}
+          bind:choice
+          select={(grading) => configure(set.id, { ...options, grading })}
+          changeGoal={(badgeGoal) => configure(set.id, { ...options, badgeGoal })}
+        />
         <button class="primary" disabled={blocked || loading} onclick={start}>
           <Play size={16} /> Start {sessionSize} problems
         </button>
-        {#if paired}<p>U changes set · R starts</p>{/if}
+        {#if paired}<p>U changes set · F changes grading · R starts</p>{/if}
       </section>
       {#if runs.length}
         <section class="panel history">
           <h3>Past sessions</h3>
           {#each runs as [id, row]}
             <button onclick={() => showReport(id)}>
-              <span>{lastAttempt(row)}<small>{row.length} / {sessionSize} problems</small></span>
-              {row.filter((r) => !r.failed).length} correct <ChevronRight size={15} />
+              <span>
+                {lastAttempt(row)}<small>
+                  {row.length} / {row[0].attempt.spaced.size ?? sessionSize} problems · {grades[
+                    gradingOf(row[0].attempt.spaced)
+                  ]} · {variants[variantOf(row[0].attempt.spaced)]}
+                </small>
+              </span>
+              {#if perfectSession(row, row[0].attempt.spaced.size ?? sessionSize)}<span class="gold">
+                  Perfect
+                </span>{:else}{row.filter((r) => !r.failed).length} correct{/if}
+              <ChevronRight size={15} />
             </button>
           {/each}
           {#if more}<button onclick={session.older}>Show older sessions</button>{/if}
@@ -266,23 +319,38 @@
   </div>
   <div class="columns">
     <section class="panel">
-      <div class="eyebrow">Session review · {results.length} / {sessionSize}</div>
+      <div class="eyebrow">Session review · {results.length} / {reportSize}</div>
       <h2>{set.name}</h2>
+      <div class="grade" class:gold={perfect}>
+        <span>{grades[grade]} · {variants[stickers]}{perfect ? ' · Perfect session' : ''}</span>
+        <span>
+          {credit >= goal ? 'Badge earned' : 'Badge progress'} · {credit} / {goal}
+        </span>
+      </div>
       <div class="metrics">
         <span>Correct <b>{correct.length} / {results.length}</b></span>
-        <span>Recognition <b>{seconds(mean('recognition'))}</b></span>
-        <span>Execution <b>{seconds(mean('execution'))}</b></span>
+        {#if recognition}<span>Recognition <b>{seconds(mean('recognition'))}</b></span>{/if}
+        {#if execution}<span>Execution <b>{seconds(mean('execution'))}</b></span>{/if}
       </div>
       <div class="breakdown">
         <span>Failures <b class="error">{results.length - correct.length}</b></span>
-        <span>Slow recognition <b>{correct.filter((r) => r.slowRecognition).length}</b></span>
-        <span>Slow execution <b>{correct.filter((r) => r.slowExecution).length}</b></span>
+        {#if recognition}<span>
+            Slow recognition <b>{correct.filter((r) => r.slowRecognition).length}</b>
+          </span>{/if}
+        {#if execution}<span>
+            Slow execution <b>{correct.filter((r) => r.slowExecution).length}</b>
+          </span>{/if}
       </div>
       <p>
-        Session means use correct attempts. Each time is compared with the set average before that
-        problem. Expand a row to compare moves.
+        {#if recognition || execution}Session means use correct attempts. Each graded time is compared
+          with the set average before that problem.{:else}Only correct, unassisted solutions count.{/if} Expand
+        a row to compare moves.
       </p>
-      <div class="grid header"><span>Problem</span><span>Recognize</span><span>Execute</span></div>
+      <div class="grid header">
+        <span>Problem</span>{#if recognition}<span>Recognize</span>{/if}{#if execution}<span>
+            Execute
+          </span>{/if}
+      </div>
       {#each results as r}
         {@const problem = set.cases[r.attempt.lesson]}
         {@const accepted = matchedAnswer(problem, r.attempt.start, r.attempt.turns)}
@@ -294,17 +362,17 @@
                 {outcome(r)}
               </small>
             </strong>
-            <span class:slow={r.slowRecognition}>{seconds(r.recognition)}</span>
-            <span class:slow={r.slowExecution}>{seconds(r.execution)}</span>
+            {#if recognition}<span class:slow={r.slowRecognition}>{seconds(r.recognition)}</span>{/if}
+            {#if execution}<span class:slow={r.slowExecution}>{seconds(r.execution)}</span>{/if}
           </summary>
           <div class="detail">
             <b>Expected</b>
             {(accepted ?? answersFor(problem, r.attempt.start)[0]).join(' ')}<br />
             <b>Yours</b>
             {r.attempt.turns.map((t) => t.token).join(' ')}
-            <p>
-              Prior pace · {seconds(r.prior?.recognition)} recognition · {seconds(r.prior?.execution)} execution
-            </p>
+            {#if recognition || execution}
+              <p>Prior pace · {timingLabel(r.prior)}</p>
+            {/if}
           </div>
         </details>
       {/each}
@@ -315,10 +383,10 @@
   <section class="panel exercise">
     <div class="barline casebar">
       <div>
-        <div class="eyebrow">{set.name}</div>
+        <div class="eyebrow">{set.name}{mode !== 'combined' ? ' · ' + grades[mode] : ''}</div>
         <h2>Problem {results.length + Number(phase !== 'solved')} of {sessionSize}</h2>
       </div>
-      {@render maskControl()}
+      <small>{variants[variant]}</small>
       <button class="outline" onclick={end}>End session</button>
     </div>
     <div
@@ -356,7 +424,7 @@
               {outcome(last)}
             </span>
           </strong>
-          <p>{seconds(last.recognition)} recognition · {seconds(last.execution)} execution</p>
+          {#if recognition || execution}<p>{timingLabel(last)}</p>{/if}
         </div>
       {:else if phase === 'active'}
         <Cube state={review.state} {motion} {focus} />
@@ -463,7 +531,7 @@
     padding: 14px 0;
     border-bottom: 1px solid var(--line);
   }
-  .history button span {
+  .history button span:first-child {
     margin-right: auto;
   }
   .barline,
@@ -473,30 +541,6 @@
   }
   .barline {
     margin-bottom: 16px;
-  }
-  .options {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 4px 20px;
-    margin-bottom: 16px;
-  }
-  label {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 13px;
-    cursor: pointer;
-    min-height: 32px;
-  }
-  input {
-    width: 16px;
-    height: 16px;
-    padding: 0;
-    margin: 0;
-    accent-color: var(--mint);
-  }
-  .barline label {
-    margin-left: auto;
   }
   .metrics {
     grid-template-columns: repeat(3, 1fr);
@@ -511,6 +555,29 @@
     color: var(--text);
     font: 600 22px var(--display);
     margin-top: 4px;
+  }
+  .grade {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    color: var(--mint);
+    margin-bottom: 12px;
+    font-weight: 600;
+    gap: 4px;
+    font-size: 13px;
+  }
+  .gold {
+    color: #ffda7c;
+  }
+  .grid:not(:has(> :nth-child(3))) {
+    grid-template-columns: minmax(0, 1fr) 80px;
+  }
+  .metrics:has(> :only-child) {
+    grid-template-columns: 1fr;
+  }
+  .metrics:has(> :nth-child(2):last-child) {
+    grid-template-columns: 1fr 1fr;
   }
   .breakdown {
     display: flex;
@@ -688,10 +755,6 @@
     .exercise .barline {
       flex-wrap: wrap;
       row-gap: 4px;
-    }
-    .barline label {
-      order: 1;
-      flex-basis: 100%;
     }
     .sets {
       grid-template-columns: repeat(2, 1fr);
