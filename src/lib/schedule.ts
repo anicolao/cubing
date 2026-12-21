@@ -74,6 +74,12 @@ export function chooseProblem(deck: Stats, random = Math.random, context: Contex
     position = deck.count
   } = context
   if (deck.cards.length === 1) return 0
+  // Count intervening problems across the same sticker choice in any set.
+  // Six is the longest retry gap. Fall back to set order for tied clocks.
+  const recentTimes = deck.cards
+    .flatMap((card) => (card.practice[variant] ?? []).map((s) => s.at))
+    .sort((a, b) => b - a)
+    .slice(0, 7)
   const candidates = deck.cards
     .map((card, lesson) => {
       const history = card.practice[variant] ?? []
@@ -81,7 +87,11 @@ export function chooseProblem(deck: Stats, random = Math.random, context: Contex
       const recent = history.slice(-5)
       const recall = median(recent.flatMap((s) => (s.recognition === undefined ? [] : [s.recognition])))
       const speed = median(recent.flatMap((s) => (s.tps === undefined ? [] : [s.tps])))
-      const gap = card.count ? deck.count - card.last - 1 : Infinity
+      const last = history.at(-1)?.at ?? -Infinity
+      const index = recentTimes.indexOf(last)
+      let gap = index < 0 ? Infinity : index
+      if (index === 0 && recentTimes[1] === last)
+        gap = card.count ? deck.count - card.last - 1 : Infinity
       return {
         lesson,
         chance,
@@ -92,7 +102,7 @@ export function chooseProblem(deck: Stats, random = Math.random, context: Contex
         recall,
         speed,
         newCase: !history.length,
-        last: history.at(-1)?.at ?? -Infinity,
+        last,
         tie: random()
       }
     })

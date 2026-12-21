@@ -123,8 +123,8 @@ test('A nondefault grip preserves the physical seed and recorded frame', async (
   await expect(page.locator('.recording button').first()).toHaveText(inverse(scramble)[0])
 })
 
-import { evidence } from '../../src/lib/book.ts'
-import { initialContent } from '../../src/lib/lessons.ts'
+import { evidence, resolve } from '../../src/lib/book.ts'
+import { initialContent, bundled } from '../../src/lib/lessons.ts'
 import { buildDeck } from '../../src/lib/spaced.ts'
 
 test('A large profile loads only requested pages and resumes review statistics exactly', async ({
@@ -336,5 +336,121 @@ test('Badge totals include sessions across history pages and survive projection 
     await page.getByRole('button', { name: /Basic F2L/ }).click()
     await click(page, 'Correctness only')
     await expect(badge).toContainText('0 / 5')
+  }
+})
+
+test('Moving back to ten F2L cases uses the larger set and retired sets without importing their reports', async ({
+  page
+}) => {
+  const book = bundled.find((b) => b.id === 'alex-f2l')!
+  const set = resolve(book).sets[5]
+  const now = Date.parse('2026-01-01T00:00:00Z')
+  await page.clock.install({ time: new Date(now) })
+  await page.clock.pauseAt(new Date(now + 1000))
+  await page.addInitScript(() => {
+    Math.random = () => 0
+  })
+  // The old set used a different order. Every case was seen, including
+  // both additions to the smaller set. Only 16m needed help.
+  const attempts = set.cases.map((l, i) => ({
+    id: 'larger-' + i,
+    occurredAtMs: now - 20000 + i,
+    title: l.title,
+    stage: 5,
+    lesson: 11 - i,
+    physical: false,
+    start: l.start,
+    learning: evidence(book, set.name, l, 'review', false, i === 8 ? 'retired' : set.id),
+    turns: quarters(l.moves).map((token, j) => ({ token, time: 300 + 100 * j })),
+    spaced: {
+      run: 'prior',
+      number: i + 1,
+      assisted: i === 5,
+      variant: 'masked',
+      grading: 'correctness',
+      badgeGoal: 5
+    }
+  }))
+  await page.goto('/')
+  await page.evaluate(
+    (rows) => localStorage.setItem('attempts', JSON.stringify(rows)),
+    attempts.reverse()
+  )
+  for (const recover of [false, true]) {
+    if (recover) await clearHistory(page, true)
+    await page.reload()
+    if (!recover) {
+      await click(page, 'Courses')
+      await click(page, "Open Alex's F2L")
+    }
+    await click(page, 'Spaced repetition')
+    await page.getByLabel('Algorithm set').selectOption('4')
+    await expect(page.getByText('All sessions · 0 problems')).toBeVisible()
+    await expect(page.getByText('Past sessions')).toHaveCount(0)
+    await click(page, 'Masked')
+    await click(page, 'Start 20 problems')
+    await page.clock.runFor(3000)
+    await expect(page.locator('[data-state]')).toHaveAttribute('data-state', set.cases[5].start.join(''))
+    await click(page, 'End session')
+    await click(page, 'Full colour')
+    await click(page, 'Start 20 problems')
+    await page.clock.runFor(3000)
+    await expect(page.locator('[data-state]')).toHaveAttribute('data-state', set.cases[8].start.join(''))
+    await click(page, 'End session')
+  }
+})
+
+test('A saved report groups repeated misses and links to the right lesson or standalone trigger', async ({
+  page
+}) => {
+  const attempts = [1, 4].flatMap((stage) => {
+    const set = initialContent.sets[stage]
+    return [1, 2, 2, 0].map((lesson, i) => {
+      const l = set.cases[lesson]
+      return {
+        id: 'miss-' + stage + '-' + i,
+        occurredAtMs: 10000 + i,
+        title: l.title,
+        physical: false,
+        stage,
+        lesson,
+        start: l.start,
+        learning: evidence(initialContent.book, set.name, l, 'review', false, set.id),
+        turns: quarters(l.moves).map((token, j) => ({ token, time: 300 + 100 * j })),
+        spaced: {
+          run: 'run-' + stage,
+          number: i + 1,
+          assisted: i !== 3,
+          grading: 'correctness',
+          variant: 'plain',
+          badgeGoal: 5
+        }
+      }
+    })
+  })
+  await page.goto('/')
+  await page.evaluate(
+    (rows) => localStorage.setItem('attempts', JSON.stringify(rows)),
+    attempts.reverse()
+  )
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.reload()
+  for (const stage of [1, 4]) {
+    const set = initialContent.sets[stage]
+    await click(page, 'Spaced repetition')
+    await page
+      .getByRole('group', { name: 'Algorithm set' })
+      .getByRole('button')
+      .filter({ hasText: set.name })
+      .click()
+    await page.getByRole('button', { name: /4 \/ 20 problems/ }).click()
+    const list = page.getByRole('group', { name: 'Cases to revisit' }).getByRole('button')
+    await expect(list).toHaveCount(2)
+    await expect(list.first()).toContainText(set.cases[2].title)
+    await expect(list.first()).toContainText('2 misses')
+    await expect(list.last()).toContainText('1 miss')
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+    await list.first().click()
+    await expect(page.locator('article h2')).toHaveText(set.cases[2].title)
   }
 })
