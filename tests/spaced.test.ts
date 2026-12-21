@@ -12,8 +12,9 @@ import {
   type Stats,
   type Drill
 } from '../src/lib/spaced.ts'
-import { badgeKey, coverage, estimate, plan, day } from '../src/lib/badges.ts'
+import { assess, badgeKey, coverage, estimate, plan, day } from '../src/lib/badges.ts'
 import { gradingModes, type Grading, type Variant } from '../src/lib/grading.ts'
+import { observe } from '../src/lib/schedule.ts'
 import { quarters } from '../src/lib/sequence.ts'
 import { newReview, reviewTurn } from '../src/lib/review.ts'
 import { apply, reached, move, faces } from '../src/lib/cube.ts'
@@ -443,18 +444,25 @@ test('Suggest sustainable goals, unlock only this variant and retain history acr
   const p = stats.badges.get(badgeKey('correctness', 'plain'))!
   assert.deepEqual(estimate(p.rounds), { ms: 1000, tps: 2, count: 5, timed: 5, cases: 2 })
   assert.deepEqual(coverage(p, 5), { days: 5, seen: 2, delayed: 2 })
+  assert.equal(assess(p, 5, stats).ready, false)
+  const complete = { ...stats, cards: stats.cards.slice(0, 2) }
+  assert.equal(assess(p, 5, complete).ready, true)
+  const lapse = drill(1, 1)
+  lapse.occurredAtMs = 8 * day
+  lapse.spaced.assisted = true
+  const afterMiss = updateDeck([lapse], set, complete)!
+  assert.equal(assess(p, 5, afterMiss).ready, false)
+  assert.equal(assess(p, 5, afterMiss).missed, 1)
   const options = { grading: 'combined' as const, challenges: { plain: challenge } }
   assert.equal(plan(stats, set, options, 'plain').mode, 'combined')
   assert.equal(plan(stats, set, options, 'masked').unlocked, false)
   assert.equal(plan(stats, set, { ...options, badgeGoal: 7 }, 'plain').mode, 'correctness')
   assert.equal(plan(stats, set, undefined, 'plain').allowed('recognition'), false)
-  const timed = rounds
-    .slice(-2)
-    .map((a, i) => ({
-      ...drill(i + 1, 0),
-      occurredAtMs: 6 * day + i,
-      spaced: { ...a.spaced, run: 'new', challenge, grading: 'combined' as const }
-    }))
+  const timed = rounds.slice(-2).map((a, i) => ({
+    ...drill(i + 1, 0),
+    occurredAtMs: 6 * day + i,
+    spaced: { ...a.spaced, run: 'new', challenge, grading: 'combined' as const }
+  }))
   const both = updateDeck(timed, set, stats)!
   assert.equal(both.badges.get(badgeKey('combined', 'plain', challenge))?.count, 1)
   timed[1].spaced.challenge = { ...challenge, id: 'new' }
@@ -474,4 +482,57 @@ test('Correctness probes hesitation, then low TPS, then oldest recall and introd
   assert.equal(choose(900, 2), 2)
   assert.equal(choose(900, 1), 0)
   assert.equal(chooseProblem(deck, first, { variant: 'masked', addedFrom: 2, position: 0 }), 2)
+})
+
+test('Four persistent weaknesses in 41 cases share practice, then lose priority after mastery', () => {
+  const stats = buildDeck([], 5)
+  assert.equal(stats.cards.length, 41)
+  stats.cards.forEach((card, i) => {
+    card.practice.plain = [{ at: 0, failed: i < 4 }]
+  })
+  let seed = 71
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
+  function series(failureRate: number, rounds: number) {
+    const counts = stats.cards.map(() => 0)
+    let misses = 0
+    for (let i = 0; i < 20 * rounds; i++) {
+      const at = stats.count * 5000
+      const index = chooseProblem(stats, random, { now: at, position: i % 20 })
+      const card = stats.cards[index]
+      const failed = index < 4 && random() >= 1 - failureRate
+      card.practice = observe(card.practice, 'plain', {
+        at,
+        failed,
+        recognition: failed ? undefined : 500,
+        tps: failed ? undefined : 2
+      })
+      card.count++
+      card.last = stats.count++
+      if (failed) misses++
+      counts[index]++
+    }
+    return { counts, misses: misses / rounds }
+  }
+  const learning = series(0.75, 60)
+  assert.ok(learning.misses >= 4.5 && learning.misses <= 7.5)
+  assert.ok(Math.min(...learning.counts.slice(0, 4)) > 2 * Math.max(...learning.counts.slice(4)))
+  assert.ok(learning.counts.every((n) => n > 0))
+  series(0, 10)
+  const fluent = series(0, 10)
+  assert.equal(fluent.misses, 0)
+  assert.ok(Math.max(...fluent.counts) - Math.min(...fluent.counts) <= 2)
+})
+
+test('A quick correction stays due sooner than recall a day later, and overdue cases return after a break', () => {
+  const deck = buildDeck([], 1)
+  const at = 3 * day
+  const failure = { at: at - day, failed: true }
+  const right = { at, failed: false, recognition: 500, tps: 2 }
+  deck.cards[0].practice.plain = [failure, right]
+  deck.cards[1].practice.plain = [{ ...failure, at: at - 5000 }, right]
+  deck.cards[2].practice.plain = [right]
+  deck.cards[3].practice.plain = [right]
+  assert.equal(chooseProblem(deck, first, { now: at }), 1)
+  deck.cards[3].practice.plain = [{ ...right, at: 0 }]
+  assert.equal(chooseProblem(deck, first, { now: at }), 3)
 })

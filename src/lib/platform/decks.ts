@@ -54,7 +54,9 @@ function project(owner: string, set: Deck, limit: number, selected: string) {
     const state: HistoryState | undefined = await read(profiles.get(owner))
     const epoch = state?.epochs.get(key) ?? 0
     let cache: Cache = await read(decks.get(id))
+    let changed = false
     if (!cache || cache.signature !== signature || cache.epoch !== epoch) {
+      changed = true
       runs.delete(range(...id))
       cache = { signature, epoch, stats: updateDeck([], set)! }
     }
@@ -63,6 +65,7 @@ function project(owner: string, set: Deck, limit: number, selected: string) {
       const bounds = cache.after ? IDBKeyRange.bound(cache.after, [...id, []], true) : range(...id)
       const batch = await read(index.getAll(bounds, 100))
       if (!batch.length) break
+      changed = true
       // A run can span batches, app restarts and the report pagination boundary.
       // Bring in just the affected rows before checking for completed sessions.
       const affected = new Set<string>(batch.map((r) => r.run))
@@ -90,7 +93,7 @@ function project(owner: string, set: Deck, limit: number, selected: string) {
       cache.after = [...id, last.time, last.run, last.number, last.serial]
       if (batch.length < 100) break
     }
-    decks.put(cache, id)
+    if (changed) decks.put(cache, id)
     if (!limit) return { stats: cache.stats, more: false, latest: state?.latest }
     const recent: Run[] = await read(runs.index('recent').getAll(range(...id), limit + 1))
     const visible = recent.slice(0, limit)

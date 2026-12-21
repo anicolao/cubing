@@ -39,3 +39,18 @@ export function validBadgeGoal(n: unknown): n is number {
 export const times = ['recognition', 'execution'] as const
 export const timed = (mode: Grading, field: (typeof times)[number]) =>
   mode === field || mode === 'combined'
+export function gradeTiming(
+  mode: Grading,
+  targets: Targets | undefined,
+  recognition?: number,
+  tps?: number
+) {
+  const slowRecognition =
+    timed(mode, 'recognition') &&
+    targets?.ms !== undefined &&
+    recognition !== undefined &&
+    recognition > targets.ms
+  const slowExecution =
+    timed(mode, 'execution') && targets?.tps !== undefined && tps !== undefined && tps < targets.tps
+  return { slowRecognition, slowExecution }
+}
