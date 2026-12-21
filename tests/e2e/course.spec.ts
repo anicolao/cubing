@@ -845,8 +845,20 @@ test("Alex's F2L opens the current pair's cumulative set and accepts repeated U 
     await expect(page.getByText(/Undo with/)).toHaveCount(0)
   }
   await expect(page.getByRole('status')).toContainText('Correct')
+  // The two new insertions come first. Of the joins, only Front Join is
+  // unseen because Right Join was practised in the previous set.
+  const expanded = resolve(bundled.find((b) => b.id === 'alex-f2l')!).sets[1]
+  for (const index of [3, 1]) {
+    await page.clock.runFor(4400)
+    await expect(page.locator('[data-state]')).toHaveAttribute(
+      'data-state',
+      apply(['U2'], expanded.cases[index].start).join('')
+    )
+    if (index === 3) for (const move of ['U', "F'", 'U', 'F']) await click(move)
+  }
   await click('End session')
-  await expect(page.getByText('1 / 1', { exact: true })).toBeVisible()
+  await expect(page.getByText('2 / 2', { exact: true })).toBeVisible()
+  await expect(page.getByText('All sessions · 2 problems')).toBeVisible()
   await click('Choose set')
   await page.setViewportSize({ width: 390, height: 844 })
   await sets.selectOption('21')
@@ -1062,15 +1074,17 @@ test('A perfect session earns only the chosen badge and keeps its grading in his
   await expect(button('Execution only')).toBeDisabled()
   await click('Masked')
   await click('Start 2 problems')
-  await page.clock.runFor(5000)
-  for (const m of ['R', 'U', "R'"]) {
-    await page.clock.runFor(100)
-    await click(m)
+  for (let i = 0; i < 2; i++) {
+    await page.clock.runFor(5000)
+    for (const m of ['R', 'U', "R'"]) {
+      await page.clock.runFor(100)
+      await click(m)
+    }
+    await expect(page.getByRole('status')).toContainText('10.00 TPS')
+    await expect(page.getByRole('status')).not.toContainText('recognition')
+    await page.clock.runFor(1400)
   }
-  await expect(page.getByRole('status')).toContainText('10.00 TPS')
-  await expect(page.getByRole('status')).not.toContainText('recognition')
-  await click('End session')
-  await expect(page.locator('.grade')).toContainText('0 / 1')
+  await expect(page.locator('.grade')).toContainText('Badge earned')
   await page.setViewportSize({ width: 390, height: 844 })
   await page.reload()
   await click('Spaced repetition')
@@ -1086,7 +1100,14 @@ test('A perfect session earns only the chosen badge and keeps its grading in his
   await click('Review changes')
   await click('Confirm restart')
   await expect(page.getByText(/ms recognition · 3 TPS/)).toBeVisible()
-  await page.getByRole('button', { name: /2 \/ 2 problems/ }).click()
+  await expect(button('Masked')).toContainText('0 / 1')
+  await page.getByText('Previous challenges').click()
+  await expect(page.locator('.goals details')).toContainText('1 TPS · 1 / 1 · Earned')
+  await page.getByRole('button', { name: /2 \/ 2 problems · Execution only/ }).click()
+  await expect(page.locator('.grade')).toContainText('Badge earned')
+  await expect(page.getByText('Targets · 1 TPS')).toBeVisible()
+  await click('Choose set')
+  await page.getByRole('button', { name: /2 \/ 2 problems · Correctness only/ }).click()
   await expect(page.locator('.grade')).toContainText('Correctness only')
   await click('Train again')
   await expect(page.locator('.exercise')).toContainText('Correctness only')

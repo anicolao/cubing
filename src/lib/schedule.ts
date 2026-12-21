@@ -1,5 +1,5 @@
 import { day, median } from './badges.ts'
-import { timed, type Targets, type Grading, type Variant } from './grading.ts'
+import { gradeTiming, type Targets, type Grading, type Variant } from './grading.ts'
 import type { Stats, Sample, Practice } from './practice.ts'
 
 export function observe(practice: Practice, variant: Variant, sample: Sample): Practice {
@@ -21,6 +21,7 @@ type Context = {
   position?: number
 }
 const targetRisk = 0.3
+const coverageInterval = 5
 function risk(history: Sample[], mode: Grading, targets: Targets, now: number) {
   // A delayed success is stronger evidence than an immediate correction.
   let risk = targetRisk,
@@ -29,16 +30,8 @@ function risk(history: Sample[], mode: Grading, targets: Targets, now: number) {
   let recovery = 0,
     newMiss = false
   for (const s of history) {
-    const miss =
-      s.failed ||
-      (timed(mode, 'recognition') &&
-        targets.ms !== undefined &&
-        s.recognition !== undefined &&
-        s.recognition > targets.ms) ||
-      (timed(mode, 'execution') &&
-        targets.tps !== undefined &&
-        s.tps !== undefined &&
-        s.tps < targets.tps)
+    const { slowRecognition, slowExecution } = gradeTiming(mode, targets, s.recognition, s.tps)
+    const miss = s.failed || slowRecognition || slowExecution
     if (!miss && mode === 'execution' && s.tps === undefined) continue
     newMiss = miss && recovery !== 1
     if (miss) {
@@ -92,14 +85,14 @@ export function chooseProblem(deck: Stats, random = Math.random, context: Contex
         tie: random()
       }
     })
-    .filter((c) => c.gap > 0 || !deck.cards[c.lesson].count)
+    .filter((c) => c.gap > 0)
   const oldest = [...candidates].sort((a, b) => a.last - b.last || a.tie - b.tie)[0]
   const fresh = candidates.filter((c) => c.newCase).sort((a, b) => a.tie - b.tie)
   const addition = fresh.find((c) => addedFrom !== undefined && c.lesson >= addedFrom)
   if (addition && position < 3) return addition.lesson
   if (fresh.length && position % 2 === 0) return fresh[0].lesson
   // Reserve every fifth deal for coverage, even if multiple cases keep failing.
-  if (position % 5 === 4) return oldest.lesson
+  if ((position + 1) % coverageInterval === 0) return oldest.lesson
   const ready = candidates.filter(
     (c) => !c.newCase && (c.age >= 1 || c.gap >= (c.recovery === 2 ? 3 : c.recovery === 3 ? 6 : 1))
   )
@@ -108,7 +101,8 @@ export function chooseProblem(deck: Stats, random = Math.random, context: Contex
     .sort(
       (a, b) =>
         Number(b.recovery === 1) - Number(a.recovery === 1) ||
-        b.chance - a.chance ||
+        // Rotate actual misses so one repeated failure cannot starve the others.
+        (a.recovery === 1 ? a.last - b.last : b.chance - a.chance) ||
         a.last - b.last ||
         a.tie - b.tie
     )[0]
@@ -131,6 +125,12 @@ export function chooseProblem(deck: Stats, random = Math.random, context: Contex
   } else if (!weak) review = [...pool].sort((a, b) => b.chance - a.chance || a.last - b.last)[0]
   if (!weak) return review.lesson
   if (!reviews.length || weak.chance <= targetRisk) return weak.lesson
-  const fraction = (targetRisk - review.chance) / (weak.chance - review.chance)
+  // In a large set the next coverage slot is likely to go to an old case.
+  // In a small set every case can rotate through before that slot.
+  const desired =
+    deck.cards.length > coverageInterval
+      ? targetRisk + (targetRisk - oldest.chance) / (coverageInterval - 1)
+      : targetRisk
+  const fraction = (desired - review.chance) / (weak.chance - review.chance)
   return random() < fraction ? weak.lesson : review.lesson
 }

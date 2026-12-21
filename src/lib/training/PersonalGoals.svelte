@@ -1,7 +1,7 @@
 <script lang="ts">
   import { uid } from '../ids.ts'
   import { grades, variants, type Challenge, type Variant } from '../grading.ts'
-  import { estimate, type plan, type Progress } from '../badges.ts'
+  import { assess, estimate, type plan, type Progress } from '../badges.ts'
   import type { Stats } from '../spaced.ts'
 
   let {
@@ -27,7 +27,7 @@
     const rounds = list.flatMap((p) => p.rounds).sort((a, b) => a.at - b.at)
     return estimate(rounds)
   }
-  const recent = $derived(next(active))
+  const recent = $derived(next(active.filter((p) => assess(p, settings.goal, stats).ready)))
   let editing = $state(false)
   let ms = $state<number>()
   let tps = $state<number>()
@@ -59,7 +59,7 @@
   <strong>{variants[variant]} · Personal goals</strong>
   {#if current}
     <p>{current.ms ?? '—'} ms recognition · {current.tps ?? '—'} TPS</p>
-    {#if active.some((p) => p.count >= settings.goal)}
+    {#if recent.count}
       {#if current.ms && recent.ms && recent.ms < current.ms}
         <p>Your recent perfect rounds suggest trying {recent.ms} ms.</p>
       {/if}

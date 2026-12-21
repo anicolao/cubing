@@ -4,7 +4,7 @@ import { recordProgress } from './badges.ts'
 import { observe } from './schedule.ts'
 export { perfectSession } from './badges.ts'
 export { chooseProblem } from './schedule.ts'
-import { gradingOf, variantOf, timed } from './grading.ts'
+import { gradeTiming, gradingOf, variantOf, timed } from './grading.ts'
 import { initialContent } from './lessons.ts'
 import {
   adjustedMoves,
@@ -201,18 +201,14 @@ export function updateDeck(records: Attempt[], set: Deck, previous?: Stats): Sta
     // Preserve grades in old reports, but never use the moving time threshold
     // to evaluate a new challenge.
     const old = spaced.badgeGoal === undefined && !target
-    const limit = old ? legacy?.recognition : target?.ms
-    const slowRecognition =
-      timed(mode, 'recognition') &&
-      recognition !== undefined &&
-      limit !== undefined &&
-      recognition > limit
-    const slowExecution =
-      !failed &&
-      timed(mode, 'execution') &&
-      (old
-        ? legacy?.execution !== undefined && elapsedMs(attempt) > legacy.execution
-        : tps !== undefined && target?.tps !== undefined && tps < target.tps)
+    const timing = gradeTiming(mode, old ? { ms: legacy?.recognition } : target, recognition, tps)
+    const slowRecognition = timing.slowRecognition
+    const slowExecution = old
+      ? !failed &&
+        timed(mode, 'execution') &&
+        legacy?.execution !== undefined &&
+        elapsedMs(attempt) > legacy.execution
+      : timing.slowExecution
     const invalidTiming =
       !failed &&
       !old &&

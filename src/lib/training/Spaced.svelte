@@ -146,7 +146,14 @@
     if (r.invalidTiming) return 'Timing unavailable'
     if (gradingOf(r.attempt.spaced) === 'correctness') return 'Correct'
     if (r.slowRecognition) return r.slowExecution ? 'Both slow' : 'Slow recognition'
-    return r.slowExecution ? 'Slow execution' : 'On pace'
+    if (r.slowExecution) return 'Slow execution'
+    if (
+      r.attempt.spaced.challenge &&
+      timed(gradingOf(r.attempt.spaced), 'execution') &&
+      r.tps === undefined
+    )
+      return 'Correct · TPS skipped'
+    return 'On pace'
   }
   const correct = $derived(results.filter((r) => !r.failed))
   const hasRecognition = $derived(deck.average?.recognition !== undefined)
@@ -371,7 +378,7 @@
       {:else if grade !== 'correctness'}<p>
           Earlier grading · recorded against the previous set averages.
         </p>{/if}
-      {#if progress}<BadgeReview {progress} {goal} stats={deck} />{/if}
+      {#if progress}<BadgeReview {progress} {goal} stats={deck} report />{/if}
       {#if grade === 'correctness' && credit >= goal && !repeat.challenge}
         <p>Timed badges unlocked. Choose set to review your starting goals.</p>
       {/if}

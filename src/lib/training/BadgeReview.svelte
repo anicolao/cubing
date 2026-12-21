@@ -1,21 +1,24 @@
 <script lang="ts">
-  import { coverage, type Progress } from '../badges.ts'
+  import { assess, type Progress } from '../badges.ts'
   import type { Stats } from '../spaced.ts'
-  let { progress, goal, stats }: { progress: Progress; goal: number; stats: Stats } = $props()
-  const evidence = $derived(coverage(progress, goal))
-  const gaps = $derived(stats.cards.length - evidence.seen)
-  const missed = $derived(stats.cards.filter((c) => c.practice[progress.variant]?.at(-1)?.failed).length)
+  let {
+    progress,
+    goal,
+    stats,
+    report = false
+  }: { progress: Progress; goal: number; stats: Stats; report?: boolean } = $props()
+  const { seen, days, delayed, missed, gaps, ready } = $derived(assess(progress, goal, stats))
 </script>
 
 <div class="evidence">
-  <strong>
-    {progress.count >= goal ? 'Badge earned' : 'Perfect rounds'} · {progress.count} / {goal}
-  </strong>
+  {#if !report}<strong>
+      {progress.count >= goal ? 'Badge earned' : 'Perfect rounds'} · {progress.count} / {goal}
+    </strong>{/if}
   <p>
     Last {Math.min(goal, progress.count)} perfect {Math.min(goal, progress.count) === 1
       ? 'round'
-      : 'rounds'} · {evidence.seen} of {stats.cards.length} cases across {evidence.days}
-    {evidence.days === 1 ? 'day' : 'days'}. {evidence.delayed} seen again at least a day later.
+      : 'rounds'} · {seen} of {stats.cards.length} cases across {days}
+    {days === 1 ? 'day' : 'days'}. {delayed} seen again at least a day later.
   </p>
   {#if missed}
     <p>
@@ -24,9 +27,9 @@
     </p>
   {:else if gaps}
     <p>Try the remaining {gaps} {gaps === 1 ? 'case' : 'cases'} before raising your goals.</p>
-  {:else if evidence.delayed < evidence.seen}
+  {:else if delayed < seen}
     <p>Come back another day to check retention.</p>
-  {:else if progress.count >= goal}
+  {:else if ready}
     <p>Full coverage with delayed recall. Review your goals for a harder challenge.</p>
   {/if}
 </div>

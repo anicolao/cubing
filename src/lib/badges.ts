@@ -1,5 +1,6 @@
 import {
   gradingOf,
+  gradeTiming,
   variantOf,
   timed,
   defaultBadgeGoal,
@@ -111,6 +112,28 @@ export function coverage(progress: Progress, goal: number) {
     seen: first.size,
     delayed: delayed.size,
     days: new Set(sample.map((r) => Math.floor(r.at / day))).size
+  }
+}
+
+export function assess(progress: Progress, goal: number, stats: Stats) {
+  const evidence = coverage(progress, goal)
+  const missed = stats.cards.filter((card) => {
+    const last = card.practice[progress.variant]?.at(-1)
+    if (!last) return false
+    const { slowRecognition, slowExecution } = gradeTiming(
+      progress.mode,
+      progress.challenge,
+      last.recognition,
+      last.tps
+    )
+    return last.failed || slowRecognition || slowExecution
+  }).length
+  const gaps = stats.cards.length - evidence.seen
+  return {
+    ...evidence,
+    gaps,
+    missed,
+    ready: progress.count >= goal && missed === 0 && !gaps && evidence.delayed === evidence.seen
   }
 }
 
