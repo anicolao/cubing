@@ -305,7 +305,7 @@ test('Restore a spaced trigger session on another device', async ({ page, browse
   await page.goto('/')
   await click(page, 'Triggers')
   await click(page, 'Spaced repetition')
-  await click(page, 'Recognition only')
+  await click(page, 'Correctness only')
   await click(page, 'Shuffled')
   await page.getByLabel('Perfect sessions per badge').fill('3')
   await click(page, 'Start 20 problems')
@@ -326,14 +326,14 @@ test('Restore a spaced trigger session on another device', async ({ page, browse
   await click(other, 'Spaced repetition')
   await expect(other.getByText('All sessions · 1 problem')).toBeVisible()
   await expect(other.getByLabel('Perfect sessions per badge')).toHaveValue('3')
-  await expect(other.getByRole('button', { name: 'Recognition only', exact: true })).toHaveAttribute(
+  await expect(other.getByRole('button', { name: 'Correctness only', exact: true })).toHaveAttribute(
     'aria-pressed',
     'true'
   )
   await other.getByRole('button', { name: /1 \/ 20 problems/ }).click()
   await expect(other.getByText('Assisted', { exact: true })).toBeVisible()
-  await expect(other.locator('.grade')).toContainText('Recognition only · Shuffled')
-  await expect(other.locator('.columns section').first()).not.toContainText('Execution')
+  await expect(other.locator('.grade')).toContainText('Correctness only · Shuffled')
+  await expect(other.locator('.columns section').first()).toContainText('TPS · 0 samples')
   await click(other, 'Rooms')
   await click(other, 'Sign out')
   await click(other, 'Learn')
@@ -549,11 +549,8 @@ test('Collaborate across lessons, camera, practice, history and the editor', asy
     await expect(p.getByRole('heading', { name: 'Full F2L' })).toBeVisible()
     await expect(p.getByRole('button', { name: 'Start 20 problems' })).toBeEnabled()
   }
-  await click(guest, 'Execution only')
-  await expect(host.getByRole('button', { name: 'Execution only' })).toHaveAttribute(
-    'aria-pressed',
-    'true'
-  )
+  for (const p of [host, guest])
+    await expect(p.getByRole('button', { name: 'Execution only' })).toBeDisabled()
   await click(guest, 'Masked')
   await expect(host.getByRole('button', { name: 'Masked', exact: true })).toHaveAttribute(
     'aria-pressed',

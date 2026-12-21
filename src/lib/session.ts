@@ -1,4 +1,4 @@
-import type { Grading, RecordedVariant } from './grading.ts'
+import type { Challenge, Grading, RecordedVariant } from './grading.ts'
 import { uid } from './ids.ts'
 import type { Method } from './method.ts'
 import { satisfies, type Evidence } from './book.ts'
@@ -16,6 +16,8 @@ export type Attempt = {
     grading?: Grading
     variant?: RecordedVariant
     size?: number
+    badgeGoal?: number
+    challenge?: Challenge
   }
   sequence?: string
   method?: Method

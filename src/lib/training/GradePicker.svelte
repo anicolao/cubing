@@ -4,6 +4,7 @@
 
   let {
     mode,
+    allowed,
     goal,
     counts,
     choice = $bindable(),
@@ -11,6 +12,7 @@
     changeGoal
   }: {
     mode: Grading
+    allowed: (mode: Grading) => boolean
     goal: number
     counts: Record<Variant, number>
     choice: Variant
@@ -30,10 +32,9 @@
   ] as const
   const hints = {
     correctness: 'Use a listed solution without a hint. Take as long as you need.',
-    recognition: 'Beat or match your set’s pace from reveal to first turn. Finish at your own speed.',
-    execution: 'Study the case as long as you like. Match or beat your pace from first turn to last.',
-    combined:
-      'Match or beat both averages. Recognition ends at the first turn. Execution runs from the first turn to the last.'
+    recognition: 'Meet your target from reveal to first turn. Finish at your own speed.',
+    execution: 'Study the case as long as you like. Meet your TPS target after alignment.',
+    combined: 'Meet both personal goals on each correct attempt.'
   }
 </script>
 
@@ -56,7 +57,12 @@
 </div>
 <div class="modes" role="group" aria-label="Grading">
   {#each choices as { key, label, icon: Icon }}
-    <button aria-label={grades[key]} aria-pressed={mode === key} onclick={() => select(key)}>
+    <button
+      disabled={!allowed(key)}
+      aria-label={grades[key]}
+      aria-pressed={mode === key}
+      onclick={() => select(key)}
+    >
       <Icon size={17} />{label}
     </button>
   {/each}
@@ -142,7 +148,11 @@
   .name {
     margin: auto 0;
   }
-  button:hover {
+  button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+  button:hover:not(:disabled) {
     border-color: #8996a8;
   }
   button[aria-pressed='true'] {

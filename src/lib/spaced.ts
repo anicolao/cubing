@@ -1,4 +1,10 @@
-import { gradingOf, variantOf, timed, times, type Grading, type Variant } from './grading.ts'
+import type { Card, Drill, Measures, Result, Stats } from './practice.ts'
+export type { Drill, Result, Stats } from './practice.ts'
+import { recordProgress } from './badges.ts'
+import { observe } from './schedule.ts'
+export { perfectSession } from './badges.ts'
+export { chooseProblem } from './schedule.ts'
+import { gradingOf, variantOf, timed } from './grading.ts'
 import { initialContent } from './lessons.ts'
 import {
   adjustedMoves,
@@ -14,7 +20,6 @@ import { reviewTurn, type Review } from './review.ts'
 import { elapsedMs, type Attempt, type Turn } from './session.ts'
 
 export const algorithmSets = initialContent.sets
-export type Drill = Attempt & { spaced: NonNullable<Attempt['spaced']> }
 
 // GAN timestamps are relative to the device clock. Measure recognition on
 // the display clock and preserve device intervals between turns.
@@ -122,58 +127,29 @@ export function reviewSkills(lesson: Lesson) {
   return listed(lesson).map((moves) => skill({ ...lesson, moves }))
 }
 
-type Times = { recognition: number; execution: number }
-type Card = {
-  count: number
-  failures: number
-  slowRecognition: number
-  slowExecution: number
-  average?: Partial<Times>
-  interval: number
-  due: number
-  last: number
+function ema(prior: number | undefined, sample: number) {
+  return prior === undefined ? sample : prior + (sample - prior) / 5
 }
-export type Result = Times & {
-  attempt: Drill
-  prior?: Partial<Times>
-  failed: boolean
-  slowRecognition: boolean
-  slowExecution: boolean
-}
-function update(old: Partial<Times> | undefined, sample: Times, mode: Grading) {
-  if (mode === 'correctness') return old
-  const next = { ...old }
-  for (const field of times) {
-    if (!timed(mode, field)) continue
-    const prior = old?.[field]
-    next[field] = prior === undefined ? sample[field] : prior + (sample[field] - prior) / 5
+function update(old: Measures | undefined, sample: Measures) {
+  return {
+    recognition: ema(old?.recognition, sample.recognition!),
+    tps: sample.tps === undefined ? old?.tps : ema(old?.tps, sample.tps)
   }
-  return next
 }
 
-export function perfectSession(row: Result[], size: number) {
-  if (!row.length || row.length !== size) return false
-  const first = row[0].attempt.spaced
-  return row.every(
-    ({ attempt: { spaced }, failed, slowRecognition, slowExecution }, i) =>
-      !failed &&
-      !slowRecognition &&
-      !slowExecution &&
-      spaced.number === i + 1 &&
-      (spaced.size ?? size) === size &&
-      gradingOf(spaced) === gradingOf(first) &&
-      variantOf(spaced) === variantOf(first)
-  )
+export function executionSpeed(turns: Turn[], freeFace?: string) {
+  const first = turns.findIndex((t) => t.token[0] !== freeFace)
+  if (first < 0 || first === turns.length - 1) return {}
+  const span = turns.at(-1)!.time - turns[first].time
+  if (span <= 0) return { invalid: true }
+  return { tps: (1000 * (turns.length - first - 1)) / span }
 }
 
-export type Stats = {
-  cards: Card[]
-  average: Partial<Times> | undefined
-  perfect: Record<Grading, Record<Variant, number>>
-  runs: Map<string, Result[]>
-  count: number
-  last?: Drill
+export function sessionMean(row: Result[], field: keyof Measures) {
+  const values = row.flatMap((r) => (r[field] === undefined ? [] : [r[field]]))
+  return values.length ? values.reduce((a, b) => a + b, 0) / values.length : undefined
 }
+
 function compare(a: Drill, b: Drill) {
   return (
     a.occurredAtMs! - b.occurredAtMs! ||
@@ -189,24 +165,13 @@ export function updateDeck(records: Attempt[], set: Deck, previous?: Stats): Sta
       failures: 0,
       slowRecognition: 0,
       slowExecution: 0,
-      interval: 0,
-      due: 0,
+      practice: {},
       last: -1
     }))
   let average = previous?.average
   const runs = new Map<string, Result[]>(previous?.runs)
-  const counts = (mode: Grading) => ({
-    plain: 0,
-    masked: 0,
-    shuffled: 0,
-    ...previous?.perfect[mode]
-  })
-  const perfect = {
-    correctness: counts('correctness'),
-    recognition: counts('recognition'),
-    execution: counts('execution'),
-    combined: counts('combined')
-  }
+  let legacy = previous?.legacy
+  const badges = new Map(previous?.badges)
   const size = set.size ?? 20
   const bySkill = new Map<string, number>()
   set.cases.forEach((l, i) => reviewSkills(l).forEach((key) => bySkill.set(key, i)))
@@ -226,57 +191,72 @@ export function updateDeck(records: Attempt[], set: Deck, previous?: Stats): Sta
     const i = count + offset
     const { lesson, turns, spaced } = attempt
     const card = cards[lesson]
-    const recognition = turns[0].time
-    const execution = elapsedMs(attempt)
+
     const failed = spaced.assisted || !matchedAnswer(set.cases[lesson], attempt.start, turns)
     const mode = gradingOf(spaced)
+    const recognition = failed ? undefined : turns[0].time
+    const speed = failed ? {} : executionSpeed(turns, set.cases[lesson].freeFace)
+    const tps = speed.tps
+    const target = spaced.challenge
+    // Preserve grades in old reports, but never use the moving time threshold
+    // to evaluate a new challenge.
+    const old = spaced.badgeGoal === undefined && !target
+    const limit = old ? legacy?.recognition : target?.ms
     const slowRecognition =
-      !failed &&
       timed(mode, 'recognition') &&
-      average?.recognition !== undefined &&
-      recognition > average.recognition
+      recognition !== undefined &&
+      limit !== undefined &&
+      recognition > limit
     const slowExecution =
       !failed &&
       timed(mode, 'execution') &&
-      average?.execution !== undefined &&
-      execution > average.execution
+      (old
+        ? legacy?.execution !== undefined && elapsedMs(attempt) > legacy.execution
+        : tps !== undefined && target?.tps !== undefined && tps < target.tps)
+    const invalidTiming =
+      !failed &&
+      !old &&
+      ((timed(mode, 'execution') && (!!speed.invalid || !target?.tps)) ||
+        (timed(mode, 'recognition') && !target?.ms))
     const result: Result = {
       attempt,
-      recognition,
-      execution,
       failed,
       slowRecognition,
       slowExecution,
-      prior: average
+      invalidTiming,
+      recognition,
+      tps
     }
-    const before = runs.get(spaced.run) ?? []
-    const row = [...before, result]
-    const first = row[0].attempt.spaced
-    if (perfectSession(before, size)) perfect[gradingOf(first)][variantOf(first)]--
-    if (perfectSession(row, size)) perfect[mode][variantOf(spaced)]++
+    const row = [...(runs.get(spaced.run) ?? []), result]
+    recordProgress(badges, row, size)
     runs.set(spaced.run, row)
     card.last = i
     card.count++
+    card.practice = observe(card.practice, variantOf(spaced), {
+      at: attempt.occurredAtMs ?? 0,
+      failed,
+      recognition,
+      tps
+    })
     if (failed) card.failures++
     else {
       if (slowRecognition) card.slowRecognition++
       if (slowExecution) card.slowExecution++
-      card.average = update(card.average, result, mode)
-      average = update(average, result, mode)
+      if (old) {
+        legacy = { ...legacy }
+        if (timed(mode, 'recognition')) legacy.recognition = ema(legacy.recognition, recognition!)
+        if (timed(mode, 'execution')) legacy.execution = ema(legacy.execution, elapsedMs(attempt))
+      }
+      card.average = update(card.average, result)
+      average = update(average, result)
     }
-    // Intervals count other problems in this set, including across sessions.
-    card.interval = failed
-      ? 1
-      : slowRecognition || slowExecution
-        ? 2
-        : Math.min(cards.length * 4, Math.max(cards.length, card.interval * 2))
-    card.due = i + 1 + card.interval
   }
   return {
     cards,
     average,
+    legacy,
     runs,
-    perfect,
+    badges,
     count: count + attempts.length,
     last: attempts.at(-1) ?? previous?.last
   }
@@ -284,21 +264,4 @@ export function updateDeck(records: Attempt[], set: Deck, previous?: Stats): Sta
 
 export function buildDeck(records: Attempt[], stage: number, set: Deck = algorithmSets[stage]) {
   return updateDeck(records, set)!
-}
-
-export function chooseProblem({ cards, count }: ReturnType<typeof buildDeck>, random = Math.random) {
-  // Due mistakes first, then slow responses, unseen cases, then fluent ones.
-  // Fall back to the earliest upcoming review when nothing is due.
-  const rank = (c: Card) => {
-    // Avoid cycling through the same two misses indefinitely.
-    if (count - c.due >= cards.length) return 0
-    if (!c.count) return 3
-    if (c.due > count) return 5
-    return c.interval <= 2 ? c.interval : 4
-  }
-  const options = cards
-    .map((card, lesson) => ({ card, lesson, tie: random() }))
-    .filter(({ card }) => cards.length === 1 || !card.count || card.last !== count - 1)
-    .sort((a, b) => rank(a.card) - rank(b.card) || a.card.due - b.card.due || a.tie - b.tie)
-  return options[0].lesson
 }

@@ -1,3 +1,4 @@
+import { combine } from '../schedule.ts'
 import type { Deck } from '../book.ts'
 import { reviewSkills, updateDeck, type Result, type Stats } from '../spaced.ts'
 import { range, read, setKey, transaction, type HistoryState } from './history.ts'
@@ -5,14 +6,39 @@ import { range, read, setKey, transaction, type HistoryState } from './history.t
 type Cache = { signature: string; epoch: number; after?: IDBValidKey; stats: Stats }
 type Run = { owner: string; key: string; id: string; order: number; results: Result[] }
 
-// Only the selected set is projected. Preserve the reducer and its position
-// atomically with its reports. Late evidence or a changed skill list requires
-// chronological replay because every following EMA can change.
-export function loadDeck(owner: string, set: Deck, limit: number, selected: string) {
+// Project each set independently. Borrow only practice observations, never
+// grades or awards, from shorter cumulative sets with unchanged cases.
+export async function loadDeck(
+  owner: string,
+  set: Deck,
+  limit: number,
+  selected: string,
+  sets: Deck[] = []
+) {
+  const result = await project(owner, set, limit, selected)
+  const sources = sets.filter(
+    (s) =>
+      s.course === set.course &&
+      s.cards.length < set.cards.length &&
+      s.cards.every((id, i) => id === set.cards[i]) &&
+      result.latest?.has(setKey(s.course, s.id))
+  )
+  for (const source of sources) {
+    const { stats } = await project(owner, source, 0, '')
+    stats.cards.forEach((card, i) => {
+      const local = result.stats.cards[i]
+      if (reviewSkills(source.cases[i]).some((key) => reviewSkills(set.cases[i]).includes(key)))
+        local.practice = combine(local.practice, card.practice)
+    })
+  }
+  return result
+}
+
+function project(owner: string, set: Deck, limit: number, selected: string) {
   const key = setKey(set.course, set.id)
   // Rebuild projections with separate sticker badges and recount badges when the required length changes.
   const signature = JSON.stringify([
-    'sticker-badges-v2',
+    'personal-goals-v1',
     set.size ?? 20,
     set.cases.map((l) => [
       l.freeFace && (l.flexibleInsert ? 'insert-' : 'net-') + l.freeFace,
@@ -65,6 +91,7 @@ export function loadDeck(owner: string, set: Deck, limit: number, selected: stri
       if (batch.length < 100) break
     }
     decks.put(cache, id)
+    if (!limit) return { stats: cache.stats, more: false, latest: state?.latest }
     const recent: Run[] = await read(runs.index('recent').getAll(range(...id), limit + 1))
     const visible = recent.slice(0, limit)
     const stats = cache.stats
@@ -73,6 +100,6 @@ export function loadDeck(owner: string, set: Deck, limit: number, selected: stri
       const run: Run | undefined = await read(runs.get([...id, selected]))
       if (run) stats.runs.set(selected, run.results)
     }
-    return { stats, more: recent.length > limit }
+    return { stats, more: recent.length > limit, latest: state?.latest }
   })
 }
