@@ -339,6 +339,25 @@ test('Badge totals include sessions across history pages and survive projection 
   }
 })
 
+test('Changing stickers keeps the loaded deck ready for an immediate cube start', async ({ page }) => {
+  await page.goto('/')
+  await click(page, 'Spaced repetition')
+  await page.getByRole('button', { name: /Full F2L/ }).click()
+  const start = page.getByRole('button', { name: 'Start 20 problems' })
+  await expect(start).toBeEnabled()
+  await start.evaluate((button) => {
+    new MutationObserver(() => button.setAttribute('data-interrupted', 'true')).observe(button, {
+      attributes: true,
+      attributeFilter: ['disabled']
+    })
+  })
+  for (const choice of ['Masked', 'Full colour', 'Shuffled']) {
+    await click(page, choice)
+    await expect(start).toBeEnabled()
+    await expect(start).not.toHaveAttribute('data-interrupted', 'true')
+  }
+})
+
 test('Moving back to ten F2L cases uses the larger set and retired sets without importing their reports', async ({
   page
 }) => {

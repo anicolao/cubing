@@ -45,6 +45,9 @@ export function drill(
   const input = $derived(read())
   const paired = $derived(input.paired)
   const blocked = $derived(input.blocked)
+  // All sticker histories are already loaded. Changing the display must
+  // leave Start ready for an immediate cube turn, including in a room.
+  const records = $derived(input.records)
   let stage = $state(initial)
   let set = $derived(algorithmSets[stage])
   let deck = $state.raw(buildDeck([], initial, algorithmSets[initial]))
@@ -53,7 +56,7 @@ export function drill(
     loading = $state(true),
     error = $state('')
   $effect(() => {
-    const { owner, version } = input.records
+    const { owner, version } = records
     void version
     let current = true
     loading = true
