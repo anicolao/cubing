@@ -12,7 +12,7 @@
 
 ![recognize](003-recognize.png)
 
-## 4. See the time to first turn and the time between turns
+## 4. Confirm a correct solution at any speed
 
 ![solved](004-solved.png)
 

@@ -8,24 +8,31 @@
   import Badge from '../ui/Badge.svelte'
   import Cube from '../ui/Cube.svelte'
   import type { Recording } from '../platform/recording.ts'
+  import PersonalGoals from './PersonalGoals.svelte'
+  import BadgeReview from './BadgeReview.svelte'
+  import { badgeKey, plan } from '../badges.ts'
   import GradePicker from './GradePicker.svelte'
   import {
     grades,
     variants,
     variantOf,
     type Variant,
-    defaultBadgeGoal,
     gradingOf,
     timed,
-    times,
-    validBadgeGoal,
     type TrainingOptions
   } from '../grading.ts'
   import { drill } from './drill.svelte.ts'
   import type { HistoryState } from '../platform/history.ts'
   import { seconds } from '../session.ts'
   import type { Content } from '../book.ts'
-  import { answersFor, listed, matchedAnswer, perfectSession, type Result } from '../spaced.ts'
+  import {
+    answersFor,
+    listed,
+    matchedAnswer,
+    perfectSession,
+    sessionMean,
+    type Result
+  } from '../spaced.ts'
   interface Props {
     training?: Record<string, TrainingOptions>
     configure: (id: string, options: TrainingOptions) => void
@@ -57,7 +64,7 @@
     untrack(() => content),
     () => ({
       records,
-      grading: (id) => gradingOf(training?.[id]),
+      options: (id) => training?.[id],
       setGrading: (id, grading) => configure(id, { ...training?.[id], grading }),
       variant: choice,
       paired: shared || paired,
@@ -103,19 +110,31 @@
       : []
   )
   const options = $derived(training?.[set.id])
-  const goal = $derived(
-    validBadgeGoal(options?.badgeGoal) ? options.badgeGoal : (set.badgeGoal ?? defaultBadgeGoal)
-  )
-  const selected = $derived(gradingOf(options))
-  const grade = $derived(phase === 'report' ? gradingOf(results[0]?.attempt.spaced) : mode)
-  const stickers = $derived(phase === 'report' ? variantOf(results[0]?.attempt.spaced) : variant)
-  const credit = $derived(deck.perfect[grade][stickers])
+  const settings = $derived(plan(deck, set, options, choice))
+  const selected = $derived(settings.mode)
+  const report = $derived(results[0]?.attempt.spaced)
+  const grade = $derived(phase === 'report' ? gradingOf(report) : mode)
+  const stickers = $derived(phase === 'report' ? variantOf(report) : variant)
+  const goal = $derived(phase === 'report' ? (report?.badgeGoal ?? settings.goal) : settings.goal)
   const recognition = $derived(timed(grade, 'recognition'))
   const execution = $derived(timed(grade, 'execution'))
-  function timingLabel(sample?: Partial<Pick<Result, 'recognition' | 'execution'>>) {
-    return times
-      .filter((field) => timed(grade, field))
-      .map((field) => seconds(sample?.[field]) + ' ' + field)
+  function badge(v: Variant, m = selected) {
+    return deck.badges.get(badgeKey(m, v, options?.challenges?.[v]))
+  }
+  const progress = $derived(
+    phase === 'report' ? deck.badges.get(badgeKey(grade, stickers, report?.challenge)) : badge(choice)
+  )
+  const credit = $derived(progress?.count ?? 0)
+  const repeat = $derived(plan(deck, set, options, stickers))
+  function tps(speed?: number) {
+    return speed === undefined ? '—' : speed.toFixed(2)
+  }
+  function timingLabel(sample: Result) {
+    return [
+      recognition && seconds(sample.recognition) + ' recognition',
+      execution && sample.tps !== undefined && tps(sample.tps) + ' TPS'
+    ]
+      .filter(Boolean)
       .join(' · ')
   }
   const sessionSize = $derived(set.size ?? 20)
@@ -124,17 +143,17 @@
   const runs = $derived([...deck.runs.entries()].reverse())
   function outcome(r: Result) {
     if (r.failed) return r.attempt.spaced.assisted ? 'Assisted' : 'Wrong moves'
+    if (r.invalidTiming) return 'Timing unavailable'
     if (gradingOf(r.attempt.spaced) === 'correctness') return 'Correct'
     if (r.slowRecognition) return r.slowExecution ? 'Both slow' : 'Slow recognition'
     return r.slowExecution ? 'Slow execution' : 'On pace'
   }
   const correct = $derived(results.filter((r) => !r.failed))
   const hasRecognition = $derived(deck.average?.recognition !== undefined)
-  const hasExecution = $derived(deck.average?.execution !== undefined)
+  const hasExecution = $derived(deck.average?.tps !== undefined)
   const recognitionCount = $derived(deck.cards.reduce((n, c) => n + c.slowRecognition, 0))
   const executionCount = $derived(deck.cards.reduce((n, c) => n + c.slowExecution, 0))
-  const mean = (field: 'recognition' | 'execution') =>
-    correct.length ? correct.reduce((sum, r) => sum + r[field], 0) / correct.length : undefined
+  const measured = $derived(results.filter((r) => r.tps !== undefined).length)
   const lastAttempt = (row: Result[]) =>
     new Date(row.at(-1)!.attempt.occurredAtMs!).toLocaleString(undefined, {
       dateStyle: 'medium',
@@ -155,7 +174,7 @@
     {#if deck.count}
       <div class="metrics">
         {#if hasRecognition}<span>Recognition <b>{seconds(deck.average?.recognition)}</b></span>{/if}
-        {#if hasExecution}<span>Execution <b>{seconds(deck.average?.execution)}</b></span>{/if}
+        {#if hasExecution}<span>TPS <b>{tps(deck.average?.tps)}</b></span>{/if}
         <span>Failures <b>{deck.cards.reduce((n, c) => n + c.failures, 0)}</b></span>
       </div>
       <div class="breakdown">
@@ -165,7 +184,7 @@
       <div class="grid header">
         <span>Case</span><span>Failed</span>{#if hasRecognition}<span>
             Recognize
-          </span>{/if}{#if hasExecution}<span>Execute</span>{/if}
+          </span>{/if}{#if hasExecution}<span>TPS</span>{/if}
       </div>
       {#each deck.cards as card, i}
         <details>
@@ -173,7 +192,7 @@
             <strong>{facing().cue(set.cases[i].title)}</strong>
             <span class:error={card.failures > 0}>{card.failures}/{card.count}</span>
             {#if hasRecognition}<span>{seconds(card.average?.recognition)}</span>{/if}
-            {#if hasExecution}<span>{seconds(card.average?.execution)}</span>{/if}
+            {#if hasExecution}<span>{tps(card.average?.tps)}</span>{/if}
           </summary>
           <div class="detail">
             {#if hasRecognition}Slow recognition · {card.slowRecognition}
@@ -187,11 +206,11 @@
         </details>
       {/each}
       {#if hasRecognition || hasExecution}<p>
-          Only graded times from correct attempts update the averages. Each new time carries 20% of the
-          weight. Expand a case for slow counts.
+          Only correct, unaided attempts update these averages across sticker choices. Each new sample
+          carries 20% of the weight.
         </p>{/if}
     {:else}
-      <p>Each case starts fresh. The first correct attempt for each timed skill sets its pace.</p>
+      <p>Start with Correctness. Each correct attempt helps estimate your personal pace.</p>
       {#each set.cases as c}
         <details>
           <summary>{facing().cue(c.title)}</summary>
@@ -276,11 +295,29 @@
         <GradePicker
           mode={selected}
           {goal}
-          counts={deck.perfect[selected]}
+          allowed={settings.allowed}
+          counts={{
+            masked: badge('masked')?.count ?? 0,
+            plain: badge('plain')?.count ?? 0,
+            shuffled: badge('shuffled')?.count ?? 0
+          }}
           bind:choice
           select={(grading) => configure(set.id, { ...options, grading })}
           changeGoal={(badgeGoal) => configure(set.id, { ...options, badgeGoal })}
         />
+        {#if progress}<BadgeReview {progress} {goal} stats={deck} />{/if}
+        {#key set.id + choice + settings.challenge?.id}
+          <PersonalGoals
+            {settings}
+            variant={choice}
+            stats={deck}
+            save={(target) =>
+              configure(set.id, {
+                ...options,
+                challenges: { ...options?.challenges, [choice]: target }
+              })}
+          />
+        {/key}
         <button class="primary" disabled={blocked || loading} onclick={start}>
           <Play size={16} /> Start {sessionSize} problems
         </button>
@@ -313,7 +350,7 @@
 {:else if phase === 'report'}
   <div class="barline casebar">
     <button class="outline" onclick={back}><ArrowLeft size={16} /> Choose set</button>
-    <button class="primary" disabled={blocked || loading} onclick={start}>
+    <button class="primary" disabled={blocked || loading || !repeat.allowed(grade)} onclick={start}>
       Train again {paired ? '· R' : ''}
     </button>
   </div>
@@ -327,10 +364,24 @@
           {credit >= goal ? 'Badge earned' : 'Badge progress'} · {credit} / {goal}
         </span>
       </div>
+      {#if report?.challenge}<p>
+          Targets · {recognition ? report.challenge.ms + ' ms' : ''}
+          {execution ? report.challenge.tps + ' TPS' : ''}
+        </p>
+      {:else if grade !== 'correctness'}<p>
+          Earlier grading · recorded against the previous set averages.
+        </p>{/if}
+      {#if progress}<BadgeReview {progress} {goal} stats={deck} />{/if}
+      {#if grade === 'correctness' && credit >= goal && !repeat.challenge}
+        <p>Timed badges unlocked. Choose set to review your starting goals.</p>
+      {/if}
       <div class="metrics">
         <span>Correct <b>{correct.length} / {results.length}</b></span>
-        {#if recognition}<span>Recognition <b>{seconds(mean('recognition'))}</b></span>{/if}
-        {#if execution}<span>Execution <b>{seconds(mean('execution'))}</b></span>{/if}
+        <span>Recognition <b>{seconds(sessionMean(results, 'recognition'))}</b></span>
+        <span>
+          TPS · {measured}
+          {measured === 1 ? 'sample' : 'samples'} <b>{tps(sessionMean(results, 'tps'))}</b>
+        </span>
       </div>
       <div class="breakdown">
         <span>Failures <b class="error">{results.length - correct.length}</b></span>
@@ -342,14 +393,14 @@
           </span>{/if}
       </div>
       <p>
-        {#if recognition || execution}Session means use correct attempts. Each graded time is compared
-          with the set average before that problem.{:else}Only correct, unassisted solutions count.{/if} Expand
-        a row to compare moves.
+        Wrong moves and hints exclude both measurements. TPS excludes opening alignment and single turns.
+        {#if grade === 'correctness'}Only moves affect this grade.{/if}
+        {#if execution && report?.challenge && !measured}A timed speed badge needs at least one
+          measurable speed.{/if}
+        Expand a row to compare moves.
       </p>
       <div class="grid header">
-        <span>Problem</span>{#if recognition}<span>Recognize</span>{/if}{#if execution}<span>
-            Execute
-          </span>{/if}
+        <span>Problem</span><span>Recognize</span><span>TPS</span>
       </div>
       {#each results as r}
         {@const problem = set.cases[r.attempt.lesson]}
@@ -362,17 +413,14 @@
                 {outcome(r)}
               </small>
             </strong>
-            {#if recognition}<span class:slow={r.slowRecognition}>{seconds(r.recognition)}</span>{/if}
-            {#if execution}<span class:slow={r.slowExecution}>{seconds(r.execution)}</span>{/if}
+            <span class:slow={r.slowRecognition}>{seconds(r.recognition)}</span>
+            <span class:slow={r.slowExecution}>{tps(r.tps)}</span>
           </summary>
           <div class="detail">
             <b>Expected</b>
             {(accepted ?? answersFor(problem, r.attempt.start)[0]).join(' ')}<br />
             <b>Yours</b>
             {r.attempt.turns.map((t) => t.token).join(' ')}
-            {#if recognition || execution}
-              <p>Prior pace · {timingLabel(r.prior)}</p>
-            {/if}
           </div>
         </details>
       {/each}
@@ -396,7 +444,10 @@
     >
       {#each Array(sessionSize) as _, i}
         {@const r = results[i]}
-        <i class:done={r} class:missed={r?.failed} class:late={r?.slowExecution || r?.slowRecognition}
+        <i
+          class:done={r}
+          class:missed={r?.failed || r?.invalidTiming}
+          class:late={r?.slowExecution || r?.slowRecognition}
         ></i>
       {/each}
     </div>
@@ -424,7 +475,7 @@
               {outcome(last)}
             </span>
           </strong>
-          {#if recognition || execution}<p>{timingLabel(last)}</p>{/if}
+          {#if !last.failed && timingLabel(last)}<p>{timingLabel(last)}</p>{/if}
         </div>
       {:else if phase === 'active'}
         <Cube state={review.state} {motion} {focus} />

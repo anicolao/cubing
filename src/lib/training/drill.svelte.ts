@@ -1,5 +1,15 @@
 import { onDestroy, untrack } from 'svelte'
-import { gradingOf, gradingModes, variantOf, type Grading, type Variant } from '../grading.ts'
+import {
+  gradingOf,
+  gradingModes,
+  variantOf,
+  type Grading,
+  type Variant,
+  type TrainingOptions,
+  type Challenge,
+  type Targets
+} from '../grading.ts'
+import { plan } from '../badges.ts'
 import { move } from '../cube.ts'
 import { mixedLabels } from '../facelets.ts'
 import {
@@ -23,7 +33,7 @@ export function drill(
   content: Content,
   read: () => {
     records: HistoryState
-    grading: (id: string) => Grading
+    options: (id: string) => TrainingOptions | undefined
     setGrading: (id: string, mode: Grading) => void
     variant: Variant
     paired: boolean
@@ -48,7 +58,7 @@ export function drill(
     let current = true
     loading = true
     error = ''
-    loadDeck(owner, set, limit, run)
+    loadDeck(owner, set, limit, run, algorithmSets)
       .then((value) => {
         if (!current) return
         if (!run || (value.stats.runs.get(run)?.length ?? 0) >= results.length) deck = value.stats
@@ -63,7 +73,10 @@ export function drill(
     }
   })
   let phase = $state<'setup' | 'countdown' | 'active' | 'solved' | 'paused' | 'report'>('setup')
-  let mode = $state<Grading>('combined')
+  let mode = $state<Grading>('correctness')
+  let goal = 5
+  let challenge: Challenge | undefined
+  let targets: Targets = {}
   let variant = $state<Variant>('plain')
   let run = $state('')
   let results = $derived(deck.runs.get(run) ?? [])
@@ -100,13 +113,30 @@ export function drill(
   function start() {
     if (loading) return
     const repeat = phase === 'report' ? results[0]?.attempt.spaced : undefined
-    mode = repeat ? gradingOf(repeat) : input.grading(set.id)
     variant = repeat ? variantOf(repeat) : input.variant
+    const settings = plan(deck, set, input.options(set.id), variant)
+    mode = repeat ? gradingOf(repeat) : settings.mode
+    if (!settings.allowed(mode)) return
+    goal = settings.goal
+    challenge = mode === 'correctness' ? undefined : settings.challenge
+    targets = settings.challenge ?? settings.suggestion
     run = uid()
     prepare()
   }
   function prepare(retry = false) {
-    if (!retry) lesson = chooseProblem(deck)
+    if (!retry) {
+      const previous = algorithmSets[stage - 1]
+      const addedFrom = previous?.cards.every((id, i) => set.cards[i] === id)
+        ? previous.cards.length
+        : undefined
+      lesson = chooseProblem(deck, Math.random, {
+        mode,
+        variant,
+        targets,
+        addedFrom,
+        position: results.length
+      })
+    }
     turns = []
     assisted = false
     motion = null
@@ -161,8 +191,10 @@ export function drill(
       if (token === 'R') start()
       if (phase === 'setup' && token === 'U') select((stage + 1) % algorithmSets.length)
       if (phase === 'setup' && token === 'F') {
-        const i = gradingModes.indexOf(input.grading(set.id))
-        input.setGrading(set.id, gradingModes[(i + 1) % gradingModes.length])
+        const settings = plan(deck, set, input.options(set.id), input.variant)
+        const modes = gradingModes.filter(settings.allowed)
+        const i = modes.indexOf(settings.mode)
+        if (modes.length > 1) input.setGrading(set.id, modes[(i + 1) % modes.length])
       }
       return
     }
@@ -189,7 +221,16 @@ export function drill(
         turns,
         start: review.start,
         learning: evidence(content.book, set.name, item, 'review', false, set.id),
-        spaced: { run, number, assisted, grading: mode, variant, size: set.size ?? 20 }
+        spaced: {
+          run,
+          number,
+          assisted,
+          grading: mode,
+          variant,
+          badgeGoal: goal,
+          challenge,
+          size: set.size ?? 20
+        }
       },
       done
     )

@@ -110,24 +110,24 @@ The next four chapters group the 29 intermediate positions by what you see. With
 
 The eight longer cases build on those groups. Click **After 3** in case 15 to see case 21, then **After 7** to see Front Join. The count excludes opening U turns. When equally short setups exist, the course prefers R/U and offers F/U alternatives. Case 5 teaches three Right Inserts, with shorter alternatives available.
 
-Choose **Spaced repetition** from either lesson in a pair. The selected set includes that group and every earlier group. **01 · Joins** has two cases, **02 · Inserts** has four and **22 · Three Inserts** has all 41. Use **Algorithm set** to switch groups. Each set tracks its own pace and review intervals.
+Choose **Spaced repetition** from either lesson in a pair. The selected set includes that group and every earlier group. **01 · Joins** has two cases, **02 · Inserts** has four and **22 · Three Inserts** has all 41. Use **Algorithm set** to switch groups. Unchanged cases carry practice history into larger cumulative sets. Each set earns its own badges.
 
 In **CFOP essentials**, open **Train → Spaced** and choose Basic cross, Basic F2L, 2-look OLL, 2-look PLL, Triggers or Full F2L. **Full F2L** trains 41 distinct pair positions. The basic set keeps its original four cases and progress. Each session presents 20 virtual problems. With a connected cube, turn U to change sets, F to cycle grading modes and R to start. Keep yellow on top and green in front. The physical cube can be in any state.
 
 ### Choose how to grade the session
 
-Choose a mode under **Grading**, then choose a sticker badge before starting. Each set remembers your last grading mode. In every mode, a hint or an unlisted solution counts as a miss.
+Start with **Correctness** and choose a sticker badge. Earn it to unlock timed practice for that set and sticker choice. **Review goals** lets you accept or edit suggested targets based on up to five recent perfect Correctness sessions. Each set remembers your last grading mode. In every mode, a hint or an unlisted solution counts as a miss.
 
 | Mode | What counts on a correct solve |
 | --- | --- |
-| Correctness only | Take as long as you like. Neither time affects your grade, pace or next review. |
-| Recognition only | Match or beat your average time to the first turn. Finish at your own speed. |
-| Execution only | Study the case as long as you like. Match or beat your average time from first turn to last. |
-| Combined (default) | Match or beat both averages. |
+| Correctness only | Take as long as you like. Timing helps select cases without affecting your grade. |
+| Recognition only | Make the first turn within your personal time limit. Finish at your own speed. |
+| Execution only | Study the case as long as you like. Reach your turns per second (TPS) goal. |
+| Combined | Meet both targets on the same attempt. |
 
 Each set has 12 badges, three sticker choices for each grading mode. A **perfect session** means finishing every problem with no misses and no slow grades. The grey badge turns gold after five perfect sessions with that combination of grading and stickers. Perfect sessions need not be consecutive. Earlier sessions without sticker settings count toward **Full colour**. Previous **Masked + shuffled** sessions count toward **Masked**. Partial sessions still inform scheduling. They never earn badge credit.
 
-Change **Perfect sessions per badge** on the start screen to set your own goal for that set (1–100). The new goal applies to your existing progress. Course authors can set the default alongside **Problems** and **Countdown** in **Review sets**. A full session is 20 problems unless the course specifies another length. **Train again** repeats the reviewed grading and sticker choices. Use **Choose set** to change either.
+Change **Perfect sessions per badge** on the start screen to set your own goal for that set (1–100). The new goal applies to your existing progress. Course authors can set the default alongside **Problems** and **Countdown** in **Review sets**. A full session is 20 problems unless the course specifies another length. **Train again** repeats the reviewed grading and sticker choices. Use **Choose set** to change either. Confirming new speed targets restarts the three timed counters for that sticker choice. Prior challenges and Correctness progress stay available.
 
 ### Practise and review
 
@@ -139,19 +139,19 @@ Choose one of three sticker badges. The choice stays fixed from the first countd
 | Full colour | Visible | As authored |
 | Shuffled | Visible | Randomized for each deal |
 
-Masking keeps the recognition pattern, centres and stickers required by the goal visible. Both OLL looks keep the first two layers in colour. Shuffling preserves the case and its solutions. All three choices share the set’s timing averages and review schedule.
+Masking keeps the recognition pattern, centres and stickers required by the goal visible. Both OLL looks keep the first two layers in colour. Shuffling preserves the case and its solutions. The summary combines all three choices. Each choice has its own practice schedule and targets.
 
 Wait for the three-second countdown. Recognize the case from the cube and perform any solution listed for that lesson. After **Solved!**, the next countdown starts automatically. Turns during a countdown or celebration are ignored. A disconnect pauses the current problem. Reconnect and turn R to restart it.
 
-- **Recognition** measures the time from the reveal to the first turn. **Execution** measures the first turn to the last, so a single-turn case has zero execution time.
+- **Recognition** measures the time from the reveal to the first turn. **Execution** divides quarter-turn intervals by seconds from first algorithm turn to last, excluding free-face alignment. Single-turn solutions contribute no TPS sample. A speed badge needs at least one measurable solution per round.
 - **Listed solutions** all count, including the primary algorithm when you prefer an alternative. Full F2L accepts either 5a or 5b for case 5 and either 14a or 14b for case 14. Either direction works for a half turn.
 - **Free face** varies the starting alignment in timed drills and spaced repetition. For Alex’s F2L and OLL, the trainer adds no turn, U, U2 or U′ after setup. In Spaced you can turn U as often as you like to find the angle. The net adjustment must fit a listed solution. Alex’s F2L also accepts any number of U turns within the final three-move insert if the sequence solves the pair. For example, case 11 dealt with U2 accepts `R U2 R'`. Hints and replays reflect the actual starting position.
 - **Wrong moves** means an unlisted sequence, even if it reaches the goal. Undoing a mistake helps finish the problem but still counts as a miss. **Hint** guides you through the moves and marks the attempt as assisted, which also counts as a failure.
-- A correct response is slow if a graded time exceeds its average for the selected set before that attempt. The first correct answer graded for a particular time sets its initial pace. Each subsequent correct answer graded for that time contributes 20% to its exponential moving average. Combined sessions share these averages with the individual modes.
+- Only correct unaided solutions contribute recognition and TPS. **Session review** shows arithmetic means. **All sessions** gives each new valid sample 20% weight after the first.
 
-Spacing counts problems in the same set across sessions. After one intervening problem a failure is due again. A slow case is due after two. On-pace cases earn progressively longer intervals. The trainer prioritizes due failures, then slow cases, and brings forward overdue cases to keep the whole set in rotation.
+The [scheduler](SPACED_REPETITION_REDESIGN.md) mixes difficult cases with new material and retention checks. During Correctness it looks first for actual misses, then hesitation, then slow execution. Check your badge summary for coverage and recall after a day or more.
 
-Expand a problem in **Session review** to see your turns, the matched solution (or the suggested one for a miss) and the earlier pace. **All sessions** shows per-case averages and failure counts. Reopen completed or partial sessions from **Past sessions** in the selected set. Results stay local when signed out and use private backup when signed in.
+Expand a problem in **Session review** to see your turns, the matched solution (or the suggested one for a miss). **All sessions** shows per-case averages and failure counts. Reopen completed or partial sessions from **Past sessions** in the selected set. Results stay local when signed out and use private backup when signed in.
 
 ## Learn CFOP triggers
 

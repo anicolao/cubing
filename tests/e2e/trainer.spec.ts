@@ -1199,11 +1199,11 @@ test('Spaced repetition on a smart cube', async ({ page }, info) => {
     if (!i)
       await s.step(
         'solved',
-        'See the time to first turn and the time between turns',
+        'Confirm a correct solution at any speed',
         () => emit(page, 'F'),
         async () => {
           await expect(page.getByRole('status')).toContainText('Solved!')
-          await expect(page.getByRole('status')).toContainText('0.70 s recognition · 0.24 s execution')
+          await expect(page.getByRole('status')).toContainText('Correct')
         }
       )
     else await expect(page.getByRole('status')).toContainText('Solved!')
@@ -1213,14 +1213,14 @@ test('Spaced repetition on a smart cube', async ({ page }, info) => {
     'Inspect all 20 results and the moves for a missed case',
     async () => {
       await page.clock.runFor(1400)
-      await page.getByText('Wrong moves').click()
+      await page.getByText('Wrong moves', { exact: true }).click()
     },
     async () => {
       const rows = page.locator('.columns section').first().locator('details')
       await expect(rows).toHaveCount(20)
-      await expect(rows.nth(1)).toContainText('Slow recognition')
+      await expect(rows.nth(1)).toContainText('1.60 s')
       await expect(rows.nth(2)).toContainText("Yours B B'")
-      await expect(rows.nth(3)).toContainText('Slow execution')
+      await expect(rows.nth(3)).toContainText('1.82')
       await expect(rows.nth(4)).toContainText('Assisted')
       await expect(page.getByText('18 / 20', { exact: true })).toBeVisible()
     }
@@ -1242,7 +1242,7 @@ test('Spaced repetition on a smart cube', async ({ page }, info) => {
   )
   await page.getByRole('button', { name: /20 \/ 20 problems/ }).click()
   await expect(page.getByText('Session review · 20 / 20')).toBeVisible()
-  await expect(page.getByText('Wrong moves')).toBeVisible()
+  await expect(page.getByText('Wrong moves', { exact: true })).toBeVisible()
   s.finish()
 })
 

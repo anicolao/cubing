@@ -6,7 +6,13 @@ export const grades = {
 }
 export type Grading = keyof typeof grades
 export const gradingModes = Object.keys(grades) as Grading[]
-export type TrainingOptions = { grading?: Grading; badgeGoal?: number }
+export type Targets = { ms?: number; tps?: number }
+export type Challenge = Targets & { id: string }
+export type TrainingOptions = {
+  grading?: Grading
+  badgeGoal?: number
+  challenges?: Partial<Record<Variant, Challenge>>
+}
 
 export function gradingOf(options?: TrainingOptions) {
   const mode = options?.grading
