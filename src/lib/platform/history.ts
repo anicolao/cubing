@@ -1,3 +1,4 @@
+import { variantOf } from '../grading.ts'
 import { recentTurns } from '../pace.ts'
 import { uid } from '../ids.ts'
 import { recordedPositions, mergePositions } from '../sequence.ts'
@@ -108,6 +109,31 @@ type Row = {
 export type Entry = { id: string; cursor?: number[]; attempt?: Attempt; removed?: string; grip?: string }
 export const setKey = (course: string, id: string) => JSON.stringify([course, id])
 
+// Keep this secondary index alongside the rebuildable deck projections. It
+// points to the original turns, including for review sets since removed.
+function indexCase(store: IDBObjectStore, row: Row, remove = false) {
+  if (!row.set) return
+  const { owner, id, attempt, serial, time, set } = row
+  const key = [owner, 'case', attempt.learning!.skill, variantOf(attempt.spaced), -time!, -serial]
+  if (remove) store.delete(key)
+  else store.put({ id, set }, key)
+}
+
+export async function ensureCaseIndex(tx: IDBTransaction, owner: string) {
+  const store = tx.objectStore('decks')
+  const marker = [owner, 'case']
+  if (await read(store.get(marker))) return
+  // One lazy backfill for profiles created before per-case history.
+  let cursor = await read(tx.objectStore('attempts').index('reviews').openCursor(range(owner)))
+  while (cursor) {
+    indexCase(store, cursor.value)
+    const request = cursor.request
+    cursor.continue()
+    cursor = await read(request)
+  }
+  store.put(true, marker)
+}
+
 function project(state: HistoryState, row: Row, direction: 1 | -1) {
   const { attempt: a } = row
   state.version++
@@ -183,6 +209,7 @@ async function indexRow(
     }
   }
   project(state, row, 1)
+  indexCase(rows.transaction.objectStore('decks'), row)
   rows.add(row)
 }
 async function write(
@@ -244,6 +271,7 @@ export function applyEvents(
         const old: Row | undefined = await read(rows.get(key))
         if (old && old.kind !== 'removed') {
           project(state, old, -1)
+          indexCase(rows.transaction.objectStore('decks'), old, true)
           // Keep a tombstone so a later archive import cannot resurrect it.
           rows.put({
             owner,

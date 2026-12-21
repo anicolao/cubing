@@ -771,6 +771,11 @@
             bind:this={trainer}
             content={course.content}
             initial={initialSet}
+            learn={(id) => {
+              const source = course.content
+              go('Learn')
+              course.relearn(source, id)
+            }}
             training={cloud.books.place(book)?.training}
             configure={(id, options) => cloud.books.configureTraining(book, id, options)}
             initialShuffle={choice === 'scrambled'}

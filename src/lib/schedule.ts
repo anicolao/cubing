@@ -2,13 +2,16 @@ import { day, median } from './badges.ts'
 import { gradeTiming, type Targets, type Grading, type Variant } from './grading.ts'
 import type { Stats, Sample, Practice } from './practice.ts'
 
+export const practiceWindow = 12
 export function observe(practice: Practice, variant: Variant, sample: Sample): Practice {
-  return { ...practice, [variant]: [...(practice[variant] ?? []).slice(-11), sample] }
+  return { ...practice, [variant]: [...(practice[variant] ?? []).slice(1 - practiceWindow), sample] }
 }
 export function combine(local: Practice, inherited: Practice): Practice {
   const merged = { ...local }
   for (const v of Object.keys(inherited) as Variant[])
-    merged[v] = [...(local[v] ?? []), ...inherited[v]!].sort((a, b) => a.at - b.at).slice(-12)
+    merged[v] = [...(local[v] ?? []), ...inherited[v]!]
+      .sort((a, b) => a.at - b.at)
+      .slice(-practiceWindow)
   return merged
 }
 
@@ -20,13 +23,16 @@ type Context = {
   addedFrom?: number
   position?: number
 }
-const targetRisk = 0.3
+// Keep the threshold for a weak case independent of the desired mix.
+const weakRisk = 0.3
+const targetRisk = 0.35
 const coverageInterval = 5
 function risk(history: Sample[], mode: Grading, targets: Targets, now: number) {
   // A delayed success is stronger evidence than an immediate correction.
-  let risk = targetRisk,
+  let risk = weakRisk,
     lastSeen: number | undefined,
     days = 1
+  let misses = 0
   let recovery = 0,
     newMiss = false
   for (const s of history) {
@@ -35,17 +41,22 @@ function risk(history: Sample[], mode: Grading, targets: Targets, now: number) {
     if (!miss && mode === 'execution' && s.tps === undefined) continue
     newMiss = miss && recovery !== 1
     if (miss) {
+      misses++
       risk += 0.65 * (1 - risk)
       days = 1
       recovery = 1
     } else {
       const delayed = lastSeen === undefined || s.at - lastSeen >= day
+      if (delayed) misses = 0
       risk *= delayed ? 0.25 : 0.7
       if (delayed) days = Math.min(60, days * 2)
       recovery = delayed || recovery >= 3 ? 0 : recovery ? recovery + 1 : 0
     }
     lastSeen = s.at
   }
+  // A burst of immediate retries can conceal repeated errors. Keep their
+  // recent frequency in view until they roll off or recall survives a day.
+  risk = Math.max(risk, misses / practiceWindow)
   const last = history.at(-1)
   const age = last ? Math.max(0, now - last.at) / day : 0
   return { risk: 1 - (1 - risk) * Math.pow(0.5, age / days), newMiss, recovery, age: age / days }
@@ -97,7 +108,7 @@ export function chooseProblem(deck: Stats, random = Math.random, context: Contex
     (c) => !c.newCase && (c.age >= 1 || c.gap >= (c.recovery === 2 ? 3 : c.recovery === 3 ? 6 : 1))
   )
   const weak = ready
-    .filter((c) => c.recovery || c.chance >= targetRisk)
+    .filter((c) => c.recovery || c.chance >= weakRisk)
     .sort(
       (a, b) =>
         Number(b.recovery === 1) - Number(a.recovery === 1) ||
@@ -108,7 +119,7 @@ export function chooseProblem(deck: Stats, random = Math.random, context: Contex
     )[0]
   if (weak?.newMiss && weak.gap === 1) return weak.lesson
   if (fresh.length && !weak) return fresh[0].lesson
-  const reviews = ready.filter((c) => c !== weak && c.chance < targetRisk)
+  const reviews = ready.filter((c) => c !== weak && c.chance < weakRisk)
   const pool = reviews.length ? reviews : ready.length ? ready : candidates
   let review = [...pool].sort((a, b) => b.age - a.age || a.last - b.last || a.tie - b.tie)[0]
   if (mode === 'correctness') {

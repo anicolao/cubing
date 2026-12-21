@@ -58,7 +58,7 @@ export function drill(
     let current = true
     loading = true
     error = ''
-    loadDeck(owner, set, limit, run, algorithmSets)
+    loadDeck(owner, set, limit, run)
       .then((value) => {
         if (!current) return
         if (!run || (value.stats.runs.get(run)?.length ?? 0) >= results.length) deck = value.stats

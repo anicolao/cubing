@@ -1,40 +1,45 @@
-import { combine } from '../schedule.ts'
+import { variants, type Variant } from '../grading.ts'
+import { combine, practiceWindow } from '../schedule.ts'
 import type { Deck } from '../book.ts'
-import { reviewSkills, updateDeck, type Result, type Stats } from '../spaced.ts'
-import { range, read, setKey, transaction, type HistoryState } from './history.ts'
+import { observeAttempt, reviewSkills, updateDeck, type Result, type Stats } from '../spaced.ts'
+import { ensureCaseIndex, range, read, setKey, transaction, type HistoryState } from './history.ts'
 
 type Cache = { signature: string; epoch: number; after?: IDBValidKey; stats: Stats }
 type Run = { owner: string; key: string; id: string; order: number; results: Result[] }
 
-// Project each set independently. Borrow only practice observations, never
-// grades or awards, from shorter cumulative sets with unchanged cases.
-export async function loadDeck(
-  owner: string,
-  set: Deck,
-  limit: number,
-  selected: string,
-  sets: Deck[] = []
-) {
-  const result = await project(owner, set, limit, selected)
-  const sources = sets.filter(
-    (s) =>
-      s.course === set.course &&
-      s.cards.length < set.cards.length &&
-      s.cards.every((id, i) => id === set.cards[i]) &&
-      result.latest?.has(setKey(s.course, s.id))
-  )
-  for (const source of sources) {
-    const { stats } = await project(owner, source, 0, '')
-    stats.cards.forEach((card, i) => {
-      const local = result.stats.cards[i]
-      if (reviewSkills(source.cases[i]).some((key) => reviewSkills(set.cases[i]).includes(key)))
-        local.practice = combine(local.practice, card.practice)
+// Merge only scheduling evidence, after storing the set-local projection.
+// Each read is bounded even if the case appears in many overlapping sets.
+async function sharePractice(tx: IDBTransaction, owner: string, key: string, set: Deck, stats: Stats) {
+  await ensureCaseIndex(tx, owner)
+  const index = tx.objectStore('decks'),
+    rows = tx.objectStore('attempts')
+  await Promise.all(
+    set.cases.map(async (lesson, i) => {
+      const card = stats.cards[i]
+      const skills = [...new Set(reviewSkills(lesson))]
+      await Promise.all(
+        (Object.keys(variants) as Variant[]).map(async (variant) => {
+          const lists = await Promise.all(
+            skills.map((skill) =>
+              read(index.getAll(range(owner, 'case', skill, variant), practiceWindow))
+            )
+          )
+          const refs = lists.flat().filter((ref) => ref.set !== key)
+          if (!refs.length) return
+          const samples = await Promise.all(
+            refs.map(async (ref) => {
+              const row = await read(rows.get([owner, ref.id]))
+              return observeAttempt(lesson, row.attempt).sample
+            })
+          )
+          card.practice = combine(card.practice, { [variant]: samples })
+        })
+      )
     })
-  }
-  return result
+  )
 }
 
-function project(owner: string, set: Deck, limit: number, selected: string) {
+export function loadDeck(owner: string, set: Deck, limit: number, selected: string) {
   const key = setKey(set.course, set.id)
   // Rebuild projections with separate sticker badges and recount badges when the required length changes.
   const signature = JSON.stringify([
@@ -94,7 +99,8 @@ function project(owner: string, set: Deck, limit: number, selected: string) {
       if (batch.length < 100) break
     }
     if (changed) decks.put(cache, id)
-    if (!limit) return { stats: cache.stats, more: false, latest: state?.latest }
+    if (state && (state.latest.size > 1 || !state.latest.has(key)))
+      await sharePractice(tx, owner, key, set, cache.stats)
     const recent: Run[] = await read(runs.index('recent').getAll(range(...id), limit + 1))
     const visible = recent.slice(0, limit)
     const stats = cache.stats
@@ -103,6 +109,6 @@ function project(owner: string, set: Deck, limit: number, selected: string) {
       const run: Run | undefined = await read(runs.get([...id, selected]))
       if (run) stats.runs.set(selected, run.results)
     }
-    return { stats, more: recent.length > limit, latest: state?.latest }
+    return { stats, more: recent.length > limit }
   })
 }
