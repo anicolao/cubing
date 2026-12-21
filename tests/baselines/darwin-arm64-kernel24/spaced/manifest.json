@@ -56,10 +56,10 @@
       "id": "review",
       "caption": "Inspect all 20 results and the moves for a missed case",
       "image": {
-        "blobDigest": "sha256:51c6942ac31cb5b4fc069edecddc9be1fdda0d62092e9f9a91d8c16d0e4a846a",
-        "byteLength": 224265,
+        "blobDigest": "sha256:b2ab98d3e33d93ae92b40775b4e004900e018d8a203bc366f6662fd9c43a3508",
+        "byteLength": 234282,
         "width": 1240,
-        "height": 2359
+        "height": 2500
       }
     },
     {
