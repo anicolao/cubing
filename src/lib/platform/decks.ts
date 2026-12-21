@@ -99,7 +99,7 @@ export function loadDeck(owner: string, set: Deck, limit: number, selected: stri
       if (batch.length < 100) break
     }
     if (changed) decks.put(cache, id)
-    if (state && (state.latest.size > 1 || !state.latest.has(key)))
+    if (state?.latest.size && (state.latest.size > 1 || !state.latest.has(key)))
       await sharePractice(tx, owner, key, set, cache.stats)
     const recent: Run[] = await read(runs.index('recent').getAll(range(...id), limit + 1))
     const visible = recent.slice(0, limit)

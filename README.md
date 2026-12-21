@@ -110,7 +110,7 @@ The next four chapters group the 29 intermediate positions by what you see. With
 
 The eight longer cases build on those groups. Click **After 3** in case 15 to see case 21, then **After 7** to see Front Join. The count excludes opening U turns. When equally short setups exist, the course prefers R/U and offers F/U alternatives. Case 5 teaches three Right Inserts, with shorter alternatives available.
 
-Choose **Spaced repetition** from either lesson in a pair. The selected set includes that group and every earlier group. **01 · Joins** has two cases, **02 · Inserts** has four and **22 · Three Inserts** has all 41. Use **Algorithm set** to switch groups. Unchanged cases carry practice history into larger cumulative sets. Each set earns its own badges.
+Choose **Spaced repetition** from either lesson in a pair. The selected set includes that group and every earlier group. **01 · Joins** has two cases, **02 · Inserts** has four and **22 · Three Inserts** has all 41. Use **Algorithm set** to switch groups. Each case remembers recent practice across all sets that contain it, even when you return to a smaller set. Each set keeps its own reports and badges.
 
 In **CFOP essentials**, open **Train → Spaced** and choose Basic cross, Basic F2L, 2-look OLL, 2-look PLL, Triggers or Full F2L. **Full F2L** trains 41 distinct pair positions. The basic set keeps its original four cases and progress. Each session presents 20 virtual problems. With a connected cube, turn U to change sets, F to cycle grading modes and R to start. Keep yellow on top and green in front. The physical cube can be in any state.
 
@@ -151,7 +151,7 @@ Wait for the three-second countdown. Recognize the case from the cube and perfor
 
 The [scheduler](SPACED_REPETITION_REDESIGN.md) mixes difficult cases with new material and retention checks. During Correctness it looks first for actual misses, then hesitation, then slow execution. Check your badge summary for coverage and recall after a day or more.
 
-Expand a problem in **Session review** to see your turns, the matched solution (or the suggested one for a miss). **All sessions** shows per-case averages and failure counts. Reopen completed or partial sessions from **Past sessions** in the selected set. Results stay local when signed out and use private backup when signed in.
+Under **Cases to revisit**, select **Learn** to reopen a missed lesson or trigger. The list starts with the most frequently missed case in this session. Expand a problem in **Session review** to see your turns, the matched solution (or the suggested one for a miss). **All sessions** shows per-case averages and failure counts. Reopen completed or partial sessions from **Past sessions** in the selected set. Results stay local when signed out and use private backup when signed in.
 
 ## Learn CFOP triggers
 

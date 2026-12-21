@@ -19,11 +19,11 @@ A wrong sequence, a correction after a wrong move or a hint is a miss in every m
 
 ## Scheduling
 
-Aim for **roughly 30% predicted misses** while difficult cases remain. Treat this as a hypothesis to test. Reconsider the mix after every attempt. Never raise a target or force errors to meet a quota.
+Aim for **roughly 35% predicted misses** while difficult cases remain. Treat this as a hypothesis to test. Reconsider the mix after every attempt. Never raise a target or force errors to meet a quota.
 
-Suppose four of 41 cases have a 75% chance of a miss and the rest are reliable. Eight appearances of those four in a round of 20 yield about six expected misses. As each improves, concentrate on the remaining weaknesses. When none remain, probe for forgotten cases.
+Suppose four of 41 cases have a 75% chance of a miss and the rest are reliable. Nine appearances of those four in a round of 20 yield about seven expected misses. As each improves, concentrate on the remaining weaknesses. When none remain, probe for forgotten cases.
 
-- Carry unchanged cases’ learning history into larger cumulative sets. Introduce new cases early. Track each skill and sticker choice separately. Badge credit stays with the set that earned it.
+- Share practice history in both directions across all sets with the same case. Match the saved lesson ID, setup, solution, goal and grading rule against the current case and its listed alternatives. Introduce new cases early. Track each skill and sticker choice separately. Badge credit stays with the set that earned it.
 - Estimate risk from recent outcomes, time since unaided recall and success after increasing delays. Space retries with other cases. Give a quick successful retry less weight than a successful recall tomorrow.
 - Reserve opportunities for unseen and neglected cases. As misses disappear, rotate through the whole set, favouring cases with the least evidence of lasting recall.
 
@@ -46,7 +46,7 @@ When Correctness is earned, offer both suggestions for confirmation. Fast learne
 
 ## Badge meaning and next goals
 
-Default to **five perfect rounds of 20**. Rounds need not be consecutive. Learners choose the required count. Courses specify round length. Partial rounds inform scheduling only. Report coverage alongside the award without imposing another condition.
+Default to **five perfect rounds of 20**. Rounds need not be consecutive. Learners choose the required count. Courses specify round length. Partial rounds inform scheduling only. Report coverage alongside the award without imposing another condition. Group misses by case in each session report. Count a problem once even if both timing goals were missed. Link each case back to its lesson.
 
 > **Recognition · Shuffled · 1,600 ms**
 >
@@ -61,7 +61,7 @@ Highlight recent misses and gaps. With broad, sustained success, suggest a faste
 
 ## Scheduling details
 
-Use the last 12 observations per case and sticker choice. Re-evaluate measured times against the active goals for scheduling. Keep the original goals on each recorded attempt for grading. After a miss, allow at least one intervening case where possible, then widen the gap after successful retries. Elapsed days raise the priority of older cases. Every fifth problem reserves space for coverage. When both a high-risk and a low-risk review are available, weight their selection toward 30% expected risk. These estimates need validation against actual learners.
+Use the last 12 observations per case and sticker choice. Re-evaluate measured times against the active goals for scheduling. Keep the original goals on each recorded attempt for grading. After a miss, allow at least one intervening case where possible, then widen the gap after successful retries. Repeated failures keep a case in rotation even after several quick successes. Use the number of misses in the window divided by 12 as a floor for estimated risk, clearing that floor on a successful recall after at least a day. Elapsed days raise the priority of older cases. Every fifth problem reserves space for coverage. When both a high-risk and a low-risk review are available, keep 30% as the threshold for a weak case and weight selection toward 35% expected risk. These estimates need validation against actual learners.
 
 ## Validation
 

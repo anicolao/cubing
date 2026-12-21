@@ -9,12 +9,13 @@ import {
   timedTurn,
   executionSpeed,
   sessionMean,
+  missedCases,
   type Stats,
   type Drill
 } from '../src/lib/spaced.ts'
 import { assess, badgeKey, coverage, estimate, plan, day } from '../src/lib/badges.ts'
 import { gradingModes, type Grading, type Variant } from '../src/lib/grading.ts'
-import { observe } from '../src/lib/schedule.ts'
+import { observe, combine } from '../src/lib/schedule.ts'
 import { quarters } from '../src/lib/sequence.ts'
 import { newReview, reviewTurn } from '../src/lib/review.ts'
 import { apply, reached, move, faces } from '../src/lib/cube.ts'
@@ -535,4 +536,53 @@ test('A quick correction stays due sooner than recall a day later, and overdue c
   assert.equal(chooseProblem(deck, first, { now: at }), 1)
   deck.cards[3].practice.plain = [{ ...right, at: 0 }]
   assert.equal(chooseProblem(deck, first, { now: at }), 3)
+})
+
+test('Only the twelve most recent observations per sticker choice affect the shared schedule', () => {
+  const samples = Array.from({ length: 24 }, (_, i) => ({ at: i, failed: i < 12 }))
+  const local = { plain: samples.filter((s) => s.at % 2), masked: [samples[0]] }
+  const merged = combine(local, { plain: samples.filter((s) => !(s.at % 2)).reverse() })
+  assert.deepEqual(merged.plain, samples.slice(12))
+  assert.deepEqual(merged.masked, local.masked)
+  assert.equal(local.plain[0].at, 1)
+})
+
+test('Missed cases count each problem once, including dual timing failures and hints', () => {
+  const attempts = [drill(1, 0), drill(2, 1, 600, 2000), drill(3, 1, 500, 2000), drill(4, 0)]
+  for (const a of attempts) Object.assign(a.spaced, { grading: 'combined', challenge, badgeGoal: 1 })
+  attempts[0].spaced.assisted = true
+  const row = buildDeck(attempts, 1).runs.get(run)!
+  assert.deepEqual(missedCases(row), [
+    [1, 2],
+    [0, 1]
+  ])
+  assert.deepEqual(missedCases(row.slice(-1)), [])
+})
+
+test('Several misses in a short burst still outweigh hesitation after quick successful retries', () => {
+  const deck = buildDeck([], 1)
+  const ok = { at: 100, failed: false, recognition: 500, tps: 2 }
+  deck.cards.forEach((c) => (c.practice.plain = [ok]))
+  deck.cards[0].practice.plain = [{ ...ok, recognition: 2000 }]
+  deck.cards[2].practice.plain = Array.from({ length: 12 }, (_, i) => ({
+    ...ok,
+    at: 100 + i,
+    failed: i < 4
+  }))
+  deck.cards[3].practice.plain = [{ ...ok, at: 115 }]
+  const select = (now: number) => chooseProblem(deck, first, { now, targets: { ms: 900 }, position: 1 })
+  assert.equal(select(120), 2)
+  deck.cards[2].practice.plain.push({ ...ok, at: day + 200 })
+  assert.equal(select(day + 200), 0)
+})
+
+test('Switching sets keeps the retry gap and switching sticker choice starts with its own history', () => {
+  const deck = buildDeck([], 1)
+  for (const [i, card] of deck.cards.entries()) card.practice.masked = [{ at: i + 1, failed: i === 3 }]
+  const options = { variant: 'masked' as const, now: 10, position: 0 }
+  const firstReview = chooseProblem(deck, first, options)
+  assert.notEqual(firstReview, 3)
+  deck.cards[firstReview].practice.masked!.push({ at: 5, failed: false })
+  assert.equal(chooseProblem(deck, first, options), 3)
+  assert.equal(chooseProblem(deck, first, { ...options, variant: 'plain' }), 0)
 })
