@@ -6,18 +6,18 @@
       "id": "sets",
       "caption": "Select Basic F2L with the cube",
       "image": {
-        "blobDigest": "sha256:ea5493461188f2e35bc00f3c1653cde6e82396b58d134f14cc288765e2f3e3d7",
-        "byteLength": 143840,
+        "blobDigest": "sha256:0ab81b31279272289b9b241267b162da52e707ad11b6b7b2a4d6b153bdc276af",
+        "byteLength": 154122,
         "width": 1240,
-        "height": 938
+        "height": 1054
       }
     },
     {
       "id": "ready",
       "caption": "Start with R and ignore a turn during the countdown",
       "image": {
-        "blobDigest": "sha256:774cf69dd1e5ecd8970ddc8d51138dc8e6f7180e487fdfefd6a2c2ed9f4a37bf",
-        "byteLength": 199719,
+        "blobDigest": "sha256:20ad3384380cdcb582ffe7d6a9c381b60ffd99ef913560d45815010f1312707e",
+        "byteLength": 201378,
         "width": 1240,
         "height": 920
       }
@@ -26,18 +26,18 @@
       "id": "recognize",
       "caption": "Reveal the case without a name or solution",
       "image": {
-        "blobDigest": "sha256:2b0d583cb7ce8e151b6e57dc50377557696f669888370dd76c1622bbdf6facce",
-        "byteLength": 245913,
+        "blobDigest": "sha256:1d54b774d7e5ed47f6b1aae0d606ac7d764bc6e71b58ee3432ea458052945f3a",
+        "byteLength": 247551,
         "width": 1240,
         "height": 920
       }
     },
     {
       "id": "solved",
-      "caption": "See the time to first turn and the time between turns",
+      "caption": "Confirm a correct solution at any speed",
       "image": {
-        "blobDigest": "sha256:7d4274d2cfb7a99c8a362118b61917bceb2450f1a5889cc8242cc10932cbd23f",
-        "byteLength": 214116,
+        "blobDigest": "sha256:a3b6c95c9ef64dd38018ade41cf196f039135c7ec6e908df61e78473b89e70b6",
+        "byteLength": 210040,
         "width": 1240,
         "height": 920
       }
@@ -46,8 +46,8 @@
       "id": "correct",
       "caption": "Undo a wrong move and keep the failure",
       "image": {
-        "blobDigest": "sha256:a53d7e849df0efb41256caf84bda755cef274029acef29b25857df06bfb1f5d2",
-        "byteLength": 246306,
+        "blobDigest": "sha256:eb1dab6c6c9712d33ccfe75b7c7ce90a115d5ba01214dfc2967a6fc671ffe494",
+        "byteLength": 247701,
         "width": 1240,
         "height": 920
       }
@@ -56,20 +56,20 @@
       "id": "review",
       "caption": "Inspect all 20 results and the moves for a missed case",
       "image": {
-        "blobDigest": "sha256:2d16ed403a469196c36f611d97206ee1a1b6cd3606ef8917a2e95456de41a67b",
-        "byteLength": 236133,
+        "blobDigest": "sha256:51c6942ac31cb5b4fc069edecddc9be1fdda0d62092e9f9a91d8c16d0e4a846a",
+        "byteLength": 224265,
         "width": 1240,
-        "height": 2371
+        "height": 2359
       }
     },
     {
       "id": "cumulative",
       "caption": "Restore the set and inspect its running averages on a phone",
       "image": {
-        "blobDigest": "sha256:1b48fa026cc0da71cb34bda18440db8a197294d8f0581100d88854b69a850aa4",
-        "byteLength": 162349,
+        "blobDigest": "sha256:110026cb68a554fcbf13f3eb954db7a2221ef5b62a33165636fcf1dd8919bf0b",
+        "byteLength": 173179,
         "width": 390,
-        "height": 1957
+        "height": 2091
       }
     }
   ]
