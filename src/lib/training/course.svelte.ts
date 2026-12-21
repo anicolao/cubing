@@ -55,6 +55,20 @@ export class Course {
     const stage = this.content.courses.findIndex((c) => c.some((l) => l.id === step))
     return stage < 0 ? [0, 0] : [stage, this.content.courses[stage].findIndex((c) => c.id === step)]
   }
+  relearn(source: Content, id: string) {
+    if (source.courses.some((group) => group.some((l) => l.id === id))) {
+      if (source !== this.content) {
+        this.resume = { content: this.content, stage: this.stage, index: this.index }
+        this.content = source
+      }
+      this.choose(...this.address(id))
+      return
+    }
+    for (const [index, t] of this.triggers.entries()) {
+      const part = t.steps.findIndex((s) => s.lesson.id === id)
+      if (t.origin.book.id === source.book.id && part >= 0) return this.selectTrigger(index, part)
+    }
+  }
   choose = (stage: number, index = 0) => {
     this.triggerIndex = -1
     this.stage = stage

@@ -145,6 +145,23 @@ export function executionSpeed(turns: Turn[], freeFace?: string) {
   return { tps: (1000 * (turns.length - first - 1)) / span }
 }
 
+export function observeAttempt(lesson: Lesson, { turns, start, spaced, occurredAtMs }: Drill) {
+  const failed = spaced.assisted || !matchedAnswer(lesson, start, turns)
+  const recognition = failed ? undefined : turns[0].time
+  const { tps, invalid } = failed ? {} : executionSpeed(turns, lesson.freeFace)
+  return { sample: { at: occurredAtMs ?? 0, failed, recognition, tps }, invalid }
+}
+
+export function missedCases(results: Result[]) {
+  const counts = new Map<number, number>()
+  for (const r of results)
+    if (r.failed || r.invalidTiming || r.slowExecution || r.slowRecognition) {
+      const id = r.attempt.lesson
+      counts.set(id, (counts.get(id) ?? 0) + 1)
+    }
+  return [...counts.entries()].sort((a, b) => b[1] - a[1])
+}
+
 export function sessionMean(row: Result[], field: keyof Measures) {
   const values = row.flatMap((r) => (r[field] === undefined ? [] : [r[field]]))
   return values.length ? values.reduce((a, b) => a + b, 0) / values.length : undefined
@@ -189,14 +206,12 @@ export function updateDeck(records: Attempt[], set: Deck, previous?: Stats): Sta
   const count = previous?.count ?? 0
   for (const [offset, attempt] of attempts.entries()) {
     const i = count + offset
-    const { lesson, turns, spaced } = attempt
+    const { lesson, spaced } = attempt
     const card = cards[lesson]
 
-    const failed = spaced.assisted || !matchedAnswer(set.cases[lesson], attempt.start, turns)
+    const { sample, invalid } = observeAttempt(set.cases[lesson], attempt)
+    const { failed, recognition, tps } = sample
     const mode = gradingOf(spaced)
-    const recognition = failed ? undefined : turns[0].time
-    const speed = failed ? {} : executionSpeed(turns, set.cases[lesson].freeFace)
-    const tps = speed.tps
     const target = spaced.challenge
     // Preserve grades in old reports, but never use the moving time threshold
     // to evaluate a new challenge.
@@ -212,7 +227,7 @@ export function updateDeck(records: Attempt[], set: Deck, previous?: Stats): Sta
     const invalidTiming =
       !failed &&
       !old &&
-      ((timed(mode, 'execution') && (!!speed.invalid || !target?.tps)) ||
+      ((timed(mode, 'execution') && (!!invalid || !target?.tps)) ||
         (timed(mode, 'recognition') && !target?.ms))
     const result: Result = {
       attempt,
@@ -228,12 +243,7 @@ export function updateDeck(records: Attempt[], set: Deck, previous?: Stats): Sta
     runs.set(spaced.run, row)
     card.last = i
     card.count++
-    card.practice = observe(card.practice, variantOf(spaced), {
-      at: attempt.occurredAtMs ?? 0,
-      failed,
-      recognition,
-      tps
-    })
+    card.practice = observe(card.practice, variantOf(spaced), sample)
     if (failed) card.failures++
     else {
       if (slowRecognition) card.slowRecognition++

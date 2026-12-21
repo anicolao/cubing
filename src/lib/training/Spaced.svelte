@@ -29,6 +29,7 @@
     answersFor,
     listed,
     matchedAnswer,
+    missedCases,
     perfectSession,
     sessionMean,
     type Result
@@ -36,6 +37,7 @@
   interface Props {
     training?: Record<string, TrainingOptions>
     configure: (id: string, options: TrainingOptions) => void
+    learn: (id: string) => void
     initialShuffle: boolean
     content: Content
     records: HistoryState
@@ -48,6 +50,7 @@
   let {
     training,
     configure,
+    learn,
     initialShuffle,
     content,
     records,
@@ -155,6 +158,7 @@
       return 'Correct · TPS skipped'
     return 'On pace'
   }
+  const missed = $derived(missedCases(results))
   const correct = $derived(results.filter((r) => !r.failed))
   const hasRecognition = $derived(deck.average?.recognition !== undefined)
   const hasExecution = $derived(deck.average?.tps !== undefined)
@@ -399,6 +403,19 @@
             Slow execution <b>{correct.filter((r) => r.slowExecution).length}</b>
           </span>{/if}
       </div>
+      {#if missed.length}
+        <div class="misses" role="group" aria-label="Cases to revisit">
+          <h3>Cases to revisit</h3>
+          {#each missed as [index, count]}
+            {@const item = set.cases[index]}
+            <button onclick={() => learn(item.id)}>
+              <strong>{facing().cue(item.title)}</strong>
+              <span>{count} {count === 1 ? 'miss' : 'misses'}</span>
+              <b>Learn <ChevronRight size={14} /></b>
+            </button>
+          {/each}
+        </div>
+      {/if}
       <p>
         Wrong moves and hints exclude both measurements. TPS excludes opening alignment and single turns.
         {#if grade === 'correctness'}Only moves affect this grade.{/if}
@@ -613,6 +630,43 @@
     color: var(--text);
     font: 600 22px var(--display);
     margin-top: 4px;
+  }
+  .misses {
+    margin: 16px 0;
+    padding: 12px 14px 6px;
+    border-radius: 12px;
+    background: #101620;
+  }
+  .misses h3 {
+    font-size: 14px;
+    margin: 0 0 4px;
+  }
+  .misses button {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    width: 100%;
+    padding: 12px 0;
+    gap: 10px;
+    border: 0;
+    border-top: 1px solid var(--line);
+    border-radius: 0;
+    background: transparent;
+    font-size: 13px;
+    text-align: left;
+  }
+  .misses strong {
+    overflow-wrap: anywhere;
+  }
+  .misses span {
+    color: #ffb09e;
+  }
+  .misses b {
+    display: flex;
+    align-items: center;
+    color: var(--mint);
+  }
+  .misses button:hover strong {
+    text-decoration: underline;
   }
   .grade {
     display: flex;
