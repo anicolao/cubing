@@ -3,7 +3,7 @@
   import { orientation } from '../ui/orientation.ts'
   import type { Playback } from '../ui/playback.svelte.ts'
   import type { Course } from './course.svelte.ts'
-  import { yPrime } from '../grip.ts'
+  import { yPrime, yPrimeTitle } from '../grip.ts'
   import { moveGroups } from './moveGroups.ts'
 
   const facing = orientation()
@@ -24,7 +24,7 @@
     return parts.map((part) => ({
       ...part,
       moves: part.moves.map(yPrime.relative),
-      name: part.name?.replace(/^Front /, 'Back-right ')
+      name: part.name && yPrimeTitle(part.name)
     }))
   })
   const cursor = $derived(player?.state.cursor)

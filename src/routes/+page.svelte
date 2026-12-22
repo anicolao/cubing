@@ -1,6 +1,6 @@
 <script lang="ts">
   import { recording } from '../lib/platform/recording.ts'
-  import { grip, yPrime } from '../lib/grip.ts'
+  import { demoNotation, grip, yPrime, yPrimeTitle } from '../lib/grip.ts'
   import { provideOrientation } from '../lib/ui/orientation.ts'
   import { viewState } from '../lib/phase.ts'
   import Orientation from '../lib/pairing/Orientation.svelte'
@@ -304,6 +304,7 @@
   const regrip = $derived(
     !physical && (view === 'Learn' || training || reviewing) && lesson.rotated ? yPrime : undefined
   )
+  const lessonTitle = $derived(regrip ? yPrimeTitle(lesson.title) : lesson.title)
   const locked = $derived(
     robotOpen ||
       (view === 'Spaced' && !!trainer?.active()) ||
@@ -423,7 +424,11 @@
     }
     // The radio already sent a turn relative to the original centres. Only virtual
     // inputs name faces in the displayed frame.
-    if (regrip && !bluetooth) token = regrip.absolute(token)
+    if (regrip) {
+      if (guided || (training && session.done)) {
+        if (bluetooth) token = regrip.relative(token)
+      } else if (!bluetooth) token = regrip.absolute(token)
+    }
     if (reviewing) {
       if (device && !bluetooth && !rooms.collaborating) return
       if (unit && bluetooth && review.cursor === moves.length && token === 'L') return advance(1)
@@ -602,7 +607,7 @@
               ? viewState(position, facing.view)
               : viewState(position, regrip?.view).map((c) => facing.palette[c])
             ).join(''),
-            title: physical ? 'Physical solve' : lesson.title,
+            title: physical ? 'Physical solve' : lessonTitle,
             status: training
               ? interrupted
                 ? 'Interrupted'
@@ -931,7 +936,7 @@
                   </button>
                 </div>
               </div>
-              <h2>{displayed.cue(lesson.title)}</h2>
+              <h2>{displayed.cue(lessonTitle)}</h2>
               {#if !training && !reviewing && completed.has(lesson.id) && recommended}
                 <button class="link" onclick={() => choose(...course.address(recommended?.id))}>
                   Continue · {displayed.cue(recommended.title)}<ChevronRight size={15} />
@@ -967,9 +972,7 @@
                   }}
                 >
                   {#each demonstrations(stages[stage].steps[index]) as demo, i}
-                    <option value={i}>
-                      {i + 1} · {demo.rotated ? "y' " + demo.moves.map(yPrime.relative).join(' ') : demo.moves.join(' ')}
-                    </option>
+                    <option value={i}>{i + 1} · {demoNotation(demo)}</option>
                   {/each}
                 </select>
               {/if}

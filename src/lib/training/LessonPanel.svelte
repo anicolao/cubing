@@ -1,5 +1,6 @@
 <script lang="ts">
   import MoveSequence from './MoveSequence.svelte'
+  import { yPrimeTitle } from '../grip.ts'
   import { orientation } from '../ui/orientation.ts'
   const facing = orientation()
   import { Lightbulb, Play, ArrowRight } from '@lucide/svelte'
@@ -78,7 +79,7 @@
         aria-pressed={cursor === point.at}
         onclick={() => player.step(point.at)}
       >
-        <ArrowRight size={14} />After {point.at - free} · {course.lesson.rotated ? 'Back-right Join' : facing().cue(point.lesson.title)}
+        <ArrowRight size={14} />After {point.at - free} · {facing().cue(course.lesson.rotated ? yPrimeTitle(point.lesson.title) : point.lesson.title)}
       </button>
     {/each}
   {/if}

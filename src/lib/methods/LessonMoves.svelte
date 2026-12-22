@@ -218,6 +218,10 @@
       <input type="checkbox" bind:checked={step.flexibleInsert} />
       In Spaced, allow any U turns that solve the final three-move insert
     </label>
+    <label>
+      <input type="checkbox" bind:checked={step.showYPrime} />
+      Offer a y′ demonstration for F/U solutions
+    </label>
   {/if}
 </div>
 

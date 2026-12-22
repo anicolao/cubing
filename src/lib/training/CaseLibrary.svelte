@@ -1,7 +1,8 @@
 <script lang="ts">
   import { Check, ChevronRight } from '@lucide/svelte'
   import { findAlgorithms } from '../algorithms.ts'
-  import { lessonFocus, startingMoves } from '../book.ts'
+  import { demoNotation, yPrime, yPrimeTitle } from '../grip.ts'
+  import { demonstrations, lessonFocus, startingMoves } from '../book.ts'
   import LibraryGrid from '../ui/LibraryGrid.svelte'
   import LibraryView from '../ui/LibraryView.svelte'
   import { orientation } from '../ui/orientation.ts'
@@ -24,11 +25,13 @@
     courses.flatMap((cases, i) =>
       cases.map((lesson) => ({
         id: lesson.id,
-        title: lesson.title,
+        title: lesson.rotated ? yPrimeTitle(lesson.title) : lesson.title,
         category: stages[i].title,
-        notation: lesson.moves.join(' '),
+        notation: demoNotation(lesson),
         group: lesson.group,
-        alternatives: lesson.alternatives,
+        alternatives: lesson.showYPrime
+          ? demonstrations(lesson).map((demo) => demoNotation(demo).split(' '))
+          : lesson.alternatives,
         chapter: stages[i].id,
         lesson
       }))
@@ -64,7 +67,8 @@
       masked
       preview={({ lesson }) => ({
         setup: startingMoves(lesson),
-        answer: lesson.moves,
+        view: lesson.rotated ? yPrime.view : undefined,
+        answer: lesson.rotated ? lesson.moves.map(yPrime.relative) : lesson.moves,
         mask: lessonFocus(lesson, book.method)
       })}
     />
