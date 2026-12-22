@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { yPrimeTitle } from '../grip.ts'
   import { orientation } from '../ui/orientation.ts'
   const facing = orientation()
   import { Check } from '@lucide/svelte'
@@ -81,7 +82,7 @@
           <optgroup label={group.name}>
             {#each group.cases as item}
               <option value={courses[stage].indexOf(item)}>
-                {completed.has(item.id) ? '✓ ' : ''}{facing().cue(item.title)}
+                {completed.has(item.id) ? '✓ ' : ''}{facing().cue(item.rotated ? yPrimeTitle(item.title) : item.title)}
               </option>
             {/each}
           </optgroup>
