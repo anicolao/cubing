@@ -52,3 +52,8 @@ export function grip(code = defaultGrip) {
 
 // y′ leaves U on top and brings the original F to the right.
 export const yPrime = grip('UL')
+export const demoNotation = ({ moves, rotated }: { moves: string[]; rotated?: boolean }) =>
+  rotated ? "y' " + moves.map(yPrime.relative).join(' ') : moves.join(' ')
+export const yPrimeTitle = (title: string) =>
+  title.replace(/\bU[RFLB]\b/g, (slot) => 'U' + yPrime.relative(slot[1]))
+    .replace(/\bFront (Join|Insert)\b/g, 'Back-right $1')

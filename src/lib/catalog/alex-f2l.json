@@ -106,7 +106,7 @@
           "flexibleInsert": true,
           "review": "through-16",
           "group": "03 · Beside · white up",
-          "tip": "Corner at UFR with white facing up. Edge at UR (green up). White is up. Aim for different colours on top so you can join the pieces. The edge shows green, so turn R to bring orange up. U2 takes the corner clear across the top. Restore the edge with R′, then U′ puts it at UB for Right Join.",
+          "tip": "Corner at UFR with white facing up. Edge at UR (green up). Aim for different colours on top so you can join the pieces. The edge shows green, so turn R to bring orange up. U2 takes the corner clear across the top. Restore the edge with R′, then U′ puts it at UB for Right Join.",
           "guide": "Route · R U2 R′ → U′ → Right Join. Mirror position · 16m.",
           "moves": ["R", "U2", "R'", "U'", "R", "U", "R'"]
         },
@@ -119,7 +119,7 @@
           "flexibleInsert": true,
           "review": "through-16",
           "group": "03 · Beside · white up",
-          "tip": "Corner at UFR with white facing up. Edge at UF (orange up). White is up and the edge shows orange. Turn F′ to bring green up on the corner. U2 takes it clear across the top. Restore the edge with F, then U puts it at UL for Front Join.",
+          "tip": "Corner at UFR with white facing up. Edge at UF (orange up). Turn F′ to bring green up on the corner. U2 takes it clear across the top. Restore the edge with F, then U puts it at UL for Front Join.",
           "guide": "Route · F′ U2 F → U → Front Join. Mirror position · 16.",
           "moves": ["F'", "U2", "F", "U", "F'", "U'", "F"]
         },
@@ -218,7 +218,7 @@
           "flexibleInsert": true,
           "review": "through-21",
           "group": "07 · Apart · white up, join",
-          "tip": "Corner at UFR with white facing up. Edge at UB (orange up). With white up, turn the corner so green faces up while the edge shows orange. For the shortest route, U2 moves the edge to the front. Right Join twists the corner and leaves the edge at UL for Front Join.",
+          "tip": "Corner at UFR with white facing up. Edge at UB (orange up). Aim for green on the corner and orange on the edge. On the mixed route, U2 moves the edge to the front. Right Join twists the corner and leaves the edge at UL. On the F/U route, Front Insert twists the corner first, then U2 brings the edge to UL.",
           "guide": "Compare three routes in Preferred algorithm. The mixed route takes six counted turns after a free U2. For F/U, use Front Insert → U2 → Front Join. Try the same seven turns after y′ to use R/U at the back right. Does the regrip save you time? Mirror position · 21m.",
           "moves": ["U2", "R", "U", "R'", "F'", "U'", "F"],
           "setup": ["F'", "U", "F", "U2", "F'", "U'", "F"],
@@ -236,7 +236,7 @@
           "flexibleInsert": true,
           "review": "through-21",
           "group": "07 · Apart · white up, join",
-          "tip": "Corner at UFR with white facing up. Edge at UL (green up). With white up and green on the edge, bring orange up with R. Complete Right Insert to turn the corner, then U2 brings the edge from the front to the back for Right Join.",
+          "tip": "Corner at UFR with white facing up. Edge at UL (green up). Aim for orange on the corner and green on the edge. Right Insert brings orange up, then U2 moves the edge from the front to the back for Right Join. For the mixed route, do U2 first and twist the corner with Front Join.",
           "guide": "Right Insert → U2 → Right Join keeps both hands in place. For one fewer counted turn, start with a free U2 and use Front Join → Right Join. Compare your times. Mirror position · 21.",
           "moves": ["R", "U'", "R'", "U2", "R", "U", "R'"],
           "setup": ["R", "U'", "R'", "U2", "R", "U", "R'"],
@@ -253,7 +253,7 @@
           "flexibleInsert": true,
           "review": "through-22",
           "group": "08 · Apart · white up, insert",
-          "tip": "Corner at UFR with white facing up. Edge at UB (green up). The edge shows green, unlike case 21. Make a matching pair. U brings the edge to UR, R hides it and U2 brings the corner alongside. R′ pairs them with green up. U sets up Right Insert.",
+          "tip": "Corner at UFR with white facing up. Edge at UB (green up). Unlike case 21, make a matching pair. U brings the edge to UR, R hides it and U2 brings the corner alongside. R′ pairs them with green up. U sets up Right Insert.",
           "guide": "Route · R U2 R′ → U → Right Insert. Mirror position · 22m.",
           "moves": ["U", "R", "U2", "R'", "U", "R", "U'", "R'"]
         },
@@ -266,7 +266,7 @@
           "flexibleInsert": true,
           "review": "through-22",
           "group": "08 · Apart · white up, insert",
-          "tip": "Corner at UFR with white facing up. Edge at UL (orange up). The edge shows orange, unlike case 21m. U′ brings the edge to UF, F′ hides it and U2 brings the corner alongside. F pairs them with orange up. U′ sets up Front Insert.",
+          "tip": "Corner at UFR with white facing up. Edge at UL (orange up). Unlike case 21m, make a matching pair. U′ brings the edge to UF, F′ hides it and U2 brings the corner alongside. F pairs them with orange up. U′ sets up Front Insert.",
           "guide": "Route · F′ U2 F → U′ → Front Insert. Mirror position · 22.",
           "moves": ["U'", "F'", "U2", "F", "U'", "F'", "U", "F"]
         },
@@ -342,7 +342,7 @@
           "flexibleInsert": true,
           "review": "through-17",
           "group": "11 · Apart · edge to the side",
-          "tip": "Corner at UFR with white facing front. Edge at UL (green up). Both stickers show green, just like case 19. Hide the corner with U′ R. This time the edge starts at the front after you hide the corner, so use U2 to reach the back. R′ pairs them and U2 sets up Right Insert.",
+          "tip": "Corner at UFR with white facing front. Edge at UL (green up). Both stickers show green, just like case 19. Hide the corner with U′ R. This time the edge needs U2 to get from the front to the back. R′ pairs them and U2 sets up Right Insert.",
           "guide": "Route · R U2 R′ → U2 → Right Insert. Mirror position · 17m.",
           "moves": ["U'", "R", "U2", "R'", "U2", "R", "U'", "R'"]
         },

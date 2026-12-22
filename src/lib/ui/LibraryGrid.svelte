@@ -4,6 +4,7 @@
   import { Check, ChevronLeft, ChevronRight } from '@lucide/svelte'
   import type { Algorithm } from '../algorithms.ts'
   import { apply, solved, validPrefix } from '../cube.ts'
+  import { viewState } from '../phase.ts'
   import { focusSet } from '../focus.ts'
   import { followMove, observeGrid } from './grid.ts'
   import { playback } from './playback.svelte.ts'
@@ -22,7 +23,7 @@
     selected: string
     fits?: Set<string>
     completed?: Set<string>
-    preview: (a: T) => { setup: string[]; answer: string[]; mask: string }
+    preview: (a: T) => { setup: string[]; answer: string[]; mask: string; view?: number[] }
     open: (id: string) => void
     masked: boolean
   } = $props()
@@ -43,11 +44,11 @@
 
   const cards = $derived(
     items.slice(start, end).map((a) => {
-      const { setup, answer, mask } = preview(a)
+      const { setup, answer, mask, view } = preview(a)
       return {
         a,
         answer,
-        initial: apply(validPrefix(setup)),
+        initial: viewState(apply(validPrefix(setup)), view),
         focus: masked ? focusSet(mask) : undefined
       }
     })
