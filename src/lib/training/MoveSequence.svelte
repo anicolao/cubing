@@ -3,6 +3,7 @@
   import { orientation } from '../ui/orientation.ts'
   import type { Playback } from '../ui/playback.svelte.ts'
   import type { Course } from './course.svelte.ts'
+  import { yPrime } from '../grip.ts'
   import { moveGroups } from './moveGroups.ts'
 
   const facing = orientation()
@@ -17,9 +18,15 @@
     player?: Playback
     progress?: number
   } = $props()
-  const groups = $derived(
-    moveGroups(course.source, course.lesson, moves, course.trigger, course.triggers)
-  )
+  const groups = $derived.by(() => {
+    const parts = moveGroups(course.source, course.lesson, moves, course.trigger, course.triggers)
+    if (!course.lesson.rotated) return parts
+    return parts.map((part) => ({
+      ...part,
+      moves: part.moves.map(yPrime.relative),
+      name: part.name?.replace(/^Front /, 'Back-right ')
+    }))
+  })
   const cursor = $derived(player?.state.cursor)
 </script>
 

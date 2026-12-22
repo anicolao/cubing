@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "id": "alex-f2l",
-  "version": "2",
+  "version": "3",
   "title": "Alex's F2L",
   "credits": "Alex’s F2L. The 41 positions use Jessica Fridrich’s numbering, with m for a mirror. The first U turns are free. Learn four triggers, recognise the relationship between the pieces and build longer solutions from earlier cases. https://ws2.binghamton.edu/fridrich/Mike/middle.html",
   "method": {
@@ -106,8 +106,8 @@
           "flexibleInsert": true,
           "review": "through-16",
           "group": "03 · Beside · white up",
-          "tip": "Corner at UFR with white facing up. Edge at UR (green up).",
-          "guide": "Route · R U2 R′ → U′ → Right Join. White points up. Find the edge next to the corner. Mirror position · 16m.",
+          "tip": "Corner at UFR with white facing up. Edge at UR (green up). White is up. Aim for different colours on top so you can join the pieces. The edge shows green, so turn R to bring orange up. U2 takes the corner clear across the top. Restore the edge with R′, then U′ puts it at UB for Right Join.",
+          "guide": "Route · R U2 R′ → U′ → Right Join. Mirror position · 16m.",
           "moves": ["R", "U2", "R'", "U'", "R", "U", "R'"]
         },
         {
@@ -119,8 +119,8 @@
           "flexibleInsert": true,
           "review": "through-16",
           "group": "03 · Beside · white up",
-          "tip": "Corner at UFR with white facing up. Edge at UF (orange up).",
-          "guide": "Route · F′ U2 F → U → Front Join. White points up. Find the edge next to the corner. Mirror position · 16.",
+          "tip": "Corner at UFR with white facing up. Edge at UF (orange up). White is up and the edge shows orange. Turn F′ to bring green up on the corner. U2 takes it clear across the top. Restore the edge with F, then U puts it at UL for Front Join.",
+          "guide": "Route · F′ U2 F → U → Front Join. Mirror position · 16.",
           "moves": ["F'", "U2", "F", "U", "F'", "U'", "F"]
         },
         {
@@ -132,8 +132,8 @@
           "flexibleInsert": true,
           "review": "through-14",
           "group": "04 · Beside · matching tops",
-          "tip": "Corner at UFR with white facing front. Edge at UF (green up).",
-          "guide": "Route · Front Insert → U2 → Right Join. The white sticker and the edge share a side. Mirror position · 14m.",
+          "tip": "Corner at UFR with white facing front. Edge at UF (green up). Both top stickers are green. To set up a Join, twist the corner so orange faces up. Start with F′, then U takes the corner just far enough away to restore the edge with F. U2 puts the edge at UB for Right Join.",
+          "guide": "Route · Front Insert → U2 → Right Join. Mirror position · 14m.",
           "moves": ["F'", "U", "F", "U2", "R", "U", "R'"]
         },
         {
@@ -145,8 +145,8 @@
           "flexibleInsert": true,
           "review": "through-14",
           "group": "04 · Beside · matching tops",
-          "tip": "Corner at UFR with white facing right. Edge at UR (orange up).",
-          "guide": "Route · Right Insert → U2 → Front Join. The white sticker and the edge share a side. Mirror position · 14.",
+          "tip": "Corner at UFR with white facing right. Edge at UR (orange up). Both top stickers are orange. Start with R to bring green up on the corner. U′ takes it out of the way so R′ can restore the edge. U2 puts the edge at UL for Front Join.",
+          "guide": "Route · Right Insert → U2 → Front Join. Mirror position · 14.",
           "moves": ["R", "U'", "R'", "U2", "F'", "U'", "F"]
         },
         {
@@ -158,8 +158,8 @@
           "flexibleInsert": true,
           "review": "through-12",
           "group": "05 · Beside · mismatched tops",
-          "tip": "Corner at UFR with white facing front. Edge at UR (orange up).",
-          "guide": "Route · R U2 R′ → U → Front Join. White faces away from the edge. Compare the two different colours on top. Mirror position · 12m.",
+          "tip": "Corner at UFR with white facing front. Edge at UR (orange up). The top colours already differ. Keep the corner’s orientation by hiding it with U′ R. U2 brings the edge from the back to the front of the middle slice. R′ restores the corner, then U sets up Front Join.",
+          "guide": "Route · R U2 R′ → U → Front Join. Mirror position · 12m.",
           "moves": ["U'", "R", "U2", "R'", "U", "F'", "U'", "F"]
         },
         {
@@ -171,8 +171,8 @@
           "flexibleInsert": true,
           "review": "through-12",
           "group": "05 · Beside · mismatched tops",
-          "tip": "Corner at UFR with white facing right. Edge at UF (green up).",
-          "guide": "Route · F′ U2 F → U′ → Right Join. White faces away from the edge. Compare the two different colours on top. Mirror position · 12.",
+          "tip": "Corner at UFR with white facing right. Edge at UF (green up). The top colours already differ. Hide the corner with U F′ to preserve its orientation. U2 takes the edge from the left to the right. F restores the corner, then U′ sets up Right Join.",
+          "guide": "Route · F′ U2 F → U′ → Right Join. Mirror position · 12.",
           "moves": ["U", "F'", "U2", "F", "U'", "R", "U", "R'"]
         },
         {
@@ -184,8 +184,8 @@
           "flexibleInsert": true,
           "review": "through-13",
           "group": "06 · Beside · white by edge",
-          "tip": "Corner at UFR with white facing front. Edge at UF (orange up).",
-          "guide": "Route · Front Insert → U′ → Front Join. White faces the edge. The two top stickers are different colours. Mirror position · 13m.",
+          "tip": "Corner at UFR with white facing front. Edge at UF (orange up). The top colours differ and white faces the edge. Hide the corner with U F′. The edge only needs U to move from the left to the back. Bring the corner up with F, then U′ sets up Front Join.",
+          "guide": "Route · Front Insert → U′ → Front Join. Mirror position · 13m.",
           "moves": ["U", "F'", "U", "F", "U'", "F'", "U'", "F"]
         },
         {
@@ -197,8 +197,8 @@
           "flexibleInsert": true,
           "review": "through-13",
           "group": "06 · Beside · white by edge",
-          "tip": "Corner at UFR with white facing right. Edge at UR (green up).",
-          "guide": "Route · Right Insert → U → Right Join. White faces the edge. The two top stickers are different colours. Mirror position · 13.",
+          "tip": "Corner at UFR with white facing right. Edge at UR (green up). The top colours differ and white faces the edge. Hide the corner with U′ R. The edge only needs U′ to move from the back to the left. Bring the corner up with R′, then U sets up Right Join.",
+          "guide": "Route · Right Insert → U → Right Join. Mirror position · 13.",
           "moves": ["U'", "R", "U'", "R'", "U", "R", "U", "R'"]
         }
       ]
@@ -218,10 +218,14 @@
           "flexibleInsert": true,
           "review": "through-21",
           "group": "07 · Apart · white up, join",
-          "tip": "Corner at UFR with white facing up. Edge at UB (orange up).",
-          "guide": "Route · Right Join → Front Join. White points up. Compare the edge with case 22. Its top sticker is the other colour. Mirror position · 21m.",
+          "tip": "Corner at UFR with white facing up. Edge at UB (orange up). With white up, turn the corner so green faces up while the edge shows orange. For the shortest route, U2 moves the edge to the front. Right Join twists the corner and leaves the edge at UL for Front Join.",
+          "guide": "Compare three routes in Preferred algorithm. The mixed route takes six counted turns after a free U2. For F/U, use Front Insert → U2 → Front Join. Try the same seven turns after y′ to use R/U at the back right. Does the regrip save you time? Mirror position · 21m.",
           "moves": ["U2", "R", "U", "R'", "F'", "U'", "F"],
-          "setup": ["F'", "U", "F", "U2", "F'", "U'", "F"]
+          "setup": ["F'", "U", "F", "U2", "F'", "U'", "F"],
+          "showYPrime": true,
+          "alternatives": [
+            ["F'", "U", "F", "U2", "F'", "U'", "F"]
+          ]
         },
         {
           "id": "case-21m",
@@ -232,10 +236,13 @@
           "flexibleInsert": true,
           "review": "through-21",
           "group": "07 · Apart · white up, join",
-          "tip": "Corner at UFR with white facing up. Edge at UL (green up).",
-          "guide": "Route · Front Join → Right Join. White points up. Compare the edge with case 22. Its top sticker is the other colour. Mirror position · 21.",
-          "moves": ["U2", "F'", "U'", "F", "R", "U", "R'"],
-          "setup": ["R", "U'", "R'", "U2", "R", "U", "R'"]
+          "tip": "Corner at UFR with white facing up. Edge at UL (green up). With white up and green on the edge, bring orange up with R. Complete Right Insert to turn the corner, then U2 brings the edge from the front to the back for Right Join.",
+          "guide": "Right Insert → U2 → Right Join keeps both hands in place. For one fewer counted turn, start with a free U2 and use Front Join → Right Join. Compare your times. Mirror position · 21.",
+          "moves": ["R", "U'", "R'", "U2", "R", "U", "R'"],
+          "setup": ["R", "U'", "R'", "U2", "R", "U", "R'"],
+          "alternatives": [
+            ["U2", "F'", "U'", "F", "R", "U", "R'"]
+          ]
         },
         {
           "id": "case-22",
@@ -246,8 +253,8 @@
           "flexibleInsert": true,
           "review": "through-22",
           "group": "08 · Apart · white up, insert",
-          "tip": "Corner at UFR with white facing up. Edge at UB (green up).",
-          "guide": "Route · R U2 R′ → U → Right Insert. White points up. Compare the edge orientation with case 21. Mirror position · 22m.",
+          "tip": "Corner at UFR with white facing up. Edge at UB (green up). The edge shows green, unlike case 21. Make a matching pair. U brings the edge to UR, R hides it and U2 brings the corner alongside. R′ pairs them with green up. U sets up Right Insert.",
+          "guide": "Route · R U2 R′ → U → Right Insert. Mirror position · 22m.",
           "moves": ["U", "R", "U2", "R'", "U", "R", "U'", "R'"]
         },
         {
@@ -259,8 +266,8 @@
           "flexibleInsert": true,
           "review": "through-22",
           "group": "08 · Apart · white up, insert",
-          "tip": "Corner at UFR with white facing up. Edge at UL (orange up).",
-          "guide": "Route · F′ U2 F → U′ → Front Insert. White points up. Compare the edge orientation with case 21. Mirror position · 22.",
+          "tip": "Corner at UFR with white facing up. Edge at UL (orange up). The edge shows orange, unlike case 21m. U′ brings the edge to UF, F′ hides it and U2 brings the corner alongside. F pairs them with orange up. U′ sets up Front Insert.",
+          "guide": "Route · F′ U2 F → U′ → Front Insert. Mirror position · 22.",
           "moves": ["U'", "F'", "U2", "F", "U'", "F'", "U", "F"]
         },
         {
@@ -272,8 +279,8 @@
           "flexibleInsert": true,
           "review": "through-20",
           "group": "09 · Apart · different tops",
-          "tip": "Corner at UFR with white facing front. Edge at UB (orange up).",
-          "guide": "Main route · Right Insert → U → Front Join. Look for two different top colours across the gap. Mirror position · 20m.",
+          "tip": "Corner at UFR with white facing front. Edge at UB (orange up). The top colours differ, so keep them that way. Hide the corner with U′ R and move the edge from the left to the front with U′. R′ brings the corner back and U sets up Front Join.",
+          "guide": "Main route · Right Insert → U → Front Join. Mirror position · 20m.",
           "moves": ["U'", "R", "U'", "R'", "U", "F'", "U'", "F"],
           "setup": ["F'", "U", "F", "U", "F'", "U", "F", "U'"],
           "alternatives": [
@@ -291,8 +298,8 @@
           "flexibleInsert": true,
           "review": "through-20",
           "group": "09 · Apart · different tops",
-          "tip": "Corner at UFR with white facing right. Edge at UL (green up).",
-          "guide": "Main route · Right Join → U → Right Join. Look for two different top colours across the gap. Mirror position · 20.",
+          "tip": "Corner at UFR with white facing right. Edge at UL (green up). The top colours differ. Hide the corner with U′ R and move the edge from the front to the left with U. R′ brings the corner back and U sets up Right Join.",
+          "guide": "Main route · Right Join → U → Right Join. Mirror position · 20.",
           "moves": ["U'", "R", "U", "R'", "U", "R", "U", "R'"],
           "alternatives": [
             ["U2", "R", "U'", "R'", "U'", "R", "U", "R'"],
@@ -309,8 +316,8 @@
           "flexibleInsert": true,
           "review": "through-19",
           "group": "10 · Apart · matching tops",
-          "tip": "Corner at UFR with white facing front. Edge at UB (green up).",
-          "guide": "Route · Right Join → U2 → Right Insert. Compare the two top colours with case 20. The edge is flipped relative to that case. Mirror position · 19m.",
+          "tip": "Corner at UFR with white facing front. Edge at UB (green up). Both stickers show green. Keep the match and pair them. U′ R hides the corner, then U moves the edge from the left to the back. R′ brings them together. U2 sets up Right Insert.",
+          "guide": "Route · Right Join → U2 → Right Insert. Mirror position · 19m.",
           "moves": ["U'", "R", "U", "R'", "U2", "R", "U'", "R'"]
         },
         {
@@ -322,8 +329,8 @@
           "flexibleInsert": true,
           "review": "through-19",
           "group": "10 · Apart · matching tops",
-          "tip": "Corner at UFR with white facing right. Edge at UL (orange up).",
-          "guide": "Route · Front Join → U2 → Front Insert. Compare the two top colours with case 20. The edge is flipped relative to that case. Mirror position · 19.",
+          "tip": "Corner at UFR with white facing right. Edge at UL (orange up). Both stickers show orange. Keep the match and pair them. U F′ hides the corner, then U′ moves the edge from the back to the left. F brings them together. U2 sets up Front Insert.",
+          "guide": "Route · Front Join → U2 → Front Insert. Mirror position · 19.",
           "moves": ["U", "F'", "U'", "F", "U2", "F'", "U", "F"]
         },
         {
@@ -335,8 +342,8 @@
           "flexibleInsert": true,
           "review": "through-17",
           "group": "11 · Apart · edge to the side",
-          "tip": "Corner at UFR with white facing front. Edge at UL (green up).",
-          "guide": "Route · R U2 R′ → U2 → Right Insert. The top colours match. Find the edge to the side of the white sticker. Mirror position · 17m.",
+          "tip": "Corner at UFR with white facing front. Edge at UL (green up). Both stickers show green, just like case 19. Hide the corner with U′ R. This time the edge starts at the front after you hide the corner, so use U2 to reach the back. R′ pairs them and U2 sets up Right Insert.",
+          "guide": "Route · R U2 R′ → U2 → Right Insert. Mirror position · 17m.",
           "moves": ["U'", "R", "U2", "R'", "U2", "R", "U'", "R'"]
         },
         {
@@ -348,8 +355,8 @@
           "flexibleInsert": true,
           "review": "through-17",
           "group": "11 · Apart · edge to the side",
-          "tip": "Corner at UFR with white facing right. Edge at UB (orange up).",
-          "guide": "Route · F′ U2 F → U2 → Front Insert. The top colours match. Find the edge to the side of the white sticker. Mirror position · 17.",
+          "tip": "Corner at UFR with white facing right. Edge at UB (orange up). Both stickers show orange, just like case 19m. Hide the corner with U F′. This time the edge needs U2 to get from the right to the left. F pairs them and U2 sets up Front Insert.",
+          "guide": "Route · F′ U2 F → U2 → Front Insert. Mirror position · 17.",
           "moves": ["U", "F'", "U2", "F", "U2", "F'", "U", "F"]
         }
       ]
@@ -572,8 +579,11 @@
           "review": "through-3",
           "group": "18 · Both in slot · flipped edge",
           "tip": "Corner at DFR with white facing right. Edge at FR (flipped).",
-          "guide": "Route · Right Insert → U2 → case 21. After three counted turns, look for case 21. Finish with Front Join. Mirror position · 3m.",
-          "moves": ["R", "U'", "R'", "U2", "R", "U", "R'", "F'", "U'", "F"]
+          "guide": "Right Insert reveals case 21. Choose U2 → Right Join → Front Join or go straight into Front Insert → U2 → Front Join. The U2 here is part of the solution. Mirror position · 3m.",
+          "moves": ["R", "U'", "R'", "U2", "R", "U", "R'", "F'", "U'", "F"],
+          "alternatives": [
+            ["R", "U'", "R'", "F'", "U", "F", "U2", "F'", "U'", "F"]
+          ]
         },
         {
           "id": "case-3m",
@@ -585,8 +595,11 @@
           "review": "through-3",
           "group": "18 · Both in slot · flipped edge",
           "tip": "Corner at DFR with white facing front. Edge at FR (flipped).",
-          "guide": "Route · Front Insert → U2 → case 21m. After three counted turns, look for case 21m. Finish with Right Join. Mirror position · 3.",
-          "moves": ["F'", "U", "F", "U2", "F'", "U'", "F", "R", "U", "R'"]
+          "guide": "Front Insert reveals case 21m. Choose U2 → Front Join → Right Join or go straight into Right Insert → U2 → Right Join. The U2 here is part of the solution. Mirror position · 3.",
+          "moves": ["F'", "U", "F", "U2", "F'", "U'", "F", "R", "U", "R'"],
+          "alternatives": [
+            ["F'", "U", "F", "R", "U'", "R'", "U2", "R", "U", "R'"]
+          ]
         },
         {
           "id": "case-15",
@@ -598,7 +611,7 @@
           "review": "through-15",
           "group": "19 · White up · pieces touching",
           "tip": "Corner at UFR with white facing up. Edge at UR (orange up).",
-          "guide": "Main route · Right Insert → U′ → case 21. Compare with case 3. Both reach case 21, but the next U turn is different. The F/U alternative combines F2 F′ into F. Mirror position · 15m.",
+          "guide": "After U′ and Right Insert, look for case 21. Use U′ for the mixed finish or U for the F/U finish. In the all-front alternative, F2 F′ combines into F. Mirror position · 15m.",
           "moves": ["U'", "R", "U'", "R'", "U'", "R", "U", "R'", "F'", "U'", "F"],
           "setup": ["F'", "U'", "F", "F2", "U2", "F", "U", "F'", "U", "F2"],
           "alternatives": [
@@ -611,7 +624,8 @@
             ["U2", "F", "U2", "F'", "U'", "F", "U'", "F'", "F'", "U'", "F"],
             ["U2", "F", "U2", "F'", "U'", "F", "U'", "F2", "U'", "F"],
             ["U'", "F2", "U2", "F", "U", "F'", "U", "F2", "F'", "U'", "F"],
-            ["U'", "F2", "U2", "F", "U", "F'", "U", "F", "U'", "F"]
+            ["U'", "F2", "U2", "F", "U", "F'", "U", "F", "U'", "F"],
+            ["U'", "R", "U'", "R'", "U", "F'", "U", "F", "U2", "F'", "U'", "F"]
           ]
         },
         {
@@ -624,7 +638,7 @@
           "review": "through-15",
           "group": "19 · White up · pieces touching",
           "tip": "Corner at UFR with white facing up. Edge at UF (green up).",
-          "guide": "Main route · R2 U R′ U R U2 R2 → Right Insert. Combine R2 R into R′. To practise case 21m instead, choose the front solution beginning U F′ U F. Mirror position · 15.",
+          "guide": "On the main route, combine R2 R into R′. To reach case 21m, choose a route starting U F′ U F. Follow it with U for the mixed finish or U′ for the R/U finish. Mirror position · 15.",
           "moves": ["R2", "U", "R'", "U", "R", "U2", "R2", "R", "U'", "R'"],
           "alternatives": [
             ["R2", "U", "R'", "U", "R", "U2", "R'", "U'", "R'"],
@@ -636,7 +650,8 @@
             ["U", "R2", "U2", "R'", "U'", "R", "U'", "R'", "U", "R'"],
             ["U", "F'", "U", "F", "U", "F'", "U'", "F", "R", "U", "R'"],
             ["U'", "F", "U2", "F'", "U'", "F", "U'", "F'", "R", "U'", "R'"],
-            ["U", "F'", "U'", "F", "U2", "F'", "U2", "F", "R", "U", "R'"]
+            ["U", "F'", "U'", "F", "U2", "F'", "U2", "F", "R", "U", "R'"],
+            ["U", "F'", "U", "F", "U'", "R", "U'", "R'", "U2", "R", "U", "R'"]
           ]
         },
         {

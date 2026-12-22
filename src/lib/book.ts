@@ -31,6 +31,7 @@ export const goals: Record<Goal, string> = {
   corners: 'Aligned corners',
   solve: 'Solved cube'
 }
+export const maxAlternatives = 12
 export type Step = {
   id: string
   title: string
@@ -43,6 +44,7 @@ export type Step = {
   setup?: string[]
   freeFace?: string
   flexibleInsert?: boolean
+  showYPrime?: boolean
   finish?: string[]
   alternatives?: string[][]
   sources?: (Algorithm | null)[]
@@ -80,7 +82,26 @@ export type Book = {
     steps: { cue: string; label: string; ref?: string; step?: Step }[]
   }[]
 }
-export type Lesson = Omit<Step, 'goal'> & { start: number[]; goal: Goal; target?: Stage }
+export type Lesson = Omit<Step, 'goal'> & {
+  start: number[]
+  goal: Goal
+  target?: Stage
+  rotated?: boolean
+}
+
+// A regrip changes the demonstration, never the setup or the list of graded answers.
+// Append views after the canonical choices to preserve existing preference indices.
+export function demonstrations(step: Step) {
+  const answers = [step.moves, ...(step.alternatives ?? [])].map((moves, index) => ({
+    moves, index, rotated: false
+  }))
+  if (!step.showYPrime) return answers
+  return answers.concat(
+    answers.filter(({ moves }) =>
+      moves.some((m) => m[0] === 'F') && moves.every((m) => 'FU'.includes(m[0]))
+    ).map((answer) => ({ ...answer, rotated: true }))
+  )
+}
 export type Deck = ReviewSet & { cases: Lesson[]; course: string }
 // Index course moves without saving copies into the learner's private library.
 // A case's custom setup and goal stay with the lesson, not the move sequence.
@@ -328,9 +349,12 @@ export function resolve(book: Book, preferences: Record<string, number> = {}) {
   const lookup = new Map<string, Lesson>()
   function add(step: Step) {
     const lesson = materialize(step, book.method)
-    const alternative = step.alternatives?.[preferences[step.id] - 1]
+    const demo = demonstrations(step)[preferences[step.id] ?? 0]
+    if (demo?.rotated) lesson.rotated = true
+    const index = demo?.index ?? 0
+    const alternative = step.alternatives?.[index - 1]
     if (alternative) {
-      lesson.focus = lessonFocus(step, book.method, preferences[step.id])
+      lesson.focus = lessonFocus(step, book.method, index)
       // Changing the demonstrated solution must never change the case setup.
       lesson.setup = startingMoves(step)
       // Keep the original available to the trainer when another demonstration is selected.

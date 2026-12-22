@@ -2,7 +2,7 @@ import { validBadgeGoal } from './grading.ts'
 import { validFocus } from './focus.ts'
 import { validAlgorithm } from './algorithms.ts'
 import { readMethod } from './method.ts'
-import { checkStep, goals, resolve, type Book, type Step } from './book.ts'
+import { checkStep, goals, maxAlternatives, resolve, type Book, type Step } from './book.ts'
 function require(ok: unknown, reason: string) {
   if (!ok) throw Error(reason)
 }
@@ -45,9 +45,10 @@ export function validate(b: Book) {
     require(s.freeFace === undefined ||
       (text(s.freeFace, 1) && /^[URFDLB]$/.test(s.freeFace)), 'Choose one free face.')
     require(s.flexibleInsert === undefined || typeof s.flexibleInsert === 'boolean', 'Invalid insert setting.')
+    require(s.showYPrime === undefined || typeof s.showYPrime === 'boolean', 'Invalid rotation setting.')
     require(!s.review || b.sets.some((d) => d.id === s.review), 'Review set missing for ' + s.title)
     require(!('target' in s) &&
-      !('start' in s) &&
+      !('start' in s) && !('rotated' in s) &&
       (!('stage' in s) || Number.isInteger(s.stage)), 'Use starting moves and a valid goal.')
     require(title(s.title) &&
       text(s.tip, 2000) &&
@@ -56,7 +57,7 @@ export function validate(b: Book) {
     require(turns(s.moves) &&
       (!s.setup || turns(s.setup)) &&
       (!s.finish || turns(s.finish)) &&
-      list(s.alternatives ?? [], 10) &&
+      list(s.alternatives ?? [], maxAlternatives) &&
       (s.alternatives ?? []).every(turns), 'Enter moves like R U R′ or F2.')
     require([s.route, s.setup, s.finish].filter(Boolean).length <=
       1, 'Choose one source for the scramble.')

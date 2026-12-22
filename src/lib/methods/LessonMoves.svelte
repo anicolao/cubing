@@ -6,6 +6,7 @@
   import PracticeDisplay from '../ui/PracticeDisplay.svelte'
   import { appearance, type DisplayMode } from '../focus.ts'
   import {
+    maxAlternatives,
     adjustedMoves,
     adjustments,
     lessonConstraints,
@@ -231,7 +232,7 @@
   <button class="link" disabled={recording} onclick={() => browse(index)}>
     <BookOpen size={15} />Choose algorithm
   </button>
-  {#if (step.alternatives?.length ?? 0) < 10}
+  {#if (step.alternatives?.length ?? 0) < maxAlternatives}
     <button
       class="link"
       disabled={recording}

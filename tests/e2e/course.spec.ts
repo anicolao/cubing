@@ -1,5 +1,7 @@
 import { firstRecording } from '../history.ts'
 import { story } from './story.ts'
+import { yPrime } from '../../src/lib/grip.ts'
+import { viewState } from '../../src/lib/phase.ts'
 import { resolve } from '../../src/lib/book.ts'
 import { bundled, courses } from '../../src/lib/lessons.ts'
 import { apply, solved, colors } from '../../src/lib/cube.ts'
@@ -223,7 +225,7 @@ test('Group aliases, edit whole cubies and practise with a legal mixed backgroun
   await click('Courses')
   await click('Algorithm library')
   await click('List')
-  await expect(dialog).toContainText('273 algorithms')
+  await expect(dialog).toContainText('279 algorithms')
   for (const name of ['Reverse insert', 'Reverse sexy', 'Right insert']) {
     await dialog.getByRole('button', { name: new RegExp('^' + name + ' ') }).click()
     await expect(cube).toHaveAttribute('data-focus', '14,10,12,24,40,6')
@@ -387,7 +389,7 @@ test('Recognise an algorithm in the grid, practise it and return to the same pag
     },
     async () => {
       await expect(cards.nth(7)).toBeVisible()
-      await expect(dialog).toContainText(`1–${await cards.count()} of 273 algorithms`)
+      await expect(dialog).toContainText(`1–${await cards.count()} of 279 algorithms`)
       await checkPage()
       expect(await cards.first().innerText()).toBe("Triggers\nR U R'\nRight insert")
       await expect(cards.first().locator('.sticker')).toHaveCount(27)
@@ -865,6 +867,45 @@ test("Alex's F2L opens the current pair's cumulative set and accepts repeated U 
   await expect(sets.locator('option:checked')).toContainText('41 cases')
   await expect(page.getByRole('button', { name: 'Start 20 problems' })).toBeEnabled()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+})
+
+test("Case 21 teaches a y′ regrip for virtual controls and Bluetooth", async ({ page }) => {
+  await simulateRadio(page)
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  await page.goto('/')
+  await click('Courses')
+  await click("Open Alex's F2L")
+  await page.locator('.stages button').filter({ hasText: 'Apart on top' }).click()
+  const choice = page.getByLabel('Preferred algorithm')
+  await expect(choice.locator('option')).toHaveCount(3)
+  await choice.selectOption('1')
+  await expect(page.locator('.sequence .tokens button')).toHaveText("F' U F U2 F' U' F".split(' '))
+  await choice.selectOption('2')
+  const moves = "R' U R U2 R' U' R".split(' ')
+  await expect(page.locator('.sequence .tokens button')).toHaveText(moves)
+  await expect(page.getByRole('group', { name: 'Back-right Join' })).toBeVisible()
+  const lesson = resolve(bundled.find((b) => b.id === 'alex-f2l')!).courses[2][0]
+  const start = viewState(lesson.start, yPrime.view)
+  const cube = page.locator('.visual [data-state]')
+  await expect(cube).toHaveAttribute('data-state', start.join(''))
+  await page.getByTitle('Go to move 1', { exact: true }).click()
+  await expect(cube).toHaveAttribute('data-state', apply(["R'"], start).join(''))
+  await click('Practice with guidance')
+  const status = page.locator('.review-controls')
+  await expect(status).toContainText("Next R'")
+  await page.keyboard.press('r')
+  await expect(status).toContainText("Undo with R'")
+  await click('Reset to start')
+  for (const key of ['Shift+r', 'u', 'r', 'u', 'u', 'Shift+r', 'Shift+u', 'r'])
+    await page.keyboard.press(key)
+  await expect(status).toContainText('Sequence complete')
+  await click('Reset to start')
+  await click('Connect cube')
+  await click('Scan for cubes')
+  await click('GAN iCarry')
+  // GAN reports D for the trainer's U and F for the original front, now on the right.
+  for (const m of ["F'", 'D', 'F', 'D', 'D', "F'", "D'", 'F']) await emit(page, m)
+  await expect(status).toContainText('Sequence complete')
 })
 
 test("Alex's longer cases pause at learned positions and keep free alignment separate", async ({
