@@ -13,8 +13,11 @@ import {
   recognitionSet,
   reflect
 } from '../src/lib/fridrich.ts'
+import { yPrime } from '../src/lib/grip.ts'
+import { viewState } from '../src/lib/phase.ts'
 import { newReview } from '../src/lib/review.ts'
 import {
+  demonstrations,
   freeOpening,
   pairCheckpoints,
   movesFrom,
@@ -236,8 +239,44 @@ test("Alex's F2L introduces each position once in cumulative mirror groups", () 
   assert.equal(seen, 41)
   assert.equal(
     cases.reduce((n, c) => n + c.moves.length - Number(c.moves[0][0] === 'U'), 0),
-    294
+    295
   )
+})
+
+test("Case 21's rotated route changes the grip and keeps the same graded answer", () => {
+  const book = bundled.find((b) => b.id === 'alex-f2l')!
+  const [left, right] = resolve(book).courses[2]
+  const front = "F' U F U2 F' U' F"
+  const back = "R' U R U2 R' U' R"
+  assert.deepEqual(listed(left).map((m) => m.join(' ')), ["U2 R U R' F' U' F", front])
+  assert.deepEqual(listed(right).map((m) => m.join(' ')), ["R U' R' U2 R U R'", "U2 F' U' F R U R'"])
+  assert.equal(demonstrations(left).length, 3)
+  const rotated = resolve(book, { 'case-21': 2 }).courses[2][0]
+  assert.ok(rotated.rotated)
+  assert.deepEqual(rotated.start, left.start)
+  assert.equal(listed(rotated).length, 2)
+  assert.equal(rotated.moves.map(yPrime.relative).join(' '), back)
+  const turns = (moves: string[]) => quarters(moves).map((token, time) => ({ token, time }))
+  const physical = back.split(' ').map(yPrime.absolute)
+  assert.ok(matchedAnswer(rotated, left.start, turns(physical)))
+  assert.equal(matchedAnswer(rotated, left.start, turns(back.split(' '))), undefined)
+  for (let i = 0; i <= physical.length; i++) {
+    assert.deepEqual(
+      apply(back.split(' ').slice(0, i), viewState(left.start, yPrime.view)),
+      viewState(apply(physical.slice(0, i), left.start), yPrime.view)
+    )
+  }
+})
+
+test('The new longer alternatives reach 21 or 21m after three counted turns', () => {
+  const { courses } = resolve(bundled.find((b) => b.id === 'alex-f2l')!)
+  for (const c of courses[5].slice(0, 4)) {
+    const next = courses[2][Number(c.id.endsWith('m'))]
+    const moves = listed(c).at(-1)!
+    const after = apply(moves.slice(0, 3 + Number(moves[0][0] === 'U')), c.start)
+    assert.equal(key(after), key(next.start))
+    assert.deepEqual(moves.slice(-7), next.setup)
+  }
 })
 
 test("Alex's free U accepts searching for the angle, then requires a listed solution", () => {

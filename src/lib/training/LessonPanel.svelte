@@ -78,7 +78,7 @@
         aria-pressed={cursor === point.at}
         onclick={() => player.step(point.at)}
       >
-        <ArrowRight size={14} />After {point.at - free} · {facing().cue(point.lesson.title)}
+        <ArrowRight size={14} />After {point.at - free} · {course.lesson.rotated ? 'Back-right Join' : facing().cue(point.lesson.title)}
       </button>
     {/each}
   {/if}
@@ -98,6 +98,7 @@
     {:else if !reviewing}
       {facing().cue(unit?.cue ?? course.lesson.guide ?? stages[stage].guide)}
     {:else if unit}{facing().cue(unit.cue)} Hold {facing().hold}. D2 restarts.
+    {:else if course.lesson.rotated}Follow the highlighted move after y′. D2 restarts.
     {:else}Follow the highlighted move with {facing().hold}. Turn the bottom twice in the same direction
       (D2) to restart at any time.
     {/if}

@@ -104,9 +104,11 @@ The [generator](src/lib/scramble.ts) samples legal random 3×3 positions, exclud
 
 ## Train with spaced repetition
 
-Open **Learn → Courses → Alex's F2L** to load version 2, including if you previously opened v1. Start with **Right Join** `R U R'` and **Front Join** `F' U' F` to bring separate pieces together. **Right Insert** `R U' R'` and **Front Insert** `F' U F` put an already joined pair in its slot.
+Open **Learn → Courses → Alex's F2L** to load version 3, including if you previously opened an earlier version. Start with **Right Join** `R U R'` and **Front Join** `F' U' F` to bring separate pieces together. **Right Insert** `R U' R'` and **Front Insert** `F' U F` put an already joined pair in its slot.
 
 The next four chapters group the 29 intermediate positions by what you see. With both pieces on top, check whether they are beside each other (8 cases) or apart (10). Otherwise, look for the corner (6) or edge (5) in the slot. Learn mirrors together. **m** marks a reflected Fridrich case. Cases 2, 5 and 7 each have one card with both solutions.
+
+In **Apart on top**, compare case 21’s three demonstrations under **Preferred algorithm**. The mixed solution takes six counted moves. The F/U solution takes seven. A **y′** rotation puts the same seven turns on R/U with the slot at the back right. Rotate your Bluetooth cube once before following that demonstration and return to your usual grip afterwards. Case 21m teaches R/U first and keeps the shorter mixed option.
 
 The eight longer cases build on those groups. Click **After 3** in case 15 to see case 21, then **After 7** to see Front Join. The count excludes opening U turns. When equally short setups exist, the course prefers R/U and offers F/U alternatives. Case 5 teaches three Right Inserts, with shorter alternatives available.
 

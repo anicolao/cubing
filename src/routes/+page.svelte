@@ -1,6 +1,6 @@
 <script lang="ts">
   import { recording } from '../lib/platform/recording.ts'
-  import { grip } from '../lib/grip.ts'
+  import { grip, yPrime } from '../lib/grip.ts'
   import { provideOrientation } from '../lib/ui/orientation.ts'
   import { viewState } from '../lib/phase.ts'
   import Orientation from '../lib/pairing/Orientation.svelte'
@@ -52,6 +52,7 @@
     movesFrom,
     lessonConstraints,
     lessonClips,
+    demonstrations,
     defaultDisplay,
     f2lLesson,
     lessonFocus,
@@ -300,6 +301,9 @@
   )
   let training = $derived(view === 'Train'),
     guided = $derived(view === 'Learn' || view === 'Replay')
+  const regrip = $derived(
+    !physical && (view === 'Learn' || training || reviewing) && lesson.rotated ? yPrime : undefined
+  )
   const locked = $derived(
     robotOpen ||
       (view === 'Spaced' && !!trainer?.active()) ||
@@ -417,6 +421,9 @@
       if (rooms.collaborating || bluetooth || !device) trainer?.turn(token, time)
       return
     }
+    // The radio already sent a turn relative to the original centres. Only virtual
+    // inputs name faces in the displayed frame.
+    if (regrip && !bluetooth) token = regrip.absolute(token)
     if (reviewing) {
       if (device && !bluetooth && !rooms.collaborating) return
       if (unit && bluetooth && review.cursor === moves.length && token === 'L') return advance(1)
@@ -593,7 +600,7 @@
         : {
             stickers: (physical
               ? viewState(position, facing.view)
-              : position.map((c) => facing.palette[c])
+              : viewState(position, regrip?.view).map((c) => facing.palette[c])
             ).join(''),
             title: physical ? 'Physical solve' : lesson.title,
             status: training
@@ -796,6 +803,7 @@
             {position}
             {physical}
             {replayAnalysis}
+            lessonView={regrip?.view}
             physicalView={physical || (view === 'Replay' && replay?.physical)
               ? displayed.view
               : undefined}
@@ -812,6 +820,7 @@
               review={reviewing ? review : undefined}
               {moves}
               {guided}
+              {regrip}
               device={rooms.collaborating ? null : device}
               {restartReview}
               {turn}
@@ -947,19 +956,28 @@
                   }[lesson.grade ?? 'solve']} · {counts.get(skill(lesson)) ?? 0} / {lesson.count ?? 1}
                 </p>
               {/if}
-              {#if lesson.alternatives?.length && view === 'Learn'}
+              {#if (lesson.alternatives?.length || lesson.showYPrime) && view === 'Learn'}
                 <select
                   aria-label="Preferred algorithm"
                   class="full-select"
                   value={cloud.books.place(book)?.preferences[lesson.id] ?? 0}
-                  onchange={(e) => prefer(Number(e.currentTarget.value))}
+                  onchange={(e) => {
+                    prefer(Number(e.currentTarget.value))
+                    e.currentTarget.blur()
+                  }}
                 >
-                  {#each [stages[stage].steps[index].moves, ...(stages[stage].steps[index].alternatives ?? [])] as algorithm, i}
-                    <option value={i}>{i + 1} · {algorithm.join(' ')}</option>
+                  {#each demonstrations(stages[stage].steps[index]) as demo, i}
+                    <option value={i}>
+                      {i + 1} · {demo.rotated ? "y' " + demo.moves.map(yPrime.relative).join(' ') : demo.moves.join(' ')}
+                    </option>
                   {/each}
                 </select>
               {/if}
-              {#if !training || hint}<p>{facing.cue(lesson.tip)}</p>
+              {#if regrip}
+                <p><b>y′</b> · Rotate the whole cube so {facing.name(2).toLowerCase()} moves to the
+                  right. Keep {facing.name(0).toLowerCase()} up and {facing.name(4).toLowerCase()} in front.
+                  Solve the back-right slot, then return to your usual grip.</p>
+              {:else if !training || hint}<p>{facing.cue(lesson.tip)}</p>
               {:else if !session.done}<p>
                   Goal · {facing.cue(lesson.target?.name ?? goals[lesson.goal])}. Hold {facing.hold}.
                   Follow the screen, regardless of your cube’s colours.
@@ -1001,7 +1019,9 @@
                 {#if hint}<MoveSequence {course} moves={movesFrom(lesson, session.target)} />{/if}
               {/if}
               {#if f2l && !physical && !session.done && !interrupted}
-                <small class="slot-status">To finish · {openSlots(session.state).join(' · ')}</small>
+                <small class="slot-status">To finish · {openSlots(session.state)
+                  .map((slot) => regrip && slot !== 'Cross' ? [...slot].map(regrip.relative).join('') : slot)
+                  .join(' · ')}</small>
               {/if}
               <SolveStats time={solveTime} count={session.turns.length} />
               {#if recorded?.method}
@@ -1019,7 +1039,7 @@
               <MoveTokens
                 moves={session.turns
                   .slice(-10)
-                  .map((t) => (physical ? facing.relative(t.token) : t.token))}
+                  .map((t) => (physical ? facing.relative(t.token) : regrip?.relative(t.token) ?? t.token))}
               />
               <div class="actions">
                 <button class="outline" onclick={physical ? nextScramble : () => reset()}>
@@ -1173,7 +1193,9 @@
       <PracticeDisplay {mask} {constraints} bind:mode={() => displayMode, chooseMode} shuffle={reshuffle} />
       <SequencePreview bind:this={notationPreview} setup={startingMoves(lesson)} answer={lesson.moves} appearance={look}>
         <small>
-          {lesson.route
+          {regrip
+            ? 'Setup and solution here use the original grip. After y′, play these F turns as R turns.'
+            : lesson.route
             ? 'The scramble includes the cross.'
             : lesson.setup
               ? 'This lesson uses a fixed starting position.'

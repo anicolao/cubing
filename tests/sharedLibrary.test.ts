@@ -12,7 +12,7 @@ test('Every course solution can be pinned as a valid edition without adding dupl
   assert.equal(new Set(entries.map((a) => a.id)).size, entries.length)
   for (const a of entries) assert.ok(validAlgorithm(pinAlgorithm(a)), a.title)
   const groups = groupAlgorithms([...catalog, ...entries])
-  assert.equal(groups.length, 273)
+  assert.equal(groups.length, 279)
   for (const book of bundled) {
     const sequences = new Set(courseAlgorithms(book).map((a) => a.notation))
     for (const s of book.chapters.flatMap((c) => c.steps))

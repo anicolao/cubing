@@ -24,6 +24,8 @@ Each review set can specify a default `badgeGoal` of 1–100 perfect sessions, w
 
 [Alex’s F2L](src/lib/catalog/alex-f2l.json) uses ordinary review sets for cumulative practice. Each set lists the preceding cards followed by the newly taught mirror group. Both lessons link to that set through `review`. A self-mirroring position uses one card with a reflected alternative. This gives each distinct position the same scheduling weight. Learn can pause at earlier cases by comparing the first two layers’ pieces in all four U positions after each side turn. This works for alternate solutions too.
 
+A step with `showYPrime` offers a rotated demonstration for each F/U solution containing a front turn. In Learn, guided practice and timed training, y′ moves the old front to the right. The viewer rotates the stickers, notation and virtual controls together. Bluetooth events, stored solutions, checkpoints and spaced grading stay in the original centre frame. A regrip adds no turn, graded answer or review card. Spaced presents the original view so the grip cannot give away the case.
+
 For a pair lesson with U free, authors can enable `flexibleInsert`. Spaced then accepts any net U adjustment inside the final R … R′ or F′ … F trigger that solves the actual deal. The written demonstration and guided practice stay exact. The setup still follows a listed solution, including an explicitly listed combined form where applicable.
 
 ## Algorithm library

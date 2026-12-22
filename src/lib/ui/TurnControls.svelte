@@ -1,4 +1,5 @@
 <script lang="ts">
+  import type { Grip } from '../grip.ts'
   import { orientation } from '../ui/orientation.ts'
   const facing = orientation()
   import { Check, RotateCcw, ChevronLeft, ChevronRight, Play, Pause } from '@lucide/svelte'
@@ -8,6 +9,7 @@
   import type { Device } from '../platform/native.ts'
   interface Props {
     player: Playback
+    regrip?: Grip
     review?: Review
     moves: string[]
     guided: boolean
@@ -20,6 +22,7 @@
   let {
     player,
     review,
+    regrip,
     moves,
     guided,
     device,
@@ -30,19 +33,20 @@
   }: Props = $props()
   const { play, step } = $derived(player)
   const { running, cursor } = $derived(player.state)
+  const shown = (token: string) => regrip?.relative(token) ?? token
 </script>
 
 {#if review}
   <div class="review-controls">
     <div role="status" class:correction={review.undo.length > 0}>
       {#if review.undo.length}
-        Undo with <strong>{review.undo.at(-1)}</strong>
+        Undo with <strong>{shown(review.undo.at(-1)!)}</strong>
       {:else if review.half}
-        Repeat <strong>{review.half}</strong> to finish {moves[review.cursor]}
+        Repeat <strong>{shown(review.half)}</strong> to finish {shown(moves[review.cursor])}
       {:else if review.cursor === moves.length}
         <Check size={17} /> Sequence complete
       {:else}
-        Next <strong>{moves[review.cursor]}</strong>
+        Next <strong>{shown(moves[review.cursor])}</strong>
       {/if}
     </div>
     <button class="outline" onclick={restartReview}>
@@ -71,7 +75,7 @@
   </div>
 {:else if !review || !device}
   {#if device}
-    <div class="entry"><small>{device.name} · {facing().label}</small></div>
+    <div class="entry"><small>{device.name} · {regrip ? facing().name(0) + ' up · ' + facing().name(4) + ' front' : facing().label}</small></div>
   {:else}
     <TurnPad {turn} {disabled} />
   {/if}

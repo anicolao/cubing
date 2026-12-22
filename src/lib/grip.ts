@@ -49,3 +49,6 @@ export function grip(code = defaultGrip) {
   grips.set(code, value)
   return value
 }
+
+// y′ leaves U on top and brings the original F to the right.
+export const yPrime = grip('UL')
