@@ -2,7 +2,7 @@
   import { Check, ChevronRight } from '@lucide/svelte'
   import { findAlgorithms } from '../algorithms.ts'
   import { demoNotation, yPrime, yPrimeTitle } from '../grip.ts'
-  import { demonstrations, lessonFocus, startingMoves } from '../book.ts'
+  import { demonstrations, lessonFocus, offersYPrime, startingMoves } from '../book.ts'
   import LibraryGrid from '../ui/LibraryGrid.svelte'
   import LibraryView from '../ui/LibraryView.svelte'
   import { orientation } from '../ui/orientation.ts'
@@ -29,7 +29,7 @@
         category: stages[i].title,
         notation: demoNotation(lesson),
         group: lesson.group,
-        alternatives: lesson.showYPrime
+        alternatives: offersYPrime(lesson)
           ? demonstrations(lesson).map((demo) => demoNotation(demo).split(' '))
           : lesson.alternatives,
         chapter: stages[i].id,

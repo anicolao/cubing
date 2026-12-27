@@ -52,7 +52,6 @@
     movesFrom,
     lessonConstraints,
     lessonClips,
-    demonstrations,
     defaultDisplay,
     f2lLesson,
     lessonFocus,
@@ -62,6 +61,8 @@
     skill,
     reviewIndex,
     freeOpening,
+    countedMoves,
+    withinSpacedLimit,
     type Book
   } from '../lib/book.ts'
   import { matches as exact } from '../lib/spaced.ts'
@@ -961,7 +962,7 @@
                   }[lesson.grade ?? 'solve']} · {counts.get(skill(lesson)) ?? 0} / {lesson.count ?? 1}
                 </p>
               {/if}
-              {#if (lesson.alternatives?.length || lesson.showYPrime) && view === 'Learn'}
+              {#if course.routes.length > 1 && !course.compareRoutes && view === 'Learn'}
                 <select
                   aria-label="Preferred algorithm"
                   class="full-select"
@@ -971,12 +972,22 @@
                     e.currentTarget.blur()
                   }}
                 >
-                  {#each demonstrations(stages[stage].steps[index]) as demo, i}
-                    <option value={i}>{i + 1} · {demoNotation(demo)}</option>
+                  {#each course.routes as demo, i}
+                    <option value={i}>
+                      {i + 1} · {course.canCompare
+                        ? countedMoves(demo.moves, lesson.freeFace) + ' moves · '
+                        : ''}{demoNotation(demo)}{withinSpacedLimit(lesson, demo.moves) ? '' : ' · Too long for Spaced'}
+                    </option>
                   {/each}
                 </select>
               {/if}
-              {#if regrip}
+              {#if course.compareRoutes && view === 'Learn'}
+                <details class="case-notes">
+                  <summary>Recognition and solving tips</summary>
+                  <p>{facing.cue(lesson.tip)}</p>
+                  {#if lesson.guide}<p>{facing.cue(lesson.guide)}</p>{/if}
+                </details>
+              {:else if regrip}
                 <p><b>y′</b> · Rotate the whole cube so {facing.name(2).toLowerCase()} moves to the
                   right. Keep {facing.name(0).toLowerCase()} up and {facing.name(4).toLowerCase()} in front.
                   Solve the back-right slot, then return to your usual grip.</p>
@@ -1063,6 +1074,7 @@
             {:else if reviewing || view === 'Learn'}
               <LessonPanel
                 {course}
+                {prefer}
                 {reviewing}
                 progress={review.cursor}
                 {player}

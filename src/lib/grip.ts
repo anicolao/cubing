@@ -56,4 +56,6 @@ export const demoNotation = ({ moves, rotated }: { moves: string[]; rotated?: bo
   rotated ? "y' " + moves.map(yPrime.relative).join(' ') : moves.join(' ')
 export const yPrimeTitle = (title: string) =>
   title.replace(/\bU[RFLB]\b/g, (slot) => 'U' + yPrime.relative(slot[1]))
-    .replace(/\bFront (Join|Insert)\b/g, 'Back-right $1')
+    .replace(/\bFR\b/g, 'BR')
+    .replace(/→ Right (Join|Insert)$/, '→ Back-right slot')
+    .replace(/\bFront (Join|Insert|U2)\b/g, 'Back-right $1')

@@ -7,6 +7,7 @@
   import { appearance, type DisplayMode } from '../focus.ts'
   import {
     maxAlternatives,
+    offersYPrime,
     adjustedMoves,
     adjustments,
     lessonConstraints,
@@ -110,6 +111,7 @@
       value={step.stage !== undefined ? String(step.stage) : step.goal}
       onchange={(e) => {
         const v = e.currentTarget.value
+        if (v !== 'pair') delete step.optimalMoves
         if (v === 'mask' || v in goals) {
           if (v === 'mask') step.focus = mask
           step.goal = v as Step['goal']
@@ -191,7 +193,10 @@
       onchange={(e) => {
         rotation = ''
         const face = e.currentTarget.value
-        if (face !== 'U') delete step.flexibleInsert
+        if (face !== 'U') {
+          delete step.flexibleInsert
+          delete step.optimalMoves
+        }
         if (face) step.freeFace = face
         else delete step.freeFace
       }}
@@ -216,10 +221,14 @@
   {#if step.freeFace === 'U' && step.goal === 'pair'}
     <label>
       <input type="checkbox" bind:checked={step.flexibleInsert} />
-      In Spaced, allow any U turns that solve the final three-move insert
+      In Spaced, allow {step.optimalMoves ? 'U, U′ or U2' : 'any U turns'} that solve the final insert
     </label>
     <label>
-      <input type="checkbox" bind:checked={step.showYPrime} />
+      <input
+        type="checkbox"
+        checked={offersYPrime(step)}
+        onchange={(e) => (step.showYPrime = e.currentTarget.checked)}
+      />
       Offer a y′ demonstration for F/U solutions
     </label>
   {/if}
@@ -294,6 +303,27 @@
   {/if}
 </div>
 
+{#if step.goal === 'pair' && step.freeFace === 'U'}
+  <details>
+    <summary>Spaced move limit</summary>
+    <label>
+      Shortest solution after free U alignment
+      <input
+        type="number"
+        min="1"
+        max="200"
+        placeholder="No limit"
+        value={step.optimalMoves ?? ''}
+        onchange={(e) => {
+          if (e.currentTarget.value) step.optimalMoves = e.currentTarget.valueAsNumber
+          else delete step.optimalMoves
+        }}
+      />
+    </label>
+    <p><small>Allow two extra moves, or three for R/U only. Clear the field to remove the limit.</small></p>
+  </details>
+{/if}
+
 <div class="line">
   {#if clips.length}<small>
       The mask follows each insert. A custom mask covers the entire route.
@@ -360,6 +390,11 @@
   }
   strong {
     color: var(--text);
+  }
+  summary {
+    font-size: 13px;
+    cursor: pointer;
+    color: var(--mint);
   }
   select {
     max-width: 100%;

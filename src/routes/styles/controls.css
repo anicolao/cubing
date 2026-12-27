@@ -89,6 +89,8 @@ dialog {
 dialog::backdrop { background: #060a14bd; backdrop-filter: blur(5px); }
 dialog h2 { margin: 0; font-size: 24px; }
 dialog p, details, dialog h3 { margin: 20px 0 10px; }
+.case-notes summary { color: var(--mint); cursor: pointer; font-size: 13px; }
+.case-notes p { margin-top: 8px; }
 dialog h3 { color: var(--mint); }
 dialog .primary, dialog .outline { width: 100%; margin-top: 15px; }
 .row {

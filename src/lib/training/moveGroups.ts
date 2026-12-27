@@ -1,4 +1,4 @@
-import { freeOpening, type Content, type Lesson } from '../book.ts'
+import { freeOpening, listed, type Content, type Lesson } from '../book.ts'
 
 type Pattern = { title: string; moves: string[] }
 type Group = {
@@ -27,7 +27,12 @@ export function moveGroups(
       // A pair lesson teaches the short moves used in longer cases. Other
       // chapters can also compose full algorithms, e.g. Line + U2 + L shape.
       if (known.goal === 'pair' && known.freeFace && body.length === 3) {
-        patterns.push({ title: known.title.replace(/^\d+m? · /, ''), moves: body })
+        for (const route of listed(known)) {
+          const turns = route.slice(freeOpening({ ...known, moves: route }))
+          if (turns.length !== 3) continue
+          const name = known.title.replace(/^\d+m? · /, '')
+          patterns.push({ title: turns[1] === 'U2' ? name.replace(/Insert$/, 'U2') : name, moves: turns })
+        }
       } else if (
         current &&
         known !== lesson &&

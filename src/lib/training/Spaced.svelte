@@ -24,10 +24,9 @@
   import { drill } from './drill.svelte.ts'
   import type { HistoryState } from '../platform/history.ts'
   import { seconds } from '../session.ts'
-  import type { Content } from '../book.ts'
+  import { countedMoves, spacedRoutes, withinSpacedLimit, type Content } from '../book.ts'
   import {
     answersFor,
-    listed,
     matchedAnswer,
     missedCases,
     perfectSession,
@@ -145,7 +144,14 @@
   const perfect = $derived(perfectSession(results, reportSize))
   const runs = $derived([...deck.runs.entries()].reverse())
   function outcome(r: Result) {
-    if (r.failed) return r.attempt.spaced.assisted ? 'Assisted' : 'Wrong moves'
+    if (r.attempt.spaced.assisted) return 'Assisted'
+    if (r.failed) {
+      const lesson = set.cases[r.attempt.lesson]
+      const moves = r.attempt.turns.map((t) => t.token)
+      return withinSpacedLimit(lesson, moves)
+        ? 'Wrong moves'
+        : 'Too long · ' + countedMoves(moves, lesson.freeFace) + ' moves'
+    }
     if (r.invalidTiming) return 'Timing unavailable'
     if (gradingOf(r.attempt.spaced) === 'correctness') return 'Correct'
     if (r.slowRecognition) return r.slowExecution ? 'Both slow' : 'Slow recognition'
@@ -178,6 +184,19 @@
   }}
 />
 
+{#snippet solutions(i: number)}
+  {@const routes = spacedRoutes(set.cases[i])}
+  {#if routes.length === 1}
+    <p>{routes[0].join(' ')}</p>
+  {:else}
+    <ol>
+      {#each routes as moves}
+        <li>{moves.join(' ')}</li>
+      {/each}
+    </ol>
+  {/if}
+{/snippet}
+
 {#snippet stats()}
   <section class="panel">
     <div class="eyebrow">All sessions · {deck.count} {deck.count === 1 ? 'problem' : 'problems'}</div>
@@ -208,11 +227,7 @@
           <div class="detail">
             {#if hasRecognition}Slow recognition · {card.slowRecognition}
               <br />{/if}{#if hasExecution}Slow execution · {card.slowExecution}{/if}
-            <p>
-              {listed(set.cases[i])
-                .map((m) => m.join(' '))
-                .join(' or ')}
-            </p>
+            {@render solutions(i)}
           </div>
         </details>
       {/each}
@@ -222,13 +237,11 @@
         </p>{/if}
     {:else}
       <p>Start with Correctness. Each correct attempt helps estimate your personal pace.</p>
-      {#each set.cases as c}
+      {#each set.cases as c, i}
         <details>
           <summary>{facing().cue(c.title)}</summary>
           <div class="detail">
-            {listed(c)
-              .map((m) => m.join(' '))
-              .join(' or ')}
+            {@render solutions(i)}
           </div>
         </details>
       {/each}
@@ -293,7 +306,10 @@
           {#if freeFace}
             Turn <b>{freeFace}</b> as many times as you need to line up the case, then perform a listed
             solution.
-            {#if set.cases.every((c) => c.flexibleInsert)}
+            {#if set.cases.every((c) => c.optimalMoves)}
+              Stay within two moves of optimal, or three for R/U only. Half turns count once.
+              Extra turns after alignment count as mistakes.
+            {:else if set.cases.every((c) => c.flexibleInsert && !c.optimalMoves)}
               Any U turns inside the final three-move insert count if they solve the pair.
             {/if}
           {:else if set.cases.some((c) => c.freeFace || c.alternatives?.length)}
@@ -745,6 +761,10 @@
   }
   .detail p {
     margin-bottom: 0;
+  }
+  .detail ol {
+    margin: 0;
+    padding-left: 1.6em;
   }
   .error,
   .grid small.error {

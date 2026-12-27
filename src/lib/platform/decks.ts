@@ -47,7 +47,8 @@ export function loadDeck(owner: string, set: Deck, limit: number, selected: stri
     set.size ?? 20,
     set.cases.map((l) => [
       l.freeFace && (l.flexibleInsert ? 'insert-' : 'net-') + l.freeFace,
-      reviewSkills(l)
+      reviewSkills(l),
+      ...(l.optimalMoves ? [l.optimalMoves] : [])
     ])
   ])
   return transaction(['attempts', 'profiles', 'decks', 'runs'], 'readwrite', async (tx) => {

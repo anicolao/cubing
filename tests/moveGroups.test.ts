@@ -25,7 +25,7 @@ test('Trays preserve the displayed moves and playback offsets across all courses
 })
 
 test('Free setup stays outside the inserts, including when the hint changes the opening', () => {
-  const lesson = alex.courses[5][2]
+  const lesson = resolve(alex.book,{'case-15':11}).courses[5][2]
   const groups = moveGroups(alex, lesson, ['U2', 'U', ...lesson.moves.slice(1)])
   assert.deepEqual(groups[0], { at: 0, moves: ['U2', 'U'], free: true })
   assert.deepEqual(

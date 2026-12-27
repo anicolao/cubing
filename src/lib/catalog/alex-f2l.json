@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "id": "alex-f2l",
-  "version": "3",
+  "version": "8",
   "title": "Alex's F2L",
-  "credits": "Alex’s F2L. The 41 positions use Jessica Fridrich’s numbering, with m for a mirror. The first U turns are free. Learn four triggers, recognise the relationship between the pieces and build longer solutions from earlier cases. https://ws2.binghamton.edu/fridrich/Mike/middle.html",
+  "credits": "Alex’s F2L. The 41 positions follow Jessica Fridrich’s numbering, with m for a mirror. The opening U alignment is free. Start with the shortest featured route. Compare familiar inserts with R/U alternatives at your own pace. https://ws2.binghamton.edu/fridrich/Mike/middle.html",
   "method": {
     "id": "cfop",
     "name": "CFOP",
@@ -43,7 +43,7 @@
           "goal": "pair",
           "stage": 1,
           "freeFace": "U",
-          "flexibleInsert": true,
+          "optimalMoves": 3,
           "review": "through-18",
           "group": "01 · Joins",
           "tip": "Corner at UFR with white facing right. Edge at UB (green up). Join the two separate pieces.",
@@ -56,7 +56,7 @@
           "goal": "pair",
           "stage": 1,
           "freeFace": "U",
-          "flexibleInsert": true,
+          "optimalMoves": 3,
           "review": "through-18",
           "group": "01 · Joins",
           "tip": "Corner at UFR with white facing front. Edge at UL (orange up). Join the two separate pieces.",
@@ -69,12 +69,15 @@
           "goal": "pair",
           "stage": 1,
           "freeFace": "U",
-          "flexibleInsert": true,
+          "optimalMoves": 3,
           "review": "through-11",
           "group": "02 · Inserts",
           "tip": "Corner at UFR with white facing front. Edge at UR (green up). Keep the joined pair together.",
-          "guide": "The pieces are already joined. Align with U, then use R U′ R′ to slide them into the slot.",
-          "moves": ["U", "R", "U'", "R'"]
+          "guide": "Align with U, then slide the joined pair home with R U′ R′. From a different angle, try the U2 finish.",
+          "moves": ["U", "R", "U'", "R'"],
+          "alternatives": [
+            ["U2", "R", "U2", "R'"]
+          ]
         },
         {
           "id": "case-11m",
@@ -82,12 +85,15 @@
           "goal": "pair",
           "stage": 1,
           "freeFace": "U",
-          "flexibleInsert": true,
+          "optimalMoves": 3,
           "review": "through-11",
           "group": "02 · Inserts",
           "tip": "Corner at UFR with white facing right. Edge at UF (orange up). Keep the joined pair together.",
-          "guide": "The pieces are already joined. Align with U′, then use F′ U F to slide them into the slot.",
-          "moves": ["U'", "F'", "U", "F"]
+          "guide": "Align with U′, then slide the joined pair home with F′ U F. From a different angle, try the U2 finish.",
+          "moves": ["U'", "F'", "U", "F"],
+          "alternatives": [
+            ["U2", "F'", "U2", "F"]
+          ]
         }
       ]
     },
@@ -103,7 +109,7 @@
           "goal": "pair",
           "stage": 1,
           "freeFace": "U",
-          "flexibleInsert": true,
+          "optimalMoves": 7,
           "review": "through-16",
           "group": "03 · Beside · white up",
           "tip": "Corner at UFR with white facing up. Edge at UR (green up). Aim for different colours on top so you can join the pieces. The edge shows green, so turn R to bring orange up. U2 takes the corner clear across the top. Restore the edge with R′, then U′ puts it at UB for Right Join.",
@@ -116,7 +122,7 @@
           "goal": "pair",
           "stage": 1,
           "freeFace": "U",
-          "flexibleInsert": true,
+          "optimalMoves": 7,
           "review": "through-16",
           "group": "03 · Beside · white up",
           "tip": "Corner at UFR with white facing up. Edge at UF (orange up). Turn F′ to bring green up on the corner. U2 takes it clear across the top. Restore the edge with F, then U puts it at UL for Front Join.",
@@ -129,12 +135,15 @@
           "goal": "pair",
           "stage": 1,
           "freeFace": "U",
-          "flexibleInsert": true,
+          "optimalMoves": 7,
           "review": "through-14",
           "group": "04 · Beside · matching tops",
           "tip": "Corner at UFR with white facing front. Edge at UF (green up). Both top stickers are green. To set up a Join, twist the corner so orange faces up. Start with F′, then U takes the corner just far enough away to restore the edge with F. U2 puts the edge at UB for Right Join.",
-          "guide": "Route · Front Insert → U2 → Right Join. Mirror position · 14m.",
-          "moves": ["F'", "U", "F", "U2", "R", "U", "R'"]
+          "guide": "Route · Front Insert → U2 → Right Join. Mirror position · 14m. The nine-move R/U option keeps the front still.",
+          "moves": ["F'", "U", "F", "U2", "R", "U", "R'"],
+          "alternatives": [
+            ["U'", "R'", "U2", "R'", "U", "R'", "U'", "R", "U2", "R"]
+          ]
         },
         {
           "id": "case-14m",
@@ -142,12 +151,15 @@
           "goal": "pair",
           "stage": 1,
           "freeFace": "U",
-          "flexibleInsert": true,
+          "optimalMoves": 7,
           "review": "through-14",
           "group": "04 · Beside · matching tops",
           "tip": "Corner at UFR with white facing right. Edge at UR (orange up). Both top stickers are orange. Start with R to bring green up on the corner. U′ takes it out of the way so R′ can restore the edge. U2 puts the edge at UL for Front Join.",
           "guide": "Route · Right Insert → U2 → Front Join. Mirror position · 14.",
-          "moves": ["R", "U'", "R'", "U2", "F'", "U'", "F"]
+          "moves": ["R", "U'", "R'", "U2", "F'", "U'", "F"],
+          "alternatives": [
+            ["U", "F", "U2", "F", "U'", "F", "U", "F'", "U2", "F'"]
+          ]
         },
         {
           "id": "case-12",
@@ -155,12 +167,16 @@
           "goal": "pair",
           "stage": 1,
           "freeFace": "U",
-          "flexibleInsert": true,
+          "optimalMoves": 7,
           "review": "through-12",
           "group": "05 · Beside · mismatched tops",
           "tip": "Corner at UFR with white facing front. Edge at UR (orange up). The top colours already differ. Keep the corner’s orientation by hiding it with U′ R. U2 brings the edge from the back to the front of the middle slice. R′ restores the corner, then U sets up Front Join.",
           "guide": "Route · R U2 R′ → U → Front Join. Mirror position · 12m.",
-          "moves": ["U'", "R", "U2", "R'", "U", "F'", "U'", "F"]
+          "moves": ["U'", "R", "U2", "R'", "U", "F'", "U'", "F"],
+          "alternatives": [
+            ["F", "U2", "F2", "U'", "F2", "U'", "F'"],
+            ["F2", "U2", "F", "U", "F'", "U", "F", "U", "F"]
+          ]
         },
         {
           "id": "case-12m",
@@ -168,12 +184,16 @@
           "goal": "pair",
           "stage": 1,
           "freeFace": "U",
-          "flexibleInsert": true,
+          "optimalMoves": 7,
           "review": "through-12",
           "group": "05 · Beside · mismatched tops",
           "tip": "Corner at UFR with white facing right. Edge at UF (green up). The top colours already differ. Hide the corner with U F′ to preserve its orientation. U2 takes the edge from the left to the right. F restores the corner, then U′ sets up Right Join.",
-          "guide": "Route · F′ U2 F → U′ → Right Join. Mirror position · 12.",
-          "moves": ["U", "F'", "U2", "F", "U'", "R", "U", "R'"]
+          "guide": "Route · F′ U2 F → U′ → Right Join. Mirror position · 12. Compare the seven-move R/U route with the nine-move option that uses just one R2.",
+          "moves": ["U", "F'", "U2", "F", "U'", "R", "U", "R'"],
+          "alternatives": [
+            ["R'", "U2", "R2", "U", "R2", "U", "R"],
+            ["R2", "U2", "R'", "U'", "R", "U'", "R'", "U'", "R'"]
+          ]
         },
         {
           "id": "case-13",
@@ -181,12 +201,15 @@
           "goal": "pair",
           "stage": 1,
           "freeFace": "U",
-          "flexibleInsert": true,
+          "optimalMoves": 7,
           "review": "through-13",
           "group": "06 · Beside · white by edge",
           "tip": "Corner at UFR with white facing front. Edge at UF (orange up). The top colours differ and white faces the edge. Hide the corner with U F′. The edge only needs U to move from the left to the back. Bring the corner up with F, then U′ sets up Front Join.",
           "guide": "Route · Front Insert → U′ → Front Join. Mirror position · 13m.",
-          "moves": ["U", "F'", "U", "F", "U'", "F'", "U'", "F"]
+          "moves": ["U", "F'", "U", "F", "U'", "F'", "U'", "F"],
+          "alternatives": [
+            ["U2", "F2", "U'", "F", "U'", "F'", "U2", "F2"]
+          ]
         },
         {
           "id": "case-13m",
@@ -194,12 +217,15 @@
           "goal": "pair",
           "stage": 1,
           "freeFace": "U",
-          "flexibleInsert": true,
+          "optimalMoves": 7,
           "review": "through-13",
           "group": "06 · Beside · white by edge",
           "tip": "Corner at UFR with white facing right. Edge at UR (green up). The top colours differ and white faces the edge. Hide the corner with U′ R. The edge only needs U′ to move from the back to the left. Bring the corner up with R′, then U sets up Right Join.",
           "guide": "Route · Right Insert → U → Right Join. Mirror position · 13.",
-          "moves": ["U'", "R", "U'", "R'", "U", "R", "U", "R'"]
+          "moves": ["U'", "R", "U'", "R'", "U", "R", "U", "R'"],
+          "alternatives": [
+            ["U2", "R2", "U", "R'", "U", "R", "U2", "R2"]
+          ]
         }
       ]
     },
@@ -211,37 +237,41 @@
       "steps": [
         {
           "id": "case-21",
-          "title": "21 · UB edge → Front Join",
+          "title": "21 · UB edge → Front Join or Insert",
           "goal": "pair",
           "stage": 1,
           "freeFace": "U",
-          "flexibleInsert": true,
+          "optimalMoves": 5,
           "review": "through-21",
           "group": "07 · Apart · white up, join",
-          "tip": "Corner at UFR with white facing up. Edge at UB (orange up). Aim for green on the corner and orange on the edge. On the mixed route, U2 moves the edge to the front. Right Join twists the corner and leaves the edge at UL. On the F/U route, Front Insert twists the corner first, then U2 brings the edge to UL.",
-          "guide": "Compare three routes in Preferred algorithm. The mixed route takes six counted turns after a free U2. For F/U, use Front Insert → U2 → Front Join. Try the same seven turns after y′ to use R/U at the back right. Does the regrip save you time? Mirror position · 21m.",
+          "tip": "Corner at UFR with white facing up. Edge at UB (orange up). For a Front Join finish, aim for green on the corner and orange on the edge. The mixed route starts with a free U2 and Right Join. The F/U route starts with Front Insert, then U2. Both leave the edge at UL.",
+          "guide": "For a Front Insert finish, start with a free U2. Front Join pairs the pieces, then U′ lines them up for Front Insert. Try the F/U routes after y′ to use R/U at the back right. Mirror position · 21m.",
           "moves": ["U2", "R", "U", "R'", "F'", "U'", "F"],
           "setup": ["F'", "U", "F", "U2", "F'", "U'", "F"],
           "showYPrime": true,
           "alternatives": [
-            ["F'", "U", "F", "U2", "F'", "U'", "F"]
+            ["F'", "U", "F", "U2", "F'", "U'", "F"],
+            ["U2", "F'", "U'", "F", "U'", "F'", "U", "F"],
+            ["U2", "F'", "U'", "F", "U2", "F'", "U2", "F"]
           ]
         },
         {
           "id": "case-21m",
-          "title": "21m · UL edge → Right Join",
+          "title": "21m · UL edge → Right Join or Insert",
           "goal": "pair",
           "stage": 1,
           "freeFace": "U",
-          "flexibleInsert": true,
+          "optimalMoves": 5,
           "review": "through-21",
           "group": "07 · Apart · white up, join",
-          "tip": "Corner at UFR with white facing up. Edge at UL (green up). Aim for orange on the corner and green on the edge. Right Insert brings orange up, then U2 moves the edge from the front to the back for Right Join. For the mixed route, do U2 first and twist the corner with Front Join.",
-          "guide": "Right Insert → U2 → Right Join keeps both hands in place. For one fewer counted turn, start with a free U2 and use Front Join → Right Join. Compare your times. Mirror position · 21.",
-          "moves": ["R", "U'", "R'", "U2", "R", "U", "R'"],
+          "tip": "Corner at UFR with white facing up. Edge at UL (green up). For a Right Join finish, aim for orange on the corner and green on the edge. Right Insert brings orange up, then U2 moves the edge to the back. For the mixed route, do a free U2 first and twist the corner with Front Join.",
+          "guide": "Align with U2, then go straight from Front Join to Right Join. For R/U only, compare Right Insert → U2 → Right Join with Right Join → U → Right Insert. Mirror position · 21.",
+          "moves": ["U2", "F'", "U'", "F", "R", "U", "R'"],
           "setup": ["R", "U'", "R'", "U2", "R", "U", "R'"],
           "alternatives": [
-            ["U2", "F'", "U'", "F", "R", "U", "R'"]
+            ["R", "U'", "R'", "U2", "R", "U", "R'"],
+            ["U2", "R", "U", "R'", "U", "R", "U'", "R'"],
+            ["U2", "R", "U", "R'", "U2", "R", "U2", "R'"]
           ]
         },
         {
@@ -250,12 +280,15 @@
           "goal": "pair",
           "stage": 1,
           "freeFace": "U",
-          "flexibleInsert": true,
+          "optimalMoves": 6,
           "review": "through-22",
           "group": "08 · Apart · white up, insert",
           "tip": "Corner at UFR with white facing up. Edge at UB (green up). Unlike case 21, make a matching pair. U brings the edge to UR, R hides it and U2 brings the corner alongside. R′ pairs them with green up. U sets up Right Insert.",
           "guide": "Route · R U2 R′ → U → Right Insert. Mirror position · 22m.",
-          "moves": ["U", "R", "U2", "R'", "U", "R", "U'", "R'"]
+          "moves": ["U", "R", "U2", "R'", "U", "R", "U'", "R'"],
+          "alternatives": [
+            ["U", "R", "U2", "R'", "U2", "R", "U2", "R'"]
+          ]
         },
         {
           "id": "case-22m",
@@ -263,12 +296,15 @@
           "goal": "pair",
           "stage": 1,
           "freeFace": "U",
-          "flexibleInsert": true,
+          "optimalMoves": 6,
           "review": "through-22",
           "group": "08 · Apart · white up, insert",
           "tip": "Corner at UFR with white facing up. Edge at UL (orange up). Unlike case 21m, make a matching pair. U′ brings the edge to UF, F′ hides it and U2 brings the corner alongside. F pairs them with orange up. U′ sets up Front Insert.",
           "guide": "Route · F′ U2 F → U′ → Front Insert. Mirror position · 22.",
-          "moves": ["U'", "F'", "U2", "F", "U'", "F'", "U", "F"]
+          "moves": ["U'", "F'", "U2", "F", "U'", "F'", "U", "F"],
+          "alternatives": [
+            ["U'", "F'", "U2", "F", "U2", "F'", "U2", "F"]
+          ]
         },
         {
           "id": "case-20",
@@ -276,7 +312,7 @@
           "goal": "pair",
           "stage": 1,
           "freeFace": "U",
-          "flexibleInsert": true,
+          "optimalMoves": 6,
           "review": "through-20",
           "group": "09 · Apart · different tops",
           "tip": "Corner at UFR with white facing front. Edge at UB (orange up). The top colours differ, so keep them that way. Hide the corner with U′ R and move the edge from the left to the front with U′. R′ brings the corner back and U sets up Front Join.",
@@ -286,7 +322,8 @@
           "alternatives": [
             ["U", "R", "U", "R'", "U2", "F'", "U'", "F"],
             ["U", "F'", "U'", "F", "U'", "F'", "U'", "F"],
-            ["U2", "F'", "U", "F", "U", "F'", "U'", "F"]
+            ["U2", "F'", "U", "F", "U", "F'", "U'", "F"],
+            ["U'", "R'", "F", "R", "F'", "U", "F'", "U2", "F"]
           ]
         },
         {
@@ -295,7 +332,7 @@
           "goal": "pair",
           "stage": 1,
           "freeFace": "U",
-          "flexibleInsert": true,
+          "optimalMoves": 6,
           "review": "through-20",
           "group": "09 · Apart · different tops",
           "tip": "Corner at UFR with white facing right. Edge at UL (green up). The top colours differ. Hide the corner with U′ R and move the edge from the front to the left with U. R′ brings the corner back and U sets up Right Join.",
@@ -304,7 +341,8 @@
           "alternatives": [
             ["U2", "R", "U'", "R'", "U'", "R", "U", "R'"],
             ["U", "F'", "U", "F", "U'", "R", "U", "R'"],
-            ["U'", "F'", "U'", "F", "U2", "R", "U", "R'"]
+            ["U'", "F'", "U'", "F", "U2", "R", "U", "R'"],
+            ["U", "F", "R'", "F'", "R", "U'", "R", "U2", "R'"]
           ]
         },
         {
@@ -313,12 +351,15 @@
           "goal": "pair",
           "stage": 1,
           "freeFace": "U",
-          "flexibleInsert": true,
+          "optimalMoves": 6,
           "review": "through-19",
           "group": "10 · Apart · matching tops",
           "tip": "Corner at UFR with white facing front. Edge at UB (green up). Both stickers show green. Keep the match and pair them. U′ R hides the corner, then U moves the edge from the left to the back. R′ brings them together. U2 sets up Right Insert.",
           "guide": "Route · Right Join → U2 → Right Insert. Mirror position · 19m.",
-          "moves": ["U'", "R", "U", "R'", "U2", "R", "U'", "R'"]
+          "moves": ["U'", "R", "U", "R'", "U2", "R", "U'", "R'"],
+          "alternatives": [
+            ["U'", "R", "U", "R'", "U'", "R", "U2", "R'"]
+          ]
         },
         {
           "id": "case-19m",
@@ -326,12 +367,15 @@
           "goal": "pair",
           "stage": 1,
           "freeFace": "U",
-          "flexibleInsert": true,
+          "optimalMoves": 6,
           "review": "through-19",
           "group": "10 · Apart · matching tops",
           "tip": "Corner at UFR with white facing right. Edge at UL (orange up). Both stickers show orange. Keep the match and pair them. U F′ hides the corner, then U′ moves the edge from the back to the left. F brings them together. U2 sets up Front Insert.",
           "guide": "Route · Front Join → U2 → Front Insert. Mirror position · 19.",
-          "moves": ["U", "F'", "U'", "F", "U2", "F'", "U", "F"]
+          "moves": ["U", "F'", "U'", "F", "U2", "F'", "U", "F"],
+          "alternatives": [
+            ["U", "F'", "U'", "F", "U", "F'", "U2", "F"]
+          ]
         },
         {
           "id": "case-17",
@@ -339,12 +383,15 @@
           "goal": "pair",
           "stage": 1,
           "freeFace": "U",
-          "flexibleInsert": true,
+          "optimalMoves": 7,
           "review": "through-17",
           "group": "11 · Apart · edge to the side",
           "tip": "Corner at UFR with white facing front. Edge at UL (green up). Both stickers show green, just like case 19. Hide the corner with U′ R. This time the edge needs U2 to get from the front to the back. R′ pairs them and U2 sets up Right Insert.",
           "guide": "Route · R U2 R′ → U2 → Right Insert. Mirror position · 17m.",
-          "moves": ["U'", "R", "U2", "R'", "U2", "R", "U'", "R'"]
+          "moves": ["U'", "R", "U2", "R'", "U2", "R", "U'", "R'"],
+          "alternatives": [
+            ["U'", "R", "U2", "R'", "U'", "R", "U2", "R'"]
+          ]
         },
         {
           "id": "case-17m",
@@ -352,12 +399,15 @@
           "goal": "pair",
           "stage": 1,
           "freeFace": "U",
-          "flexibleInsert": true,
+          "optimalMoves": 7,
           "review": "through-17",
           "group": "11 · Apart · edge to the side",
           "tip": "Corner at UFR with white facing right. Edge at UB (orange up). Both stickers show orange, just like case 19m. Hide the corner with U F′. This time the edge needs U2 to get from the right to the left. F pairs them and U2 sets up Front Insert.",
           "guide": "Route · F′ U2 F → U2 → Front Insert. Mirror position · 17.",
-          "moves": ["U", "F'", "U2", "F", "U2", "F'", "U", "F"]
+          "moves": ["U", "F'", "U2", "F", "U2", "F'", "U", "F"],
+          "alternatives": [
+            ["U", "F'", "U2", "F", "U", "F'", "U2", "F"]
+          ]
         }
       ]
     },
@@ -373,13 +423,19 @@
           "goal": "pair",
           "stage": 1,
           "freeFace": "U",
-          "flexibleInsert": true,
+          "optimalMoves": 6,
           "review": "through-10",
           "group": "12 · Corner · edge above white",
           "tip": "Corner at DFR with white facing front. Edge at UF (orange up).",
-          "guide": "Route · Right Insert → Front Join. Look for the edge directly above the white sticker. Mirror position · 10m.",
+          "guide": "Find the edge directly above white. After a free U2, go straight from Right Insert to Front Join. To keep one grip, skip the U2 and do Front Join → U → Front Join. Try the F/U routes after y′ to use R/U at the back right. Mirror position · 10m.",
           "moves": ["U2", "R", "U'", "R'", "F'", "U'", "F"],
-          "setup": ["F'", "U", "F", "U'", "F'", "U", "F"]
+          "setup": ["F'", "U", "F", "U'", "F'", "U", "F"],
+          "showYPrime": true,
+          "alternatives": [
+            ["F'", "U'", "F", "U", "F'", "U'", "F"],
+            ["U", "F'", "U2", "F", "U2", "F'", "U'", "F"],
+            ["R'", "F", "R", "F'", "U2", "R", "U2", "R'"]
+          ]
         },
         {
           "id": "case-10m",
@@ -387,47 +443,61 @@
           "goal": "pair",
           "stage": 1,
           "freeFace": "U",
-          "flexibleInsert": true,
+          "optimalMoves": 6,
           "review": "through-10",
           "group": "12 · Corner · edge above white",
           "tip": "Corner at DFR with white facing right. Edge at UR (green up).",
-          "guide": "Route · Front Insert → Right Join. Look for the edge directly above the white sticker. Mirror position · 10.",
+          "guide": "Find the edge directly above white. After a free U2, go straight from Front Insert to Right Join. To keep one grip, skip the U2 and do Right Join → U′ → Right Join. If the edge is already at the back, try the two U2 turns instead. Mirror position · 10.",
           "moves": ["U2", "F'", "U", "F", "R", "U", "R'"],
-          "setup": ["R", "U'", "R'", "U", "R", "U'", "R'"]
-        },
-        {
-          "id": "case-9",
-          "title": "9 · UR edge → Right Insert",
-          "goal": "pair",
-          "stage": 1,
-          "freeFace": "U",
-          "flexibleInsert": true,
-          "review": "through-9",
-          "group": "13 · Corner · edge to one side",
-          "tip": "Corner at DFR with white facing front. Edge at UR (green up).",
-          "guide": "Main route · Right Insert → U → Right Insert. The edge sits one side away from the white sticker. Mirror position · 9m.",
-          "moves": ["R", "U'", "R'", "U", "R", "U'", "R'"],
+          "setup": ["R", "U'", "R'", "U", "R", "U'", "R'"],
           "alternatives": [
-            ["F'", "U'", "F", "U2", "R", "U'", "R'"],
-            ["F'", "U2", "F", "U'", "R", "U'", "R'"]
+            ["R", "U", "R'", "U'", "R", "U", "R'"],
+            ["U'", "R", "U2", "R'", "U2", "R", "U", "R'"],
+            ["F", "R'", "F'", "R", "U2", "F'", "U2", "F"]
           ]
         },
         {
-          "id": "case-9m",
-          "title": "9m · UF edge → Front Insert",
+          "id": "case-9",
+          "title": "9 · UR edge → Front then right",
           "goal": "pair",
           "stage": 1,
           "freeFace": "U",
-          "flexibleInsert": true,
+          "optimalMoves": 6,
+          "review": "through-9",
+          "group": "13 · Corner · edge to one side",
+          "tip": "Corner at DFR with white facing front. Edge at UR (green up).",
+          "guide": "Open the front, turn the top halfway and close. Repeat on the right. No U turn between them. For R/U only, repeat Right Insert with U between the two. Mirror position · 9m.",
+          "moves": ["F'", "U2", "F", "R", "U2", "R'"],
+          "alternatives": [
+            ["R", "U'", "R'", "U", "R", "U'", "R'"],
+            ["F'", "U'", "F", "U2", "R", "U'", "R'"],
+            ["F'", "U2", "F", "U'", "R", "U'", "R'"],
+            ["R", "U'", "R'", "U2", "R", "U2", "R'"],
+            ["F'", "U'", "F", "U'", "R", "U2", "R'"],
+            ["F'", "U2", "F2", "R'", "F'", "R2", "U2", "R'"]
+          ],
+          "setup": ["R", "U", "R'", "U'", "R", "U", "R'"]
+        },
+        {
+          "id": "case-9m",
+          "title": "9m · UF edge → Right then front",
+          "goal": "pair",
+          "stage": 1,
+          "freeFace": "U",
+          "optimalMoves": 6,
           "review": "through-9",
           "group": "13 · Corner · edge to one side",
           "tip": "Corner at DFR with white facing right. Edge at UF (orange up).",
-          "guide": "Main route · Right Join → U2 → Front Insert. The edge sits one side away from the white sticker. Mirror position · 9.",
-          "moves": ["R", "U", "R'", "U2", "F'", "U", "F"],
+          "guide": "Open the right, turn the top halfway and close. Repeat on the front. Go straight from R′ to F′ without turning U. Compare with two Front Inserts separated by U′. Mirror position · 9.",
+          "moves": ["R", "U2", "R'", "F'", "U2", "F"],
           "setup": ["F'", "U'", "F", "U", "F'", "U'", "F"],
           "alternatives": [
+            ["R", "U", "R'", "U2", "F'", "U", "F"],
             ["R", "U2", "R'", "U", "F'", "U", "F"],
-            ["F'", "U", "F", "U'", "F'", "U", "F"]
+            ["F'", "U", "F", "U'", "F'", "U", "F"],
+            ["F'", "U", "F", "U2", "F'", "U2", "F"],
+            ["R", "U", "R'", "U", "F'", "U2", "F"],
+            ["R", "U2", "R2", "F", "R", "F2", "U2", "F"]
           ]
         },
         {
@@ -436,16 +506,26 @@
           "goal": "pair",
           "stage": 1,
           "freeFace": "U",
-          "flexibleInsert": true,
+          "optimalMoves": 7,
           "review": "through-8",
           "group": "14 · Corner · white down",
           "tip": "Corner at DFR with white facing down. Edge at UF (orange up).",
-          "guide": "Main route · Right Insert → U′ → Front Insert. Lift the solved corner to collect the edge. Mirror position · 8m.",
+          "guide": "Lift the solved corner with Right Insert, then U′ → Front Insert. For F/U only, alternate F and U twice, then do F U′ F′ U′ F′. Compare the nine turns after y′ with the seven mixed turns. Mirror position · 8m.",
           "moves": ["U", "R", "U'", "R'", "U'", "F'", "U", "F"],
           "setup": ["F'", "U", "F", "U2", "R", "U2", "R'", "U"],
           "alternatives": [
             ["U", "R", "U", "R'", "U'", "F'", "U'", "F"],
-            ["U'", "R", "U2", "R'", "U2", "F'", "U'", "F"]
+            ["U'", "R", "U2", "R'", "U2", "F'", "U'", "F"],
+            ["U", "R", "U'", "R'", "U2", "F'", "U2", "F"],
+            ["U", "F", "R'", "F'", "R", "F'", "U'", "F"],
+            ["F", "U", "F", "U", "F", "U'", "F'", "U'", "F'"],
+            ["F2", "U'", "F2", "U'", "F'", "U", "F'", "U", "F2"],
+            ["U", "F", "U", "F2", "U", "F2", "U2", "F2", "U'", "F"],
+            ["U'", "F", "U", "F", "U", "F2", "U'", "F'", "U'", "F'"],
+            ["U2", "F", "U", "F", "U", "F'", "U'", "F'", "U'", "F'"],
+            ["U2", "F'", "U", "F2", "U2", "F2", "U'", "F2", "U'", "F'"],
+            ["U2", "F2", "U'", "F", "U'", "F", "U", "F2", "U", "F2"],
+            ["F'", "U'", "F", "U2", "F'", "U'", "F", "U2", "F'", "U", "F"]
           ]
         },
         {
@@ -454,16 +534,26 @@
           "goal": "pair",
           "stage": 1,
           "freeFace": "U",
-          "flexibleInsert": true,
+          "optimalMoves": 7,
           "review": "through-8",
           "group": "14 · Corner · white down",
           "tip": "Corner at DFR with white facing down. Edge at UR (green up).",
-          "guide": "Main route · Front Insert → U → Right Insert. Lift the solved corner to collect the edge. Mirror position · 8.",
+          "guide": "Lift the solved corner with Front Insert, then U → Right Insert. For R/U only, alternate R′ and U′ twice, then do R′ U R U R. Compare the nine turns with the seven mixed turns. Mirror position · 8.",
           "moves": ["U'", "F'", "U", "F", "U", "R", "U'", "R'"],
           "setup": ["R", "U'", "R'", "U2", "F'", "U2", "F", "U'"],
           "alternatives": [
             ["U'", "F'", "U'", "F", "U", "R", "U", "R'"],
-            ["U", "F'", "U2", "F", "U2", "R", "U", "R'"]
+            ["U", "F'", "U2", "F", "U2", "R", "U", "R'"],
+            ["U'", "F'", "U", "F", "U2", "R", "U2", "R'"],
+            ["U'", "R'", "F", "R", "F'", "R", "U", "R'"],
+            ["R'", "U'", "R'", "U'", "R'", "U", "R", "U", "R"],
+            ["R2", "U", "R2", "U", "R", "U'", "R", "U'", "R2"],
+            ["U", "R'", "U'", "R'", "U'", "R2", "U", "R", "U", "R"],
+            ["U'", "R'", "U'", "R2", "U'", "R2", "U2", "R2", "U", "R'"],
+            ["U2", "R", "U'", "R2", "U2", "R2", "U", "R2", "U", "R"],
+            ["U2", "R'", "U'", "R'", "U'", "R", "U", "R", "U", "R"],
+            ["U2", "R2", "U", "R'", "U", "R'", "U'", "R2", "U'", "R2"],
+            ["R", "U", "R'", "U2", "R", "U", "R'", "U2", "R", "U'", "R'"]
           ]
         }
       ]
@@ -476,19 +566,27 @@
       "steps": [
         {
           "id": "case-7",
-          "title": "7 · FR edge → Front Join",
+          "title": "7 · FR edge → Right Insert then front",
           "goal": "pair",
           "stage": 1,
           "freeFace": "U",
-          "flexibleInsert": true,
+          "optimalMoves": 6,
           "review": "through-7",
           "group": "15 · Edge flipped · white up",
           "tip": "Corner at UFR with white facing up. Edge at FR (flipped).",
-          "guide": "Main route · R U2 R′ → Front Join. Both edge colours face the wrong centres. Look for white on top.",
-          "moves": ["U", "R", "U2", "R'", "F'", "U'", "F"],
+          "guide": "White is on top and the edge is flipped. Start with Right Insert and finish with F′ U2 F. Its mirror starts with Front Insert and finishes with R U2 R′.",
+          "moves": ["R", "U'", "R'", "F'", "U2", "F"],
           "setup": ["F'", "U'", "F", "U'", "R", "U", "R'"],
           "alternatives": [
-            ["U'", "F'", "U2", "F", "R", "U", "R'"]
+            ["U", "R", "U2", "R'", "F'", "U'", "F"],
+            ["U'", "F'", "U2", "F", "R", "U", "R'"],
+            ["F'", "U", "F", "R", "U2", "R'"],
+            ["R", "U2", "R'", "U", "F'", "U2", "F"],
+            ["F'", "U2", "F", "U'", "R", "U2", "R'"],
+            ["R", "U'", "R2", "F", "R", "F2", "U2", "F"],
+            ["F'", "U", "F2", "R'", "F'", "R2", "U2", "R'"],
+            ["U", "F", "R'", "F'", "R", "U'", "F'", "U2", "F"],
+            ["U'", "R'", "F", "R", "F'", "U", "R", "U2", "R'"]
           ]
         },
         {
@@ -497,7 +595,7 @@
           "goal": "pair",
           "stage": 1,
           "freeFace": "U",
-          "flexibleInsert": true,
+          "optimalMoves": 7,
           "review": "through-6",
           "group": "16 · Edge flipped · white sideways",
           "tip": "Corner at UFR with white facing right. Edge at FR (flipped).",
@@ -505,7 +603,8 @@
           "moves": ["U", "F'", "U'", "F", "U'", "R", "U", "R'"],
           "alternatives": [
             ["U2", "F'", "U", "F", "U", "R", "U", "R'"],
-            ["U2", "F'", "U'", "F", "U", "R", "U'", "R'"]
+            ["U2", "F'", "U'", "F", "U", "R", "U'", "R'"],
+            ["U2", "F'", "U'", "F", "U2", "R", "U2", "R'"]
           ]
         },
         {
@@ -514,7 +613,7 @@
           "goal": "pair",
           "stage": 1,
           "freeFace": "U",
-          "flexibleInsert": true,
+          "optimalMoves": 7,
           "review": "through-6",
           "group": "16 · Edge flipped · white sideways",
           "tip": "Corner at UFR with white facing front. Edge at FR (flipped).",
@@ -522,7 +621,8 @@
           "moves": ["U'", "R", "U", "R'", "U", "F'", "U'", "F"],
           "alternatives": [
             ["U2", "R", "U", "R'", "U'", "F'", "U", "F"],
-            ["U2", "R", "U'", "R'", "U'", "F'", "U'", "F"]
+            ["U2", "R", "U'", "R'", "U'", "F'", "U'", "F"],
+            ["U2", "R", "U", "R'", "U2", "F'", "U2", "F"]
           ]
         },
         {
@@ -531,16 +631,17 @@
           "goal": "pair",
           "stage": 1,
           "freeFace": "U",
-          "flexibleInsert": true,
+          "optimalMoves": 6,
           "review": "through-4",
           "group": "17 · Edge solved · white sideways",
           "tip": "Corner at UFR with white facing right. Edge at FR (solved).",
-          "guide": "Main route · Right Join → U2 → Right Join. The edge matches both centres. Track it while the corner moves into place. Mirror position · 4m.",
+          "guide": "Right Join → U2 → Right Join. For F/U only, repeat Front Insert with U2 between the triggers. Try a single U between them if you finish with F′ U2 F. Mirror position · 4m.",
           "moves": ["U", "R", "U", "R'", "U2", "R", "U", "R'"],
           "setup": ["R", "U'", "R'", "U'", "R", "U2", "R'", "U"],
           "alternatives": [
             ["U'", "R", "U2", "R'", "U", "R", "U", "R'"],
-            ["U", "F'", "U", "F", "U2", "F'", "U", "F"]
+            ["U", "F'", "U", "F", "U2", "F'", "U", "F"],
+            ["U", "F'", "U", "F", "U", "F'", "U2", "F"]
           ]
         },
         {
@@ -549,16 +650,17 @@
           "goal": "pair",
           "stage": 1,
           "freeFace": "U",
-          "flexibleInsert": true,
+          "optimalMoves": 6,
           "review": "through-4",
           "group": "17 · Edge solved · white sideways",
           "tip": "Corner at UFR with white facing front. Edge at FR (solved).",
-          "guide": "Main route · Right Insert → U2 → Right Insert. The edge matches both centres. Track it while the corner moves into place. Mirror position · 4.",
+          "guide": "Right Insert → U2 → Right Insert. For F/U only, repeat Front Join with U2 between the triggers. Try a single U′ between the Right Inserts if you finish with R U2 R′. Mirror position · 4.",
           "moves": ["U'", "R", "U'", "R'", "U2", "R", "U'", "R'"],
           "setup": ["F'", "U", "F", "U", "F'", "U2", "F", "U'"],
           "alternatives": [
             ["U'", "F'", "U'", "F", "U2", "F'", "U'", "F"],
-            ["U", "F'", "U2", "F", "U'", "F'", "U'", "F"]
+            ["U", "F'", "U2", "F", "U'", "F'", "U'", "F"],
+            ["U'", "R", "U'", "R'", "U'", "R", "U2", "R'"]
           ]
         }
       ]
@@ -567,7 +669,7 @@
       "id": "chapter-6",
       "title": "Longer cases",
       "color": "#80d8dc",
-      "guide": "Recognise an earlier case after the first three moves. Only an opening U adjustment is free.",
+      "guide": "Compare short R/U and F/U solutions with familiar inserts. When a route reaches a known case, tap its checkpoint to see the transition.",
       "steps": [
         {
           "id": "case-3",
@@ -575,14 +677,17 @@
           "goal": "pair",
           "stage": 1,
           "freeFace": "U",
-          "flexibleInsert": true,
+          "optimalMoves": 8,
           "review": "through-3",
           "group": "18 · Both in slot · flipped edge",
           "tip": "Corner at DFR with white facing right. Edge at FR (flipped).",
-          "guide": "Right Insert reveals case 21. Choose U2 → Right Join → Front Join or go straight into Front Insert → U2 → Front Join. The U2 here is part of the solution. Mirror position · 3m.",
+          "guide": "Right Insert reveals 21. Use U2 → Right Join → Front Join, or try an F/U finish from 21. To join first, do U2 → Front Join → U′ → Front Insert. The middle U2 counts. Mirror position · 3m.",
           "moves": ["R", "U'", "R'", "U2", "R", "U", "R'", "F'", "U'", "F"],
           "alternatives": [
-            ["R", "U'", "R'", "F'", "U", "F", "U2", "F'", "U'", "F"]
+            ["R", "U'", "R'", "F'", "U", "F", "U2", "F'", "U'", "F"],
+            ["F2", "U'", "F", "U'", "F'", "U2", "F2", "R", "U2", "R'"],
+            ["F", "R'", "F'", "R2", "U'", "R'", "U2", "F'", "U'", "F"],
+            ["R", "U'", "R'", "U2", "F'", "U'", "F", "U'", "F'", "U", "F"]
           ]
         },
         {
@@ -591,110 +696,155 @@
           "goal": "pair",
           "stage": 1,
           "freeFace": "U",
-          "flexibleInsert": true,
+          "optimalMoves": 8,
           "review": "through-3",
           "group": "18 · Both in slot · flipped edge",
           "tip": "Corner at DFR with white facing front. Edge at FR (flipped).",
-          "guide": "Front Insert reveals case 21m. Choose U2 → Front Join → Right Join or go straight into Right Insert → U2 → Right Join. The U2 here is part of the solution. Mirror position · 3.",
+          "guide": "Front Insert reveals 21m. Use U2 → Front Join → Right Join, or try an R/U finish from 21m. To join first, do U2 → Right Join → U → Right Insert. The middle U2 counts. Mirror position · 3.",
           "moves": ["F'", "U", "F", "U2", "F'", "U'", "F", "R", "U", "R'"],
           "alternatives": [
-            ["F'", "U", "F", "R", "U'", "R'", "U2", "R", "U", "R'"]
+            ["F'", "U", "F", "R", "U'", "R'", "U2", "R", "U", "R'"],
+            ["R2", "U", "R'", "U", "R", "U2", "R2", "F'", "U2", "F"],
+            ["R'", "F", "R", "F2", "U", "F", "U2", "R", "U", "R'"],
+            ["F'", "U", "F", "U2", "R", "U", "R'", "U", "R", "U'", "R'"]
           ]
         },
         {
           "id": "case-15",
-          "title": "15 · UR edge → Case 21",
+          "title": "15 · UR edge → Front half turns",
           "goal": "pair",
           "stage": 1,
           "freeFace": "U",
-          "flexibleInsert": true,
+          "optimalMoves": 7,
           "review": "through-15",
           "group": "19 · White up · pieces touching",
           "tip": "Corner at UFR with white facing up. Edge at UR (orange up).",
-          "guide": "After U′ and Right Insert, look for case 21. Use U′ for the mixed finish or U for the F/U finish. In the all-front alternative, F2 F′ combines into F. Mirror position · 15m.",
-          "moves": ["U'", "R", "U'", "R'", "U'", "R", "U", "R'", "F'", "U'", "F"],
+          "guide": "Align with U2, do F2 U2, then F U F′ U F2. Try it after y′ for R/U turns. For a familiar finish, compare the eight-move route ending in Front Join. Mirror position · 15m.",
+          "moves": ["U2", "F2", "U2", "F", "U", "F'", "U", "F2"],
           "setup": ["F'", "U'", "F", "F2", "U2", "F", "U", "F'", "U", "F2"],
           "alternatives": [
-            ["U", "R'", "U2", "R", "U", "R'", "U", "R", "F'", "U", "F"],
-            ["U'", "R", "U", "R'", "U2", "R", "U2", "R'", "F'", "U'", "F"],
-            ["F2", "U'", "F", "U'", "F'", "U2", "F2", "F'", "U", "F"],
+            ["U'", "R'", "F", "R", "F'", "U'", "F'", "U'", "F"],
             ["F2", "U'", "F", "U'", "F'", "U2", "F", "U", "F"],
             ["U", "F", "U", "F'", "U", "F", "U2", "F'", "F'", "U", "F"],
             ["U", "F", "U", "F'", "U", "F", "U2", "F2", "U", "F"],
             ["U2", "F", "U2", "F'", "U'", "F", "U'", "F'", "F'", "U'", "F"],
             ["U2", "F", "U2", "F'", "U'", "F", "U'", "F2", "U'", "F"],
-            ["U'", "F2", "U2", "F", "U", "F'", "U", "F2", "F'", "U'", "F"],
             ["U'", "F2", "U2", "F", "U", "F'", "U", "F", "U'", "F"],
-            ["U'", "R", "U'", "R'", "U", "F'", "U", "F", "U2", "F'", "U'", "F"]
+            ["F", "U", "F'", "U", "F", "U2", "F2", "U2", "F"],
+            ["U'", "F'", "U'", "F'", "U2", "F", "U", "F'", "U", "F2"],
+            ["U'", "R", "U", "R'", "F'", "U2", "F", "R", "U", "R'"],
+            ["U'", "R", "U'", "R'", "U'", "R", "U", "R'", "F'", "U'", "F"],
+            ["U", "R'", "U2", "R", "U", "R'", "U", "R", "F'", "U", "F"],
+            ["U'", "R", "U", "R'", "U2", "R", "U2", "R'", "F'", "U'", "F"],
+            ["F2", "U'", "F", "U'", "F'", "U2", "F2", "F'", "U", "F"],
+            ["U'", "F2", "U2", "F", "U", "F'", "U", "F2", "F'", "U'", "F"],
+            ["U'", "R", "U'", "R'", "U", "F'", "U", "F", "U2", "F'", "U'", "F"],
+            ["U'", "R", "U'", "R'", "U'", "F'", "U'", "F", "U'", "F'", "U", "F"]
           ]
         },
         {
           "id": "case-15m",
-          "title": "15m · UF edge → Right Insert",
+          "title": "15m · UF edge → Right half turns",
           "goal": "pair",
           "stage": 1,
           "freeFace": "U",
-          "flexibleInsert": true,
+          "optimalMoves": 7,
           "review": "through-15",
           "group": "19 · White up · pieces touching",
           "tip": "Corner at UFR with white facing up. Edge at UF (green up).",
-          "guide": "On the main route, combine R2 R into R′. To reach case 21m, choose a route starting U F′ U F. Follow it with U for the mixed finish or U′ for the R/U finish. Mirror position · 15.",
-          "moves": ["R2", "U", "R'", "U", "R", "U2", "R2", "R", "U'", "R'"],
+          "guide": "Align with U2. Open with R2 U2, then do R′ U′ R U′ R2. Compare the eight-move Right Join finish and the nine-move R/U route with fewer side half turns. Mirror position · 15.",
+          "moves": ["U2", "R2", "U2", "R'", "U'", "R", "U'", "R2"],
           "alternatives": [
+            ["U", "F", "R'", "F'", "R", "U", "R", "U", "R'"],
             ["R2", "U", "R'", "U", "R", "U2", "R'", "U'", "R'"],
             ["U2", "R'", "U2", "R", "U", "R'", "U", "R", "R", "U", "R'"],
             ["U2", "R'", "U2", "R", "U", "R'", "U", "R2", "U", "R'"],
             ["U'", "R'", "U'", "R", "U'", "R'", "U2", "R", "R", "U'", "R'"],
             ["U'", "R'", "U'", "R", "U'", "R'", "U2", "R2", "U'", "R'"],
-            ["U", "R2", "U2", "R'", "U'", "R", "U'", "R2", "R", "U", "R'"],
             ["U", "R2", "U2", "R'", "U'", "R", "U'", "R'", "U", "R'"],
+            ["R'", "U'", "R", "U'", "R'", "U2", "R2", "U2", "R'"],
+            ["U", "R", "U", "R", "U2", "R'", "U'", "R", "U'", "R2"],
+            ["U", "F'", "U'", "F", "R", "U2", "R'", "F'", "U'", "F"],
+            ["R2", "U", "R'", "U", "R", "U2", "R2", "R", "U'", "R'"],
+            ["U", "R2", "U2", "R'", "U'", "R", "U'", "R2", "R", "U", "R'"],
             ["U", "F'", "U", "F", "U", "F'", "U'", "F", "R", "U", "R'"],
             ["U'", "F", "U2", "F'", "U'", "F", "U'", "F'", "R", "U'", "R'"],
             ["U", "F'", "U'", "F", "U2", "F'", "U2", "F", "R", "U", "R'"],
-            ["U", "F'", "U", "F", "U'", "R", "U'", "R'", "U2", "R", "U", "R'"]
-          ]
+            ["U", "F'", "U", "F", "U'", "R", "U'", "R'", "U2", "R", "U", "R'"],
+            ["U", "F'", "U", "F", "U", "R", "U", "R'", "U", "R", "U'", "R'"]
+          ],
+          "setup": ["R", "U", "R'", "R2", "U2", "R'", "U'", "R", "U'", "R2"]
         },
         {
           "id": "case-1",
-          "title": "1 · FR edge → Case 13m",
+          "title": "1 · FR edge → R/U from the slot",
           "goal": "pair",
           "stage": 1,
           "freeFace": "U",
-          "flexibleInsert": true,
+          "optimalMoves": 9,
           "review": "through-1",
           "group": "20 · Both in slot · twisted corner",
           "tip": "Corner at DFR with white facing right. Edge at FR (solved).",
-          "guide": "Main route · Right Join → U2 → case 13m. After three counted turns, look for case 13m. Finish with Right Join. Mirror position · 1m.",
-          "moves": ["R", "U", "R'", "U2", "R", "U'", "R'", "U", "R", "U", "R'"],
+          "guide": "Start with R U2, do Right Join, then U R U2 R2. Compare that with the longer Right Join → U2 → case 13m route. Its familiar triggers may feel quicker. Mirror position · 1m.",
+          "moves": ["R", "U2", "R", "U", "R'", "U", "R", "U2", "R2"],
           "alternatives": [
+            ["F2", "U2", "F", "U", "F'", "U", "F", "U2", "F"],
+            ["R2", "U2", "F", "R'", "F'", "U2", "R'", "U2", "R'"],
+            ["R2", "U2", "F", "R'", "F'", "U2", "R2", "R", "U2", "R'"],
+            ["F2", "U2", "F", "U", "F'", "U", "F2", "F'", "U2", "F"],
+            ["R'", "F", "R", "F2", "U2", "F", "U", "F'", "U'", "F"],
+            ["R", "U", "R'", "U2", "R", "U'", "R'", "U", "R", "U", "R'"],
             ["R", "U2", "R'", "U", "R", "U'", "R'", "U", "R", "U", "R'"],
             ["R", "U'", "R'", "U", "R", "U2", "R'", "U", "R", "U'", "R'"],
             ["F'", "U", "F", "U", "F'", "U'", "F", "U2", "F'", "U", "F"],
             ["F2", "U2", "F", "U", "F'", "U", "F2", "U", "F'", "U", "F"],
             ["F'", "U'", "F", "U", "F'", "U2", "F", "U", "F'", "U'", "F"],
-            ["F'", "U2", "F", "U2", "F'", "U2", "F", "U", "F'", "U'", "F"]
-          ]
+            ["F'", "U2", "F", "U2", "F'", "U2", "F", "U", "F'", "U'", "F"],
+            ["R", "F'", "U'", "F2", "R'", "F'", "R2", "U'", "R'", "U2", "R'"],
+            ["R", "U'", "R'", "U", "R", "U2", "R'", "U2", "R", "U2", "R'"],
+            ["R2", "F2", "U2", "F", "R'", "F'", "U2", "F2", "R'", "U2", "R'"],
+            ["F'", "U", "F", "U", "F'", "U'", "F", "U", "F'", "U2", "F"],
+            ["F2", "R2", "U2", "F", "U", "F'", "U", "R2", "F", "U2", "F"],
+            ["R2", "U2", "F", "R'", "F'", "U2", "R2", "U'", "R", "U'", "R'"],
+            ["R", "U", "R'", "U", "R2", "U", "R'", "U", "R", "U2", "R2"],
+            ["R", "U2", "R'", "R2", "U", "R'", "U", "R", "U2", "R2"]
+          ],
+          "setup": ["R", "U'", "R'", "U'", "R", "U", "R'", "U2", "R", "U'", "R'"]
         },
         {
           "id": "case-1m",
-          "title": "1m · FR edge → Case 19",
+          "title": "1m · FR edge → R/U from the slot",
           "goal": "pair",
           "stage": 1,
           "freeFace": "U",
-          "flexibleInsert": true,
+          "optimalMoves": 9,
           "review": "through-1",
           "group": "20 · Both in slot · twisted corner",
           "tip": "Corner at DFR with white facing front. Edge at FR (solved).",
-          "guide": "Main route · Right Insert → U′ → case 19. After three counted turns, look for case 19. Finish with Right Insert. Mirror position · 1.",
-          "moves": ["R", "U'", "R'", "U'", "R", "U", "R'", "U2", "R", "U'", "R'"],
+          "guide": "Start with R2 U2, then R′ U′ R U′ R′ U2 R′. Compare the longer route that starts with Right Insert and leads to case 19. Mirror position · 1.",
+          "moves": ["R2", "U2", "R'", "U'", "R", "U'", "R'", "U2", "R'"],
           "setup": ["F'", "U", "F", "U", "F'", "U'", "F", "U2", "F'", "U", "F"],
           "alternatives": [
+            ["F'", "U2", "F'", "U'", "F", "U'", "F'", "U2", "F2"],
+            ["F2", "U2", "R'", "F", "R", "U2", "F", "U2", "F"],
+            ["R2", "U2", "R'", "U'", "R", "U'", "R2", "R", "U2", "R'"],
+            ["F2", "U2", "R'", "F", "R", "U2", "F2", "F'", "U2", "F"],
+            ["F", "R'", "F'", "R2", "U2", "R'", "U'", "R", "U", "R'"],
+            ["R", "U'", "R'", "U'", "R", "U", "R'", "U2", "R", "U'", "R'"],
             ["R2", "U2", "R'", "U'", "R", "U'", "R2", "U'", "R", "U'", "R'"],
             ["R", "U", "R'", "U'", "R", "U2", "R'", "U'", "R", "U", "R'"],
             ["R", "U2", "R'", "U2", "R", "U2", "R'", "U'", "R", "U", "R'"],
             ["F'", "U'", "F", "U2", "F'", "U", "F", "U'", "F'", "U'", "F"],
             ["F'", "U", "F", "U'", "F'", "U2", "F", "U'", "F'", "U", "F"],
-            ["F'", "U2", "F", "U'", "F'", "U", "F", "U'", "F'", "U'", "F"]
+            ["F'", "U2", "F", "U'", "F'", "U", "F", "U'", "F'", "U'", "F"],
+            ["R", "U'", "R'", "U'", "R", "U", "R'", "U'", "R", "U2", "R'"],
+            ["R2", "F2", "U2", "R'", "U'", "R", "U'", "F2", "R'", "U2", "R'"],
+            ["F'", "R", "U", "R2", "F", "R", "F2", "U", "F", "U2", "F"],
+            ["F'", "U", "F", "U'", "F'", "U2", "F", "U2", "F'", "U2", "F"],
+            ["F2", "R2", "U2", "R'", "F", "R", "U2", "R2", "F", "U2", "F"],
+            ["F2", "U2", "R'", "F", "R", "U2", "F2", "U", "F'", "U", "F"],
+            ["F'", "U'", "F", "U'", "F2", "U'", "F", "U'", "F'", "U2", "F2"],
+            ["F'", "U2", "F", "F2", "U'", "F", "U'", "F'", "U2", "F2"]
           ]
         },
         {
@@ -703,7 +853,7 @@
           "goal": "pair",
           "stage": 1,
           "freeFace": "U",
-          "flexibleInsert": true,
+          "optimalMoves": 9,
           "review": "through-2",
           "group": "21 · Both in slot · solved corner",
           "tip": "Corner at DFR with white facing down. Edge at FR (flipped).",
@@ -714,28 +864,56 @@
             ["R", "U2", "R'", "U", "R", "U2", "R'", "U", "F'", "U'", "F"],
             ["F", "U", "F2", "U", "F2", "U2", "F'", "U", "R", "U'", "R'"],
             ["F'", "U2", "F", "U'", "F'", "U2", "F", "U'", "R", "U", "R'"],
-            ["F'", "U'", "F", "U2", "F'", "U2", "F", "U'", "R", "U", "R'"]
+            ["F'", "U'", "F", "U2", "F'", "U2", "F", "U'", "R", "U", "R'"],
+            ["R", "U'", "R'", "U", "F'", "U2", "F", "U", "F'", "U2", "F"],
+            ["R'", "U'", "R2", "U'", "R2", "U2", "R", "U2", "F'", "U2", "F"],
+            ["F", "U", "F2", "U", "F2", "U2", "F'", "U2", "R", "U2", "R'"],
+            ["F'", "U", "F", "U'", "R", "U2", "R'", "U'", "R", "U2", "R'"],
+            ["R", "U'", "R'", "U", "F'", "U2", "F", "U2", "F'", "U", "F"],
+            ["F'", "U", "F", "U'", "R", "U2", "R'", "U2", "R", "U'", "R'"],
+            ["R", "U", "R'", "U'", "F", "U2", "F2", "U'", "F2", "U'", "F'"],
+            ["R", "U2", "R'", "U2", "F", "U2", "F2", "U'", "F2", "U'", "F'"],
+            ["F'", "U2", "F", "U2", "R'", "U2", "R2", "U", "R2", "U", "R"],
+            ["F'", "U'", "F", "U", "R'", "U2", "R2", "U", "R2", "U", "R"]
           ]
         },
         {
           "id": "case-5",
-          "title": "5 · FR edge → Case 9",
+          "title": "5 · FR edge → Four half turns",
           "goal": "pair",
           "stage": 1,
           "freeFace": "U",
-          "flexibleInsert": true,
+          "optimalMoves": 7,
           "review": "through-5",
-          "group": "22 · Three Inserts",
+          "group": "22 · Four half turns",
           "tip": "Corner at UFR with white facing up. Edge at FR (solved).",
-          "guide": "Main route · Right Insert → U → case 9. Repeat Right Insert three times with a U between repetitions. The shorter alternative combines R R into R2.",
-          "moves": ["U", "R", "U'", "R'", "U", "R", "U'", "R'", "U", "R", "U'", "R'"],
+          "guide": "Alternate four R2 turns with U, U and U2. Try an eight-move finish with a Join. Three Joins or Inserts are useful for guided practice but too long for Spaced.",
+          "moves": ["R2", "U", "R2", "U", "R2", "U2", "R2"],
           "setup": ["R", "U'", "R'", "U", "R", "U'", "R'", "U", "R", "U'", "R'"],
           "alternatives": [
+            ["U2", "R2", "U2", "R2", "U'", "R2", "U'", "R2"],
+            ["F2", "U'", "F2", "U'", "F2", "U2", "F2"],
+            ["U2", "F2", "U2", "F2", "U", "F2", "U", "F2"],
+            ["U", "R'", "F", "R", "F'", "U", "F'", "U'", "F"],
+            ["U'", "F", "R'", "F'", "R", "U'", "R", "U", "R'"],
             ["U'", "R'", "U'", "R2", "U'", "R2", "U2", "R", "R", "U'", "R'"],
             ["U'", "R'", "U'", "R2", "U'", "R2", "U2", "R2", "U'", "R'"],
             ["U", "F", "U", "F2", "U", "F2", "U2", "F'", "F'", "U", "F"],
             ["U", "F", "U", "F2", "U", "F2", "U2", "F2", "U", "F"],
-            ["U'", "F'", "U", "F", "U'", "F'", "U", "F", "U'", "F'", "U", "F"]
+            ["R", "U", "R'", "U", "F'", "U", "F", "R", "U", "R'"],
+            ["F'", "U'", "F", "U'", "R", "U'", "R'", "F'", "U'", "F"],
+            ["U", "R", "U'", "R'", "U", "R", "U'", "R'", "U", "R", "U'", "R'"],
+            ["U'", "F'", "U", "F", "U'", "F'", "U", "F", "U'", "F'", "U", "F"],
+            ["U", "R", "U'", "R'", "U", "F'", "U'", "F", "U2", "R", "U'", "R'"],
+            ["U", "R", "U'", "R'", "U", "F'", "U2", "F", "U'", "R", "U'", "R'"],
+            ["U'", "F'", "U", "F", "U'", "R", "U", "R'", "U2", "F'", "U", "F"],
+            ["U'", "F'", "U", "F", "U'", "R", "U2", "R'", "U", "F'", "U", "F"],
+            ["R", "U", "R'", "U'", "R", "U", "R'", "U'", "R", "U", "R'"],
+            ["F'", "U'", "F", "U", "F'", "U'", "F", "U", "F'", "U'", "F"],
+            ["U", "R", "U'", "R'", "U", "R", "U'", "R'", "U2", "R", "U2", "R'"],
+            ["U'", "F'", "U", "F", "U'", "F'", "U", "F", "U2", "F'", "U2", "F"],
+            ["R", "U", "R'", "U2", "R", "U2", "R'", "U2", "R", "U", "R'"],
+            ["F'", "U'", "F", "U2", "F'", "U2", "F", "U2", "F'", "U'", "F"]
           ]
         }
       ]
@@ -870,7 +1048,7 @@
     },
     {
       "id": "through-5",
-      "name": "22 · Three Inserts",
+      "name": "22 · Four half turns",
       "color": "#80d8dc",
       "cards": ["case-18m", "case-18", "case-11", "case-11m", "case-16", "case-16m", "case-14", "case-14m", "case-12", "case-12m", "case-13", "case-13m", "case-21", "case-21m", "case-22", "case-22m", "case-20", "case-20m", "case-19", "case-19m", "case-17", "case-17m", "case-10", "case-10m", "case-9", "case-9m", "case-8", "case-8m", "case-7", "case-6", "case-6m", "case-4", "case-4m", "case-3", "case-3m", "case-15", "case-15m", "case-1", "case-1m", "case-2", "case-5"]
     }

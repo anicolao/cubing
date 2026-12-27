@@ -14,9 +14,9 @@ import {
 import type { TrainingOptions } from '../grading.ts'
 import { publication, readRelease } from '../publication.ts'
 import { validId } from '../ids.ts'
-import { bundled } from '../lessons.ts'
+import { availableListing, bundled } from '../lessons.ts'
 import { validate } from '../validateBook.ts'
-import { copyBook, type Book } from '../book.ts'
+import { copyBook, remapPreferences, type Book } from '../book.ts'
 
 export type Listing = {
   id: string
@@ -52,7 +52,21 @@ type Cache = {
 const empty = (): Cache => ({ active: 'fridrich', drafts: [], installed: [], places: {} })
 const key = (owner: string) => 'course-library:' + owner
 function read(owner: string): Cache {
-  return JSON.parse(localStorage.getItem(key(owner)) ?? 'null') ?? empty()
+  const cache: Cache = JSON.parse(localStorage.getItem(key(owner)) ?? 'null') ?? empty()
+  // Resolve upgrades at startup, never in the middle of a practice session.
+  // Private copies have their own IDs. Keep newer installed releases offline.
+  cache.installed = cache.installed.map((book) => {
+    const next = bundled.find((b) => b.id === book.id && Number(b.version) >= Number(book.version))
+    const place = cache.places[book.id]
+    if (next && next.version !== book.version && place?.version === book.version) {
+      place.preferences = remapPreferences(book, next, place.preferences)
+      place.version = next.version
+      cache.pendingPlaces = [...new Set([...(cache.pendingPlaces ?? []), book.id])]
+    }
+    return next ?? validate(book)
+  })
+  for (const draft of cache.drafts) validate(draft.book)
+  return cache
 }
 export class Books {
   owner = $state('')
@@ -155,6 +169,7 @@ export class Books {
     this.system = bundled
     this.message = ''
     this.cache = read(owner)
+    if (this.cache.pendingPlaces?.length) this.save({})
     if (!owner || !db) return
     if (claim) {
       const local = read('')
@@ -232,7 +247,7 @@ export class Books {
         query(collection(db, 'catalog'), orderBy('publishedAt', 'desc'), limit(50)),
         (snap) => {
           if (db !== this.db) return
-          this.listings = snap.docs.map((d) => d.data() as Listing)
+          this.listings = snap.docs.map((d) => d.data() as Listing).filter(availableListing)
           // Fetch signed-in system material from the same immutable store as user courses.
           for (const row of this.listings.filter((x) => x.system)) {
             void this.fetch(row.id, row.version)
