@@ -3,6 +3,7 @@
   import { grip } from '../grip.ts'
   import { parseId } from '../sequence.ts'
   import { duration, type Attempt } from '../session.ts'
+  import PhysicalAverages from './PhysicalAverages.svelte'
   import Badge from '../ui/Badge.svelte'
   interface Props {
     records: HistoryState
@@ -45,6 +46,7 @@
 </script>
 
 <section class="records">
+  <PhysicalAverages times={records.physicalTimes} history shortcut={!robotOpen} />
   {#if records.partial}
     <button
       class="outline"

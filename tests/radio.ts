@@ -93,9 +93,10 @@ export async function simulateRadio(page: Page, reconnect = false, delayHistory 
     { reconnect, delayHistory }
   )
 }
-export const emit = (page: Page, token: string, time = 0) =>
+export const emit = (page: Page, token: string, time = 0, position?: number[]) =>
   page.evaluate((detail) => window.dispatchEvent(new CustomEvent('cube', { detail })), {
     kind: 'turn',
     token,
-    time
+    time,
+    position
   })
