@@ -6,8 +6,8 @@
       "id": "scramble",
       "caption": "Start from a solved physical cube",
       "image": {
-        "blobDigest": "sha256:ac289f9f8fccc9348b26d2e4960144020b83f1e3aab657e48278b61a99fd5194",
-        "byteLength": 256400,
+        "blobDigest": "sha256:71e52c4dc820d0684cf8f61de5a511477f2f652f10a9a32410c5b318a10afd90",
+        "byteLength": 262678,
         "width": 1240,
         "height": 920
       }
@@ -16,8 +16,8 @@
       "id": "armed",
       "caption": "Follow the guided scramble with the timer stopped",
       "image": {
-        "blobDigest": "sha256:9d42a1df51a501cfa3acbd16e4194b9d4aa067d93a527f2aab4be14f6d78b824",
-        "byteLength": 248732,
+        "blobDigest": "sha256:a0d3e27e09d15a33f1e8af227dee867af4a88718450d0eb617beb493505fdbba",
+        "byteLength": 250855,
         "width": 1240,
         "height": 920
       }
@@ -26,10 +26,10 @@
       "id": "recorded",
       "caption": "Solve and check that setup turns were excluded",
       "image": {
-        "blobDigest": "sha256:2b0857fa29416a385a44e83c968b1c63caefd0cae089ec2789493325d9a22e6b",
-        "byteLength": 337482,
+        "blobDigest": "sha256:07c6ad5909922598774f84cefa04219717ca063418b916a6253a93d019c8e3b8",
+        "byteLength": 309623,
         "width": 1240,
-        "height": 1055
+        "height": 1030
       }
     }
   ]
