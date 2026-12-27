@@ -8,6 +8,7 @@
   import LessonPanel from '../lib/training/LessonPanel.svelte'
   import TriggerIntro from '../lib/training/TriggerIntro.svelte'
   import LessonPicker from '../lib/training/LessonPicker.svelte'
+  import PhysicalAverages from '../lib/solves/PhysicalAverages.svelte'
   import SolveHistory from '../lib/solves/SolveHistory.svelte'
   import PageHeading from '../lib/training/PageHeading.svelte'
   import { playback } from '../lib/ui/playback.svelte.ts'
@@ -221,6 +222,7 @@
     if (robotOpen) progress.remember(seq)
     else go('Train', true, seq)
   }
+  let topTurn: 'cube' | 'manual' | undefined
   function nextScramble() {
     timed.skip()
     reset()
@@ -261,6 +263,7 @@
     signal: (kind, token) => rooms.signal(kind, token),
     turn: (token, time) => turn(token, time, true),
     ready(automatic) {
+      topTurn = undefined
       if (training && !automatic) reset()
       if (
         training &&
@@ -272,6 +275,7 @@
       if (popup === 'pair') close()
     },
     lost() {
+      topTurn = undefined
       if (training && !session.done)
         interrupt(radio.state.problem.includes('Lost turns') ? 'gap' : 'disconnect')
       if (view === 'Spaced') spacedJournal.finish('disconnect')
@@ -336,6 +340,7 @@
   let samples = $state.raw<Attempt['turns'][]>([])
   let gridShortcut = $state(false)
   function open(name: string) {
+    topTurn = undefined
     gridShortcut = name === 'algorithms'
     if (gridShortcut) name = 'courses'
     stop()
@@ -356,6 +361,7 @@
     review = newReview(paint(lesson.start, look.background))
   }
   function reset(selected?: Sequence) {
+    topTurn = undefined
     ordinary.finish('reset')
     selectPhase(null)
     samples = []
@@ -465,10 +471,20 @@
       if (token === 'B' && view === 'Learn') go('Practice')
       return
     }
-    if (!training || (!bluetooth && device && !rooms.collaborating)) return
+    if (!bluetooth && device && !rooms.collaborating) return
+    // Read the gesture in the user's grip. During setup and timing, U U′
+    // remains two ordinary turns, including a possible scramble correction.
+    if ((view === 'History' && !robotOpen) || (training && physical && session.done)) {
+      const source = bluetooth ? 'cube' : 'manual'
+      const next = token === "U'" && topTurn === source
+      topTurn = token === 'U' ? source : undefined
+      if (next) go('Train', true)
+      return
+    }
+    if (!training) return
     if (session.done) {
-      if (token === 'U' && !physical) advance(1)
-      if (token === 'R' && !physical) reset()
+      if (token === 'U') advance(1)
+      if (token === 'R') reset()
       return
     }
     if (physical) token = facing.absolute(token)
@@ -506,7 +522,10 @@
         turn(face + (e.shiftKey ? "'" : ''), performance.now())
       return
     }
-    if ((training || reviewing || view === 'Spaced' || rooms.onBoard) && faces.includes(face))
+    if (
+      (training || reviewing || view === 'Spaced' || view === 'History' || rooms.onBoard) &&
+      faces.includes(face)
+    )
       turn(face + (e.shiftKey ? "'" : ''), performance.now())
     if (guest && !remotePopup) {
       if (e.key === 'ArrowRight' || e.key === 'ArrowLeft')
@@ -831,7 +850,7 @@
               {restartReview}
               {turn}
               disabled={!reviewing &&
-                (session.done || interrupted || generating || !!generationError || checkStart)}
+                ((session.done && !physical) || interrupted || generating || !!generationError || checkStart)}
             />
           </CubeViewport>
           <article>
@@ -875,15 +894,17 @@
                 </div>
                 <button class="link" onclick={() => open('sequence')}> Sequence </button>
               </div>
-              <h2>
-                {generating
-                  ? 'Preparing scramble…'
-                  : generationError
-                    ? 'Scramble unavailable'
-                    : session.setup.length
-                      ? 'Follow the scramble'
-                      : 'Solve the cube'}
-              </h2>
+              {#if !session.done}
+                <h2>
+                  {generating
+                    ? 'Preparing scramble…'
+                    : generationError
+                      ? 'Scramble unavailable'
+                      : session.setup.length
+                        ? 'Follow the scramble'
+                        : 'Solve the cube'}
+                </h2>
+              {/if}
               {#if checkStart}
                 <div class="warning" role="alert">
                   {#if !radio.state.reference}
@@ -916,10 +937,12 @@
                 </small>
               {/if}
               {#if generationError}<p class="warning">{generationError}</p>{/if}
-              <p>
-                Begin with a solved cube. Hold {facing.hold}. The first turn after the scramble starts
-                the timer. A wrong setup turn adds its correction to the front.
-              </p>
+              {#if !session.done}
+                <p>
+                  Begin with a solved cube. Hold {facing.hold}. The first turn after the scramble starts
+                  the timer. A wrong setup turn adds its correction to the front.
+                </p>
+              {/if}
             {:else}
               <div class="casebar">
                 <button class="eyebrow" style:color={stages[stage].color} onclick={() => open('cases')}>
@@ -1043,6 +1066,9 @@
                   .join(' · ')}</small>
               {/if}
               <SolveStats time={solveTime} count={session.turns.length} />
+              {#if physical}
+                <PhysicalAverages times={records.physicalTimes} shortcut={session.done && !interrupted} />
+              {/if}
               {#if recorded?.method}
                 <Splits
                   bind:choice={frameChoice}

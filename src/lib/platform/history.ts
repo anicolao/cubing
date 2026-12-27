@@ -2,7 +2,7 @@ import { variantOf } from '../grading.ts'
 import { recentTurns } from '../pace.ts'
 import { uid } from '../ids.ts'
 import { recordedPositions, mergePositions } from '../sequence.ts'
-import type { Attempt } from '../session.ts'
+import { elapsedMs, type Attempt } from '../session.ts'
 import { archived, native } from './native.ts'
 
 // SQLite is the desktop archive. This query index is also the browser's
@@ -80,6 +80,7 @@ export function emptyHistory(owner = '') {
     count: 0,
     partial: 0,
     finished: 0,
+    physicalTimes: [] as number[],
     pending: 0,
     credits: new Map<string, Map<string, number>>(),
     positions: new Map<string, number>(),
@@ -160,6 +161,16 @@ function project(state: HistoryState, row: Row, direction: 1 | -1) {
     state.latest.set(row.set, Math.max(row.time!, last))
   }
 }
+
+// Store just the elapsed milliseconds in History order alongside the other
+// rebuildable projections. Physical solves may be many pages apart.
+function indexTime(store: IDBObjectStore, row: Row, remove = false) {
+  if (row.kind !== 'finished' || !row.attempt.physical || !row.attempt.turns.length) return
+  const key = [row.owner, 'physical', row.rank]
+  if (remove) store.delete(key)
+  else store.put(elapsedMs(row.attempt), key)
+}
+
 async function indexRow(
   rows: IDBObjectStore,
   state: HistoryState,
@@ -175,8 +186,11 @@ async function indexRow(
     if (old.kind === 'removed') return
     compare?.(old.attempt, attempt)
     if (revision && old.pending) {
+      const projections = rows.transaction.objectStore('decks')
+      indexTime(projections, old, true)
       old.pending = 0
       old.rank = -revision
+      indexTime(projections, old)
       state.pending--
       state.version++
       rows.put(old)
@@ -209,7 +223,9 @@ async function indexRow(
     }
   }
   project(state, row, 1)
-  indexCase(rows.transaction.objectStore('decks'), row)
+  const projections = rows.transaction.objectStore('decks')
+  indexCase(projections, row)
+  indexTime(projections, row)
   rows.add(row)
 }
 async function write(
@@ -219,24 +235,37 @@ async function write(
   return transaction(['profiles', 'attempts', 'decks', 'runs'], 'readwrite', async (tx) => {
     const profiles = tx.objectStore('profiles')
     const rows = tx.objectStore('attempts')
+    const projections = tx.objectStore('decks')
     let state: HistoryState = await read(profiles.get(owner))
-    if (!state) {
+    const backfill = !state?.physicalTimes
+    const rebuild = !state
+    if (rebuild) {
       // Losing a derived profile must not discard an offline browser outbox.
       // Recover counters from surviving rows and rescan the private event log.
       state = emptyHistory(owner)
-      tx.objectStore('decks').delete(range(owner))
+      projections.delete(range(owner))
       tx.objectStore('runs').delete(range(owner))
-      let cursor = await read(rows.openCursor(range(owner)))
+    }
+    if (backfill) {
+      let cursor = await read(
+        rebuild ? rows.openCursor(range(owner)) : rows.index('kind').openCursor(range(owner, 'finished'))
+      )
       while (cursor) {
         const row: Row = cursor.value
-        state.serial = Math.max(state.serial, row.serial)
-        if (row.kind !== 'removed') project(state, row, 1)
+        if (rebuild) {
+          state.serial = Math.max(state.serial, row.serial)
+          if (row.kind !== 'removed') project(state, row, 1)
+        }
+        indexTime(projections, row)
         const request = cursor.request
         cursor.continue()
         cursor = await read(request)
       }
     }
+    const version = state.version
     await work(rows, state, tx)
+    if (backfill || state.version !== version)
+      state.physicalTimes = (await read(projections.getAll(range(owner, 'physical'), 100))).reverse()
     profiles.put(state, owner)
     return state
   })
@@ -271,7 +300,9 @@ export function applyEvents(
         const old: Row | undefined = await read(rows.get(key))
         if (old && old.kind !== 'removed') {
           project(state, old, -1)
-          indexCase(rows.transaction.objectStore('decks'), old, true)
+          const projections = rows.transaction.objectStore('decks')
+          indexCase(projections, old, true)
+          indexTime(projections, old, true)
           // Keep a tombstone so a later archive import cannot resurrect it.
           rows.put({
             owner,

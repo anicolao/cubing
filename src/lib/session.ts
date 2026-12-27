@@ -72,14 +72,15 @@ export function nextTurn(session: ReturnType<typeof newSession>, token: string, 
   }
 }
 
-// Robot sessions contain completed solves only. Trim the fastest and
-// slowest from the last N and round just once, after averaging.
-export function rollingAverage(attempts: Attempt[], n: 5 | 12) {
+// Input is chronological. Trim 5% at each end, rounding the number of
+// solves up. Average the original milliseconds before rounding to hundredths.
+export function rollingAverage(attempts: readonly (Attempt | number)[], n: 5 | 12 | 100) {
   if (attempts.length < n) return null
+  const drop = Math.ceil(n / 20)
   const times = attempts
     .slice(-n)
-    .map(elapsedMs)
+    .map((a) => (typeof a === 'number' ? a : elapsedMs(a)))
     .sort((a, b) => a - b)
-  const sum = times.slice(1, -1).reduce((a, b) => a + b, 0)
-  return (Math.round(sum / ((n - 2) * 10)) / 100).toFixed(2)
+  const sum = times.slice(drop, -drop).reduce((a, b) => a + b, 0)
+  return (Math.round(sum / ((n - 2 * drop) * 10)) / 100).toFixed(2)
 }

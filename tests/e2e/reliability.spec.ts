@@ -511,3 +511,122 @@ test('A saved report groups repeated misses and links to the right lesson or sta
     await expect(page.locator('article h2')).toHaveText(set.cases[2].title)
   }
 })
+
+test('Physical averages span history pages and survive a rebuild without counting drills or interruptions', async ({
+  page
+}) => {
+  const physical = Array.from({ length: 101 }, (_, i) => ({
+    id: 'solve-' + i,
+    title: 'Physical solve',
+    physical: true,
+    start: solved,
+    stage: 0,
+    lesson: 0,
+    turns: [
+      { token: 'R', time: 200 },
+      { token: "R'", time: 200 + i * 1000 }
+    ]
+  }))
+  const lesson = initialContent.courses[0][0]
+  const virtual = {
+    ...physical[0],
+    id: 'drill',
+    physical: false,
+    learning: evidence(initialContent.book, 'Cross', lesson, 'solve')
+  }
+  const partial = { ...physical[0], id: 'partial', interrupted: 'disconnect' }
+  await page.goto('/')
+  await page.evaluate(
+    (attempts) => localStorage.setItem('attempts', JSON.stringify(attempts)),
+    [partial, virtual, ...physical.reverse()]
+  )
+  await page.reload()
+  await page.setViewportSize({ width: 390, height: 844 })
+  await click(page, 'History')
+  const averages = page.getByRole('region', { name: 'Physical solve averages' })
+  const check = () => expect(averages.locator('dd')).toHaveText(['98.00 s', '94.50 s', '50.50 s'])
+  await expect(averages.locator('dt')).toHaveText(['Ao5', 'Ao12', 'Ao100'])
+  await expect(page.locator('.record')).toHaveCount(50)
+  await check()
+  await click(page, 'Show older attempts')
+  await check()
+  await page.keyboard.press('u')
+  await page.keyboard.press('Shift+u')
+  await expect(page.getByText('Follow the scramble')).toBeVisible()
+  await check()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  // Simulate an existing profile from before the physical time index.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const req = indexedDB.open('cubing-history')
+        req.onerror = () => reject(req.error)
+        req.onsuccess = () => {
+          const db = req.result
+          const tx = db.transaction(['profiles', 'decks'], 'readwrite')
+          const profiles = tx.objectStore('profiles')
+          const profile = profiles.get('')
+          profile.onsuccess = () => {
+            delete profile.result.physicalTimes
+            profiles.put(profile.result, '')
+            tx.objectStore('decks').clear()
+          }
+          tx.oncomplete = () => resolve()
+          tx.onabort = () => reject(tx.error)
+          db.close()
+        }
+      })
+  )
+  await page.reload()
+  await click(page, 'History')
+  await check()
+  await clearHistory(page, true)
+  await page.reload()
+  await click(page, 'History')
+  await check()
+})
+
+test('U U′ on the cube advances after a physical solve and in History, preserving setup and timed turns', async ({
+  page
+}) => {
+  await simulateRadio(page)
+  await page.goto('/')
+  await page.evaluate(() => {
+    localStorage.setItem('scramble:', 'v1.club.1')
+    sessionStorage.setItem('sensor-start', JSON.stringify({ solved: [0], position: [0] }))
+  })
+  await click(page, 'Connect cube')
+  await page.getByLabel('Up (U)').selectOption('D')
+  await pair(page)
+  await click(page, 'Train')
+  await click(page, 'Physical')
+  const g = grip('DF')
+  let time = 0
+  const play = async (moves: string[]) => {
+    for (const t of moves) await emit(page, ganTurn(g.absolute(t)), (time += 150), [0])
+  }
+  const gesture = ['U', "U'"]
+  const tokens = page.locator('.tokens span')
+  await expect(tokens.first()).toBeVisible()
+  const scramble = await tokens.allTextContents()
+  await play(gesture)
+  await expect(tokens).toHaveText(scramble)
+  const setup = quarters(scramble)
+  await play(setup)
+  const solve = [...gesture, ...inverse(setup)]
+  await play(solve)
+  await expect(page.getByText('Solve recorded')).toBeVisible()
+  await expect(page.locator('.stats')).toContainText(solve.length + ' turns')
+  await play(['U', 'R', "R'", "U'"])
+  await expect(page.getByText('Solve recorded')).toBeVisible()
+  await play(gesture)
+  await expect(page.getByText('Follow the scramble')).toBeVisible()
+  await expect(page.locator('article .eyebrow').first()).toHaveText('club · #2')
+  await expect(page.locator('.stats')).toContainText('0 turns')
+  const second = await tokens.allTextContents()
+  await click(page, 'History')
+  await expect(page.locator('.record')).toHaveCount(1)
+  await play(gesture)
+  await expect(tokens).toHaveText(second)
+  expect((await firstRecording(page)).turns.map((t) => t.token)).toEqual(solve.map(g.absolute))
+})

@@ -82,7 +82,9 @@ Use `nix run .` for the local release build or `nix build` to keep it under `res
 
 ## Two ways to use the same cube
 
-**Physical solves.** Start with the real cube solved. Select **Train → Physical** and follow the scramble. The app tracks your turns from that solved reference and displays corrections. Timing begins with the first solving turn after setup and ends when the tracked state is solved. Use **History** to replay the attempt.
+**Physical solves.** Start with the real cube solved. Select **Train → Physical** and follow the scramble. The app tracks your turns from that solved reference and displays corrections. Timing begins with the first solving turn after setup and ends when the tracked state is solved. Use **History** to replay the attempt. After a solve or in History, turn the top layer **U U′** to start the next scramble in your sequence. During setup and timing these turns count as normal cube moves.
+
+Physical practice and History show **Ao5**, **Ao12** and **Ao100** across sessions and sequences. They include completed physical solves with or without the robot. Virtual drills and interrupted attempts stay out. Ao5 and Ao12 drop the fastest and slowest time. Ao100 drops the five fastest and five slowest. A dash means you haven't completed enough solves yet.
 
 **Virtual controller mode.** Pick a case and look at the on-screen cube. Your physical cube can start in any state. Its turns drive the virtual cube, whose colours and position can be completely different. Retry instantly or advance to the next case without undoing moves or scrambling the physical cube.
 
@@ -293,7 +295,7 @@ The [vision](VISION.md) and [technology stack](TECH_STACK.md) describe the broad
 For example, suppose you hesitate during a Roux second block. Step back through the recorded solve to just before the pause. Open that position in controller mode, try three insertions and share the one you like. A friend can open your post and try a fourth with their own cube.
 
 - **Keep the cube in hand.** Remember a paired cube and reconnect when it wakes. Between attempts, use cube gestures to choose a drill, repeat a case or step through a replay. During an attempt, every turn counts as a move.
-- **Track full solves.** Keep scrambles, times, penalties, notes and personal bests across sessions. Show rolling averages of 5 and 12, with clear handling of +2 penalties and did-not-finish results.
+- **Track full solves.** Keep scrambles, times, penalties, notes and personal bests across sessions. Include +2 penalties and did-not-finish results in the rolling averages.
 - **Train a specific skill.** Choose a stage, filter cases, try a solution before revealing alternatives and save difficult cases for another session. Keep drill results separate from full-solve records.
 - **Review progress.** Compare stage times across sessions. Jump from a long pause to the exact position that preceded it. Flag incomplete recordings so missing moves cannot silently distort the results.
 - **Practise together.** Share a set of scrambles with a group, compare independent attempts and annotate a particular move. Let a partner turn a suggested solution into a drill.

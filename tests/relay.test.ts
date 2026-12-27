@@ -123,3 +123,9 @@ test('Rolling averages trim one fastest and one slowest, with ties and sub-secon
   assert.equal(rollingAverage(times, 5), '0.15')
   assert.equal(rollingAverage([attempt(10000), ...times], 5), '0.15')
 })
+
+test('Ao100 uses the latest 100 times and drops five at each end, including ties', () => {
+  const times = [...Array(5).fill(1), ...Array(90).fill(12345), ...Array(5).fill(90000)]
+  assert.equal(rollingAverage(times.slice(1), 100), null)
+  assert.equal(rollingAverage([99000, ...times], 100), '12.35')
+})
