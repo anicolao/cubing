@@ -151,7 +151,7 @@ export function cubeRadio(events: Events) {
           state.problem = ''
           retryAfter.delete(d.id)
           rememberDevices([d, ...state.remembered.filter((c) => c.id !== d.id)])
-          if (savedAddress) saveAddress(d.id, savedAddress)
+          if (savedAddress && update.solved !== null) saveAddress(d.id, savedAddress)
           state.address = ''
           events.ready(automatic)
         } else if (state.device && update.kind === 'activity') {

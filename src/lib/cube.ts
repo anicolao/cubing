@@ -86,10 +86,10 @@ export function reached(state: number[], goal: Goal) {
   const required = goalTests[goal] ?? goalTests.solve
   return stickers.every(({ face, pos }, i) => !required(pos, face) || state[i] === face)
 }
-// GAN uses white up and green front. Rotate that reference 180° around F.
+// GAN and MoYu use white up and green front. Rotate that reference 180° around F.
 export function ganTurn(token: string) {
   const i = faces.indexOf(token[0])
-  if (i < 0) throw Error('Unknown GAN face')
+  if (i < 0) throw Error('Unknown sensor face')
   return 'DLFURB'[i] + token.slice(1)
 }
 // Use the same camera for visibility tests and the main projection.

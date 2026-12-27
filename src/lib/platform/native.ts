@@ -17,7 +17,7 @@ export function stopScan() {
   return invoke<void>('stop_scan')
 }
 type CubeUpdate =
-  | { kind: 'ready'; position: number[]; solved: number[] }
+  | { kind: 'ready'; position: number[]; solved: number[] | null }
   | { kind: 'activity' }
   | ({ kind: 'turn'; position: number[] } & Turn)
 export function connect(device: Device, address: string, receive: (update: CubeUpdate) => void) {

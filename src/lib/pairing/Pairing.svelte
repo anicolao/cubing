@@ -6,17 +6,27 @@
   import type { CubeRadio } from '../platform/radio.svelte.ts'
   let { radio }: { radio: CubeRadio } = $props()
   const { state, detach, pair, discover, cancelScan } = $derived(radio)
+  const moyu = (name: string) => /(^|\[)\s*MHC/i.test(name)
+  const hasMoyu = $derived([...state.devices, ...state.remembered].some((d) => moyu(d.name)))
 </script>
 
 <p>
-  Monster Go, GAN iCarry and GAN i3 · Gen 2 Bluetooth. Hold {facing().hold}. Keep that grip through the
-  exercise.
+  {hasMoyu
+    ? 'Monster Go, GAN iCarry, GAN i3 and original MoYu WeiLong AI'
+    : 'Monster Go, GAN iCarry and GAN i3 · Gen 2 Bluetooth'}. Hold {facing().hold}. Keep that grip
+  through the exercise.
 </p>
 {#if !native}<div class="note">
     Use the Cubing desktop app for Bluetooth. In this preview you can practise with the on-screen turns
     or keyboard.
   </div>
 {:else if state.device}
+  {#if moyu(state.device.name)}
+    <p>
+      MoYu reports turns only. Virtual practice works from any position. Confirm a solved cube before
+      your first physical scramble.
+    </p>
+  {/if}
   <button class="primary" onclick={() => detach(false)}>Switch cube</button>
   <button class="outline" onclick={() => detach(true)}>
     Disconnect {state.device.name} and forget
@@ -32,16 +42,15 @@
         Cancel connection
       </button>{/if}{:else}
     {#if state.scanning}<p role="status">Scanning for 15 seconds… Turn your cube now.</p>{/if}
+    {#if hasMoyu}<p>Align all layers before connecting a MoYu. Look for MHC in its name.</p>{/if}
     {#each state.devices as d}<button class="row" onclick={() => pair(d)}>
-        {d.name}
+        {moyu(d.name) ? 'MoYu · ' : ''}{d.name}
         <ChevronRight />
       </button>{/each}
     <details>
-      <summary>Optional Bluetooth address</summary><input
-        aria-label="Bluetooth address"
-        placeholder="AA:BB:CC:DD:EE:FF"
-        bind:value={state.address}
-      />
+      <summary>Optional Bluetooth address</summary>
+      <p>Only for GAN Gen 2 and Monster Go. Leave this blank for MoYu.</p>
+      <input aria-label="Bluetooth address" placeholder="AA:BB:CC:DD:EE:FF" bind:value={state.address} />
     </details>
     {#if state.scanning}<button class="outline" onclick={cancelScan}>Stop scanning</button>{:else}
       {#each state.remembered as cube}
@@ -49,7 +58,11 @@
           Reconnect {cube.name}
         </button>
       {/each}
-      <button class="primary" onclick={() => discover()}>
+      <button
+        class="primary"
+        title="Scan for GAN, Monster Go and MoYu WeiLong AI"
+        onclick={() => discover()}
+      >
         <RefreshCw size={16} /> Scan for cubes
       </button>{/if}
   {/if}{/if}

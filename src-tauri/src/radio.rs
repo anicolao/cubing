@@ -1,4 +1,4 @@
-use crate::{error, gan, robot, Result};
+use crate::{error, gan, moyu, robot, Result};
 use btleplug::{
     api::{
         Central, CentralEvent, CentralState, CharPropFlags, Characteristic, Manager as _,
@@ -64,7 +64,8 @@ pub struct Device {
 pub enum Update {
     Ready {
         position: [u8; 20],
-        solved: [u8; 20],
+        // A turn-only sensor has a relative position but no solved reference.
+        solved: Option<[u8; 20]>,
     },
     Activity,
     Turn {
@@ -85,12 +86,19 @@ fn scan_timeout(saw_advertisement: bool) -> Result<()> {
     Ok(())
 }
 
-fn cube_name(name: &str) -> bool {
+fn cube_name(name: &str, robots: bool) -> bool {
     // CoreBluetooth may report both a cached name and the live name in brackets.
-    name.split('[').any(|part| {
-        let part = part.trim_start().to_ascii_uppercase();
-        part.starts_with("GAN") || part.starts_with("MG")
-    })
+    if name
+        .split('[')
+        .any(|part| part.trim_start().to_ascii_uppercase().starts_with("MHC"))
+    {
+        return !robots;
+    }
+    (robots || !robot::named(name))
+        && name.split('[').any(|part| {
+            let part = part.trim_start().to_ascii_uppercase();
+            part.starts_with("GAN") || part.starts_with("MG")
+        })
 }
 
 async fn discover(
@@ -148,10 +156,7 @@ async fn discover(
             let Ok(Some(props)) = p.properties().await else {
                 continue;
             };
-            let Some(name) = props
-                .local_name
-                .filter(|name| cube_name(name) && (robots || !robot::named(name)))
-            else {
+            let Some(name) = props.local_name.filter(|name| cube_name(name, robots)) else {
                 continue;
             };
             radio.devices.lock().unwrap().insert(key.clone(), p);
@@ -208,10 +213,17 @@ fn advertised_cube_names() {
         "GANicXXX [GANicabc]",
         "GANi3",
     ] {
-        assert!(cube_name(name));
+        assert!(cube_name(name, false));
+        assert!(cube_name(name, true));
     }
-    assert!(!cube_name("Headphones"));
-    assert!(!cube_name("Some GAN accessory"));
+    for name in ["MHC-1234", "Cube [mhc-1234]", "MHC123"] {
+        assert!(cube_name(name, false));
+        assert!(!cube_name(name, true));
+    }
+    assert!(cube_name("GAN-901e", true));
+    for name in ["Headphones", "Some GAN accessory", "GAN-901e", "WCU_MY32"] {
+        assert!(!cube_name(name, false));
+    }
 }
 
 // CoreBluetooth removes a disconnected peripheral. btleplug can leave a
@@ -248,10 +260,55 @@ pub async fn open_cube(
     Characteristic,
     impl futures::Stream<Item = Vec<u8>> + Unpin,
 )> {
+    match open_sensor(p, address).await? {
+        (Sensor::Gan(protocol, write), packets) => Ok((*protocol, write, packets)),
+        _ => Err("Robot sessions require GAN Gen 2 position reports.".into()),
+    }
+}
+
+enum Sensor {
+    Gan(Box<gan::Protocol>, Characteristic),
+    Moyu(moyu::Decoder),
+}
+
+async fn open_sensor(
+    p: &Peripheral,
+    address: String,
+) -> Result<(Sensor, impl futures::Stream<Item = Vec<u8>> + Unpin)> {
     if !connected(p.is_connected()).await? {
         p.connect().await.map_err(error)?;
     }
     p.discover_services().await.map_err(error)?;
+    let characteristics = p.characteristics();
+    let turn = characteristics
+        .iter()
+        .find(|c| c.service_uuid.to_string() == moyu::SERVICE && c.uuid.to_string() == moyu::TURN);
+    let (sensor, notify) = if let Some(turn) = turn {
+        (Sensor::Moyu(moyu::Decoder::default()), turn)
+    } else {
+        let find = |id: &str| {
+            characteristics
+                .iter()
+                .find(|c| c.uuid.to_string() == id)
+                .ok_or("No supported turn service. Expected GAN Gen 2 or original MoYu WeiLong AI.")
+        };
+        let notify = find(gan::NOTIFY)?;
+        let write = find(gan::WRITE)?;
+        let protocol = Box::new(gan_protocol(p, address).await?);
+        (Sensor::Gan(protocol, write.clone()), notify)
+    };
+    let packets = p.notifications().await.map_err(error)?;
+    p.subscribe(notify).await.map_err(error)?;
+    if let Sensor::Gan(protocol, write) = &sensor {
+        request_state(p, write, protocol).await?;
+    }
+    let id = notify.uuid;
+    let packets =
+        packets.filter_map(move |msg| std::future::ready((msg.uuid == id).then_some(msg.value)));
+    Ok((sensor, packets))
+}
+
+async fn gan_protocol(p: &Peripheral, address: String) -> Result<gan::Protocol> {
     let props = p
         .properties()
         .await
@@ -283,21 +340,7 @@ pub async fn open_cube(
             data
         }
     };
-    let protocol = gan::Protocol::new(salt);
-    let find = |id: &str| {
-        p.characteristics()
-            .into_iter()
-            .find(|c| c.uuid.to_string() == id)
-            .ok_or("GAN Gen 2 service unavailable")
-    };
-    let notify = find(gan::NOTIFY)?;
-    let write = find(gan::WRITE)?;
-    let packets = p.notifications().await.map_err(error)?;
-    p.subscribe(&notify).await.map_err(error)?;
-    request_state(p, &write, &protocol).await?;
-    let packets = packets
-        .filter_map(move |msg| std::future::ready((msg.uuid == notify.uuid).then_some(msg.value)));
-    Ok((protocol, write, packets))
+    Ok(gan::Protocol::new(salt))
 }
 
 // Keep the light on during a continuous gyro stream without forwarding every
@@ -329,7 +372,7 @@ fn activity_coalesces_gyro_bursts() {
 
 async fn stream(p: &Peripheral, address: String, channel: Channel<Update>) -> Result<()> {
     // Bound all setup calls, including discovery, subscription and the state request.
-    let (mut protocol, _, mut packets) = timeout(Duration::from_secs(15), open_cube(p, address))
+    let (mut sensor, mut packets) = timeout(Duration::from_secs(15), open_sensor(p, address))
         .await
         .map_err(|_| {
             "Connection timed out. Turn the cube and scan again. Close other cube apps."
@@ -338,44 +381,84 @@ async fn stream(p: &Peripheral, address: String, channel: Channel<Update>) -> Re
     let mut time = 0;
     let mut last = None;
     let mut activity = ActivityLight::default();
+    // Use the same cubie encoding for both sensors. For MoYu the identity
+    // means "as connected" until the user supplies a solved reference.
     let mut position = gan::SOLVED;
+    let mut waiting = matches!(sensor, Sensor::Gan(..));
+    if !waiting {
+        channel
+            .send(Update::Ready {
+                position,
+                solved: None,
+            })
+            .map_err(error)?;
+    }
     let mut health = tokio::time::interval(Duration::from_secs(1));
     loop {
-        tokio::select! {
+        let msg = tokio::select! {
             _ = health.tick() => {
-                if protocol.counter.is_none() && start.elapsed().as_secs() > 5 {
+                if waiting && start.elapsed().as_secs() > 5 {
                     return Err("Cube did not respond. Check its Bluetooth address.".into())
                 }
                 if !connected(p.is_connected()).await? { break; }
+                continue;
             }
-            packet = packets.next() => {
-                let Some(msg) = packet else { break };
-                let waiting = protocol.counter.is_none();
-                let turns = match msg.try_into() {
-                    Ok(data) => {
-                        let packet = protocol.decrypt(data);
-                        let moves = protocol.decode(packet)?;
-                        if waiting && protocol.counter.is_some() {
-                            position = gan::position(packet);
-                        }
-                        moves
-                    },
-                    Err(_) => Vec::new(),
+            packet = packets.next() => match packet {
+                Some(msg) => msg,
+                None => break,
+            }
+        };
+        let turns = match &mut sensor {
+            Sensor::Moyu(decoder) => decoder.decode(&msg)?,
+            Sensor::Gan(protocol, _) => {
+                let moves = if let Ok(data) = msg.try_into() {
+                    let packet = protocol.decrypt(data);
+                    let moves = protocol.decode(packet)?;
+                    if waiting && protocol.counter.is_some() {
+                        waiting = false;
+                        position = gan::position(packet);
+                        channel
+                            .send(Update::Ready {
+                                position,
+                                solved: Some(gan::SOLVED),
+                            })
+                            .map_err(error)?;
+                        continue;
+                    }
+                    moves
+                } else {
+                    Vec::new()
                 };
-                if protocol.counter.is_none() { continue; }
                 if waiting {
-                    channel.send(Update::Ready {position, solved: gan::SOLVED}).map_err(error)?;
-                } else if turns.is_empty() && activity.due(Instant::now()) {
-                    channel.send(Update::Activity).map_err(error)?;
+                    continue;
                 }
-                for (token,elapsed) in turns {
-                    let now = start.elapsed().as_millis() as u64;
-                    time += if elapsed > 0 { elapsed as u64 } else { now - last.unwrap_or(now) };
-                    last = Some(now);
-                    position = gan::after(position, &token);
-                    channel.send(Update::Turn {token,time,position}).map_err(error)?;
-                }
+                moves
+                    .into_iter()
+                    .map(|(token, elapsed)| {
+                        let now = start.elapsed().as_millis() as u64;
+                        time += if elapsed > 0 {
+                            elapsed as u64
+                        } else {
+                            now - last.unwrap_or(now)
+                        };
+                        last = Some(now);
+                        (token, time)
+                    })
+                    .collect()
             }
+        };
+        if turns.is_empty() && activity.due(Instant::now()) {
+            channel.send(Update::Activity).map_err(error)?;
+        }
+        for (token, time) in turns {
+            position = gan::after(position, &token);
+            channel
+                .send(Update::Turn {
+                    token,
+                    time,
+                    position,
+                })
+                .map_err(error)?;
         }
     }
     Err("Cube disconnected. Reconnect to start a fresh attempt.".into())

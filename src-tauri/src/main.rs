@@ -1,5 +1,6 @@
 mod gan;
 mod history;
+mod moyu;
 mod radio;
 mod relay;
 mod robot;
