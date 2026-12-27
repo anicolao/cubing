@@ -1,6 +1,6 @@
 # Testing Cubing
 
-Use Playwright stories to establish what a learner can see and do. Use Rust tests for the GAN wire protocol, TypeScript tests for puzzle rules and hardware sessions for the radio. A green browser suite alone cannot establish Bluetooth compatibility.
+Use Playwright stories to establish what a learner can see and do. Use Rust tests for the GAN and MoYu wire protocols, TypeScript tests for puzzle rules and hardware sessions for the radio. A green browser suite alone cannot establish Bluetooth compatibility.
 
 ## Run locally
 
@@ -110,7 +110,7 @@ Use two test accounts and clean application profiles. Confirming backup binds an
 
 ## Check real cubes
 
-Run `npm run tauri dev` on macOS and Linux. Repeat with a Monster Go, GAN iCarry and GAN i3. Record OS, cube, firmware and results. Keep a fixed grip on all three. This version ignores i3 gyro events.
+Run `npm run tauri dev` on macOS and Linux. Repeat with a Monster Go, GAN iCarry, GAN i3 and original MoYu WeiLong AI. Record OS, cube, firmware and results. Keep a fixed grip. The trainer ignores gyro orientation.
 
 - Deny permission, restore it, choose the right cube with two awake and reconnect after sleep. Check the app reports failures and never attributes a move to a different device.
 - With a cube connected in development, reload the webview while keeping the native process running. Check that startup can reconnect to the saved cube. Repeat and select the other cube during discovery. Verify the selected cube alone updates the activity light and moves the virtual puzzle.
@@ -120,7 +120,15 @@ Run `npm run tauri dev` on macOS and Linux. Repeat with a Monster Go, GAN iCarry
 - Leave the physical cube scrambled. Finish a virtual cross, retry and complete a pair. Check that retry restores only the on-screen case. Reopen a saved attempt and step through the recorded moves.
 - Open **Practice** on the first cross case. Turn U, then R by mistake. Check that the trainer asks for R′ and keeps F2 highlighted. Undo R and finish with two F′ turns. Check that D2 restarts the case, **Reset to start** works midway through F2 and neither review appears in history.
 - Disconnect mid-attempt. Verify the interrupted sequence cannot become a valid result. Reconnect and repeat from a fresh position.
-- For physical practice, first connect an unsolved cube and verify the warning. Solve it and check the warning clears. Follow the scramble, solve and compare the saved sequence with the real turns. Check first and last turn times, including rapid final turns.
+- For physical practice, first connect an unsolved cube and verify the warning. On GAN, solve it and check the warning clears. On MoYu, confirm the solved position as described below. Follow the scramble, solve and compare the saved sequence with the real turns. Check first and last turn times, including rapid final turns.
+
+### Original MoYu WeiLong AI
+
+The [decoder tests](src-tauri/src/moyu.rs) use synthetic reports. The [MoYu browser test](tests/e2e/reliability.spec.ts) starts at the Tauri channel, completes a physical solve and checks recalibration after automatic reconnect. Hardware verification is pending.
+
+1. Wake the cube, square the layers and choose the `MHC…` device without an address. Wait ten seconds before the first move. The connection should stay open.
+2. With white up and green front selected, try F and F′ in Learn. Check the last turn and direction. Try a small movement short of halfway and return to alignment. It should produce no turn. Repeat the six-face and rapid-turn checks above.
+3. Verify virtual practice works immediately. Enter Physical with an unsolved cube. Solve it while connected and check the scramble still waits for **Use this position as solved**. Confirm, complete the scramble and solve. Reconnect and verify that a new confirmation is required, even if the cube is already solved.
 
 Record untested combinations as pending. A generated walkthrough covers the browser view. Inspect the native webview separately.
 

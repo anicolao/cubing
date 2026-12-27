@@ -885,8 +885,13 @@
               </h2>
               {#if checkStart}
                 <div class="warning" role="alert">
-                  The cube reports an unsolved position. Solve it before scrambling. If all six faces are
-                  already one colour each, confirm the solved position for this connection.
+                  {#if !radio.state.reference}
+                    This cube reports turns only. Solve it, check that each face is one colour, then
+                    confirm the solved position for this connection.
+                  {:else}
+                    The cube reports an unsolved position. Solve it before scrambling. If all six faces
+                    are already one colour each, confirm the solved position for this connection.
+                  {/if}
                   <button
                     data-owner
                     class="outline"

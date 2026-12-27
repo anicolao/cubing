@@ -2,7 +2,7 @@ import { firstRecording, clearHistory } from '../history.ts'
 import { test, expect, type Page } from '@playwright/test'
 import { story } from './story.ts'
 import { emit, simulateRadio } from '../radio.ts'
-import { apply, colors, inverse, solved } from '../../src/lib/cube.ts'
+import { apply, colors, ganTurn, inverse, solved } from '../../src/lib/cube.ts'
 import { courses } from '../../src/lib/lessons.ts'
 import { quarters } from '../../src/lib/sequence.ts'
 import { grip } from '../../src/lib/grip.ts'
@@ -86,14 +86,52 @@ test('A mismatched physical start requires a solved reading or explicit calibrat
   await expect(page.getByText(/reports an unsolved position/)).toBeVisible()
   await emit(page, 'D')
   await expect(page.locator('[data-state]')).toHaveAttribute('data-state', solved.join(''))
-  await page.evaluate(() =>
-    window.dispatchEvent(
-      new CustomEvent('cube', { detail: { kind: 'turn', token: 'U', time: 20, position: [2] } })
-    )
-  )
+  await emit(page, 'U', 20, [2])
   await click(page, 'Use this position as solved')
   await expect(page.getByText(/Solved reference confirmed/)).toBeVisible()
   await expect(page.locator('.tokens span').first()).toBeVisible()
+})
+
+test('MoYu controls lessons immediately and needs a new solved reference after reconnect', async ({
+  page
+}) => {
+  await simulateRadio(page)
+  await page.addInitScript(() => {
+    sessionStorage.setItem('sensor-name', 'MHC-1234')
+    sessionStorage.setItem('sensor-start', JSON.stringify({ solved: null, position: [0] }))
+  })
+  await page.goto('/')
+  await click(page, 'Connect cube')
+  await click(page, 'Scan for cubes')
+  await click(page, 'MoYu · MHC-1234')
+  await emit(page, 'D', 0, [1])
+  await expect(page.locator('.last-turn')).toHaveText('U')
+  await expect(page.locator('.transport')).toContainText('1 / 2')
+  await click(page, 'Train')
+  await click(page, 'Physical')
+  const prompt = page.getByText(/reports turns only/)
+  await expect(prompt).toBeVisible()
+  await emit(page, "D'", 100, [0])
+  await expect(prompt).toBeVisible()
+  await expect(page.locator('[data-state]')).toHaveAttribute('data-state', solved.join(''))
+  await click(page, 'Use this position as solved')
+  await expect(page.getByText(/Solved reference confirmed/)).toBeVisible()
+  const tokens = page.locator('.tokens span')
+  await expect(tokens.first()).toBeVisible()
+  const setup = quarters(await tokens.allTextContents())
+  const moves = [...setup, ...inverse(setup)]
+  for (const [i, move] of moves.entries()) {
+    await emit(page, ganTurn(move), 200 + i * 125, [Math.min(i + 1, moves.length - i - 1)])
+  }
+  await expect(page.getByText('Solve recorded')).toBeVisible()
+  const row = await firstRecording(page)
+  expect(row.turns.map((t) => t.token)).toEqual(inverse(setup))
+  expect(row.turns.at(-1)!.time - row.turns[0].time).toBe((setup.length - 1) * 125)
+  await page.reload()
+  await expect(page.locator('.connected')).toContainText('MHC-1234')
+  await click(page, 'Train')
+  await click(page, 'Physical')
+  await expect(prompt).toBeVisible()
 })
 
 test('A nondefault grip preserves the physical seed and recorded frame', async ({ page }) => {

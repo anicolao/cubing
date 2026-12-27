@@ -40,7 +40,8 @@ export async function simulateRadio(page: Page, reconnect = false, delayHistory 
             if (command === 'scan') {
               sessionStorage.setItem('scans', String(Number(sessionStorage.getItem('scans')) + 1))
               const found = send
-              queueMicrotask(() => found({ index: 0, message: { name: 'GAN iCarry', id: 'test' } }))
+              const device = sessionStorage.getItem('sensor-name') ?? 'GAN iCarry'
+              queueMicrotask(() => found({ index: 0, message: { name: device, id: 'test' } }))
               const later = () =>
                 found({ index: 1, message: { name: 'MG3iXXX [MG3iabc]', id: 'monster' } })
               window.addEventListener('wake-monster', later, { once: true })
@@ -93,9 +94,10 @@ export async function simulateRadio(page: Page, reconnect = false, delayHistory 
     { reconnect, delayHistory }
   )
 }
-export const emit = (page: Page, token: string, time = 0) =>
+export const emit = (page: Page, token: string, time = 0, position?: number[]) =>
   page.evaluate((detail) => window.dispatchEvent(new CustomEvent('cube', { detail })), {
     kind: 'turn',
     token,
-    time
+    time,
+    position
   })

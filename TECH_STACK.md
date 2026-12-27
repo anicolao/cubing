@@ -6,6 +6,8 @@ This document describes the intended architecture. In the first version, Rust ha
 
 The initial [GAN adapter](src-tauri/src/gan.rs) implements the Gen 2 move stream with a fixed grip. Its protocol constants and test vector come from [BlueRoux](https://github.com/anicolao/blueroux/blob/main/tests/ganv2.unit.ts). The [GAN Web Bluetooth protocol implementation](https://github.com/afedotov/gan-web-bluetooth/blob/main/src/gan-cube-protocol.ts) also documents the state packet layout. We validate the packet and use its counter for synchronization. Physical mode assumes a solved starting cube. Virtual mode loads a lesson independently of the physical state. A connection loss invalidates the active attempt.
 
+The [MoYu adapter](src-tauri/src/moyu.rs) targets the original WeiLong AI (`MHC`). It subscribes to turn notifications on service `1000`, characteristic `1003`. It uses the signed encoder increments and timestamps described in [tpscube](https://github.com/D0ntPanic/tpscube/blob/master/lib/src/bluetooth/moyu.rs) and the service mapping in [csTimer](https://github.com/cs0x7f/cstimer/blob/master/src/js/hardware/moyucube.js). Each layer has nine increments per quarter turn. Crossing the midpoint emits a turn. A reversal across it emits the inverse. Both adapters share the grip transform and cubie position tracker. MoYu starts with a relative position and a null solved reference. Physical practice requires a new solved reference after each connection. A malformed notification interrupts the attempt, but the stream has no sequence counter for detecting silent loss.
+
 ## Components
 
 | Component | Responsibility |
