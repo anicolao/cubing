@@ -39,12 +39,15 @@ export function validate(b: Book) {
     require(key(id) && !ids.has(id), 'Missing or duplicate item ID.')
     ids.add(id)
   }
-  function step(s: Step) {
+  function step(s: Step & { spacedOnly?: string[][] }) {
     unique(s.id)
     require(s.focus === undefined || validFocus(s.focus), 'Choose at least one cubie or facelet.')
     require(s.freeFace === undefined ||
       (text(s.freeFace, 1) && /^[URFDLB]$/.test(s.freeFace)), 'Choose one free face.')
     require(s.flexibleInsert === undefined || typeof s.flexibleInsert === 'boolean', 'Invalid insert setting.')
+    require(s.optimalMoves === undefined ||
+      (s.goal === 'pair' && s.freeFace === 'U' && range(s.optimalMoves, 200)),
+      'Enter the shortest solution length for an F2L case with free U alignment.')
     require(s.showYPrime === undefined || typeof s.showYPrime === 'boolean', 'Invalid rotation setting.')
     require(!s.review || b.sets.some((d) => d.id === s.review), 'Review set missing for ' + s.title)
     require(!('target' in s) &&
@@ -54,6 +57,12 @@ export function validate(b: Book) {
       text(s.tip, 2000) &&
       text(s.guide ?? '', 2000) &&
       text(s.group ?? ''), 'Check lesson title and instructions.')
+    // Import old private copies into the single editable solution list.
+    if (s.spacedOnly !== undefined) {
+      require(list(s.spacedOnly, 64) && list(s.alternatives ?? [], 24), 'Invalid legacy alternatives.')
+      s.alternatives = [...(s.alternatives ?? []), ...s.spacedOnly]
+      delete s.spacedOnly
+    }
     require(turns(s.moves) &&
       (!s.setup || turns(s.setup)) &&
       (!s.finish || turns(s.finish)) &&

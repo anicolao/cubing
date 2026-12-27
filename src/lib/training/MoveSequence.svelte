@@ -11,23 +11,27 @@
     course,
     moves,
     player,
-    progress
+    progress,
+    rotated = course.lesson.rotated,
+    activate
   }: {
     course: Course
     moves: string[]
     player?: Playback
     progress?: number
+    rotated?: boolean
+    activate?: () => void
   } = $props()
   const groups = $derived.by(() => {
     const parts = moveGroups(course.source, course.lesson, moves, course.trigger, course.triggers)
-    if (!course.lesson.rotated) return parts
+    if (!rotated) return parts
     return parts.map((part) => ({
       ...part,
       moves: part.moves.map(yPrime.relative),
       name: part.name && yPrimeTitle(part.name)
     }))
   })
-  const cursor = $derived(player?.state.cursor)
+  const cursor = $derived(activate ? undefined : player?.state.cursor)
 </script>
 
 <div class="sequence" class:grouped={groups.some((group) => group.name || group.free)}>
@@ -51,7 +55,10 @@
               class:highlight={focused}
               class:current={cursor === i + 1}
               title={'Go to move ' + (i + 1)}
-              onclick={() => player?.step(i + 1)}
+              onclick={() => {
+                activate?.()
+                player?.step(i + 1)
+              }}
             >
               {move}
             </button>
@@ -73,7 +80,10 @@
             class="caption"
             title={'Play ' + title + ' · ' + group.moves.join(' ')}
             aria-label={(focused ? 'Play trigger' : 'Play ' + title) + ' · ' + (at + 1) + '–' + end}
-            onclick={() => player?.clip(at, group.moves.length)}
+            onclick={() => {
+              activate?.()
+              player?.clip(at, group.moves.length)
+            }}
           >
             <Play size={11} fill="currentColor" />{title}
           </button>

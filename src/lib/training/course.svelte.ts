@@ -1,6 +1,6 @@
 import { sharedTriggers } from '../triggers.ts'
 import { initialContent, type Lesson } from '../lessons.ts'
-import { resolve, type Book, type Content } from '../book.ts'
+import { demonstrations, resolve, type Book, type Content } from '../book.ts'
 
 export type View = 'Learn' | 'Practice' | 'Train' | 'History' | 'Replay' | 'Robot' | 'Spaced'
 export type Navigate = (view: View, physical?: boolean) => void
@@ -18,6 +18,23 @@ export class Course {
   private resume?: { content: Content; stage: number; index: number }
   unit = $derived(this.trigger?.steps[this.part])
   lesson: Lesson = $derived(this.unit?.lesson ?? this.content.courses[this.stage][this.index])
+  // Keep the authored order when the preferred demonstration changes.
+  routes = $derived(this.unit ? [] : demonstrations(this.content.stages[this.stage].steps[this.index]))
+  canCompare = $derived(
+    this.lesson.goal === 'pair' &&
+      this.lesson.freeFace === 'U' &&
+      !this.lesson.route &&
+      this.routes.length >= 2 &&
+      this.routes.every(
+        ({ moves }) =>
+          moves.some((m) => m[0] !== 'U') &&
+          moves.every((m) => 'RFU'.includes(m[0]))
+      )
+  )
+  compareRoutes = $derived(
+    this.canCompare && this.routes.length <= 7 && this.routes.every(({ moves }) => moves.length <= 8)
+      && this.routes.some(({ moves }) => moves.length > 4)
+  )
   groups = $derived.by(() => {
     const steps = this.content.courses[this.stage]
     return [...new Set(steps.map((s) => s.group ?? 'Lessons'))].map((name) => ({

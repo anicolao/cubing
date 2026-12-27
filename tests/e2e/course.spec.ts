@@ -225,7 +225,7 @@ test('Group aliases, edit whole cubies and practise with a legal mixed backgroun
   await click('Courses')
   await click('Algorithm library')
   await click('List')
-  await expect(dialog).toContainText('279 algorithms')
+  await expect(dialog).toContainText('413 algorithms')
   for (const name of ['Reverse insert', 'Reverse sexy', 'Right insert']) {
     await dialog.getByRole('button', { name: new RegExp('^' + name + ' ') }).click()
     await expect(cube).toHaveAttribute('data-focus', '14,10,12,24,40,6')
@@ -389,7 +389,7 @@ test('Recognise an algorithm in the grid, practise it and return to the same pag
     },
     async () => {
       await expect(cards.nth(7)).toBeVisible()
-      await expect(dialog).toContainText(`1–${await cards.count()} of 279 algorithms`)
+      await expect(dialog).toContainText(`1–${await cards.count()} of 413 algorithms`)
       await checkPage()
       expect(await cards.first().innerText()).toBe("Triggers\nR U R'\nRight insert")
       await expect(cards.first().locator('.sticker')).toHaveCount(27)
@@ -869,37 +869,102 @@ test("Alex's F2L opens the current pair's cumulative set and accepts repeated U 
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
 })
 
+test('Compare two Joins and two U2s for 10 and 10m, including the back-right grip', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Courses', exact: true }).click()
+  await page.getByRole('button', { name: "Open Alex's F2L" }).click()
+  await page.locator('.stages button').filter({ hasText: 'Corner in slot' }).click()
+  const routes = page.getByRole('group', { name: 'Preferred algorithm' })
+  const route = (name: string) => routes.getByRole('region', { name, exact: true })
+  await expect(routes.getByRole('region')).toHaveCount(6)
+  await expect(route('F/U · Two Joins').locator('.tokens button')).toHaveText("F' U' F U F' U' F".split(' '))
+  await expect(route('F/U · Two U2s').locator('.adjustment')).toContainText('Free')
+  await expect(route('y′ · Two U2s').locator('.tokens button')).toHaveText("U R' U2 R U2 R' U' R".split(' '))
+  await routes.getByRole('button', { name: 'y′ · Two Joins', exact: true }).click()
+  await expect(page.getByRole('heading', { name: '10 · UR edge → Back-right Join' })).toBeVisible()
+  await page.getByLabel('Corner in slot lesson').selectOption('1')
+  await expect(routes.getByRole('region')).toHaveCount(4)
+  await expect(route('R/U · Two Joins').locator('.tokens button')).toHaveText("R U R' U' R U R'".split(' '))
+  await expect(route('R/U · Two U2s').locator('.tokens button')).toHaveText("U' R U2 R' U2 R U R'".split(' '))
+})
+
 test("Case 21 teaches a y′ regrip for virtual controls and Bluetooth", async ({ page }) => {
   await simulateRadio(page)
+  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') })
+  await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'))
   const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
   await page.goto('/')
   await click('Courses')
   await click("Open Alex's F2L")
   await page.locator('.stages button').filter({ hasText: 'Apart on top' }).click()
-  const choice = page.getByLabel('Preferred algorithm')
-  await expect(choice.locator('option')).toHaveCount(3)
-  await choice.selectOption('1')
-  await expect(page.locator('.sequence .tokens button')).toHaveText("F' U F U2 F' U' F".split(' '))
-  await choice.selectOption('2')
-  const title = '21 · UL edge → Back-right Join'
+  const routes = page.getByRole('group', { name: 'Preferred algorithm' })
+  const mixed = routes.getByRole('region', { name: 'Mixed · R → F' })
+  const front = routes.getByRole('region', { name: 'F/U only' })
+  const rotated = routes.getByRole('region', { name: 'y′ then R/U' })
+  await expect(routes.getByRole('region')).toHaveCount(7)
+  const joinFirst = routes.getByRole('region', { name: 'F/U · Join first' })
+  await expect(joinFirst.locator('.tokens button')).toHaveText("U2 F' U' F U' F' U F".split(' '))
+  await expect(joinFirst.locator('.adjustment')).toContainText('Free')
+  await expect(joinFirst).toContainText('7 moves')
+  await expect(routes.getByRole('region', { name: 'y′ · Join first' }).locator('.tokens button'))
+    .toHaveText("U2 R' U' R U' R' U R".split(' '))
+  await page.getByLabel('Apart on top lesson').selectOption('1')
+  await expect(routes.getByRole('region')).toHaveCount(4)
+  await click('R/U · Join first')
+  await click('Practice with guidance')
+  await expect(page.locator('.sequence .tokens span')).toHaveText("U2 R U R' U R U' R'".split(' '))
+  await expect(page.locator('.moves')).toContainText('0 / 7 moves')
+  await click('Learn this case')
+  await page.getByLabel('Apart on top lesson').selectOption('0')
+  await expect(mixed.locator('.tokens button')).toHaveText("U2 R U R' F' U' F".split(' '))
+  await expect(mixed).toContainText('6 moves')
+  await expect(mixed.locator('.adjustment')).toContainText('Free')
+  await expect(front.locator('.tokens button')).toHaveText("F' U F U2 F' U' F".split(' '))
+  const moves = "R' U R U2 R' U' R".split(' ')
+  await expect(rotated.locator('.tokens button')).toHaveText(moves)
+  for (const route of [mixed, front, rotated]) await expect(route.locator('p')).toBeVisible()
+  const lesson = resolve(bundled.find((b) => b.id === 'alex-f2l')!).courses[2][0]
+  const cube = page.locator('.visual [data-state]')
+  await click('Play F/U only')
+  await page.clock.runFor(750)
+  await expect(cube).toHaveAttribute('data-state', apply(["F'"], lesson.start).join(''))
+  await expect(front.locator('.tokens .current')).toHaveText("F'")
+  await click('Pause F/U only')
+  await page.clock.runFor(1000)
+  await expect(cube).toHaveAttribute('data-state', apply(["F'"], lesson.start).join(''))
+  await click('Play F/U only')
+  await page.clock.runFor(750)
+  await expect(cube).toHaveAttribute('data-state', apply(["F'", 'U'], lesson.start).join(''))
+  await mixed.getByTitle('Go to move 2', { exact: true }).click()
+  await page.clock.runFor(1500)
+  await expect(cube).toHaveAttribute('data-state', apply(['U2', 'R'], lesson.start).join(''))
+  await expect(front.locator('.tokens .current')).toHaveCount(0)
+  await rotated.getByRole('button', { name: /Play Back-right Join/ }).click()
+  await page.clock.runFor(2300)
+  await expect(rotated.locator('.tokens .current')).toHaveText('R')
+  await expect(page.locator('.transport')).toContainText('7 / 7')
+  await click('Mixed · R → F')
+  await click('y′ then R/U')
+  const title = '21 · UL edge → Back-right Join or Insert'
   await expect(page.getByRole('heading', { name: title })).toBeVisible()
   await expect(page.getByLabel('Apart on top lesson').locator('option:checked')).toHaveText(title)
-  const moves = "R' U R U2 R' U' R".split(' ')
-  await expect(page.locator('.sequence .tokens button')).toHaveText(moves)
-  await expect(page.getByRole('group', { name: 'Back-right Join' })).toBeVisible()
-  const lesson = resolve(bundled.find((b) => b.id === 'alex-f2l')!).courses[2][0]
+  await expect(rotated.getByRole('button', { name: 'y′ then R/U', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(rotated.getByRole('group', { name: 'Back-right Join' })).toBeVisible()
   const start = viewState(lesson.start, yPrime.view)
-  const cube = page.locator('.visual [data-state]')
   await expect(cube).toHaveAttribute('data-state', start.join(''))
+  await page.setViewportSize({ width: 390, height: 844 })
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  await page.setViewportSize({ width: 1240, height: 920 })
   await click('Case library')
   await page.getByLabel('Find a case').fill("y′ R′ U R U2 R′ U′ R")
   const card = page.getByRole('button', { name: title })
   await expect(card.locator('.notation')).toHaveText("y' " + moves.join(' '))
   await expect(card.locator('[data-state]')).toHaveAttribute('data-state', start.join(''))
   await card.click()
-  await page.getByTitle('Go to move 1', { exact: true }).click()
+  await rotated.getByTitle('Go to move 1', { exact: true }).click()
   await expect(cube).toHaveAttribute('data-state', apply(["R'"], start).join(''))
   await click('Practice with guidance')
+  await expect(routes).toHaveCount(0)
   const status = page.locator('.review-controls')
   await expect(status).toContainText("Next R'")
   await page.keyboard.press('r')
@@ -917,6 +982,51 @@ test("Case 21 teaches a y′ regrip for virtual controls and Bluetooth", async (
   await expect(status).toContainText('Sequence complete')
 })
 
+test('A cached Alex course upgrades on restart and keeps the selected route and training settings', async ({ page }) => {
+  const alex = bundled.find((b) => b.id === 'alex-f2l')!
+  const active = structuredClone(alex)
+  active.version = '5'
+  active.chapters[5].steps[2].alternatives = active.chapters[5].steps[2].alternatives!.slice(0, 11)
+  const selected = active.chapters[5].steps[2].alternatives![10]
+  await page.addInitScript((book) => {
+    if (localStorage.getItem('course-library:')) return
+    localStorage.setItem('course-library:', JSON.stringify({
+      active: book.id, drafts: [], installed: [book],
+      places: { [book.id]: {
+        version: book.version, step: 'case-15', preferences: { 'case-15': 11 },
+        training: { 'through-15': { grading: 'correctness', badgeGoal: 7 } }
+      } }
+    }))
+  }, active)
+  await page.goto('/')
+  const moves = page.locator('.moves .sequence .tokens button')
+  await expect(moves).toHaveText(selected)
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  await click('Compare routes')
+  const filters = page.getByRole('group', { name: 'Filter routes by grip' })
+  await filters.getByRole('button', { name: 'y′' }).click()
+  const shortest = page.locator('.routes section').first()
+  await expect(shortest).toContainText('7 moves')
+  const rotated = "U2 R2 U2 R U R' U R2".split(' ')
+  await expect(shortest.locator('.tokens button')).toHaveText(rotated)
+  await shortest.locator('.choose').click()
+  await click('Show selected route')
+  await expect(moves).toHaveText(rotated)
+  await page.reload()
+  await expect(moves).toHaveText(rotated)
+  const saved = await page.evaluate(() => JSON.parse(localStorage.getItem('course-library:')!))
+  expect(saved.installed[0].version).toBe(alex.version)
+  expect(saved.places[alex.id].training['through-15'].badgeGoal).toBe(7)
+  await page.getByLabel('Longer cases lesson').selectOption('7')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await click('Compare routes')
+  await filters.getByRole('button', { name: 'R/U' }).click()
+  await click('R/U · Three Joins')
+  await click('Show selected route')
+  await expect(moves).toHaveText("R U R' U' R U R' U' R U R'".split(' '))
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+})
+
 test("Alex's longer cases pause at learned positions and keep free alignment separate", async ({
   page
 }) => {
@@ -932,9 +1042,10 @@ test("Alex's longer cases pause at learned positions and keep free alignment sep
   await expect(page.locator('.transport')).toContainText('0 / 3')
   await page.locator('.stages button').filter({ hasText: 'Longer cases' }).click()
   await page.getByLabel('Longer cases lesson').selectOption('2')
+  await page.getByLabel('Preferred algorithm').selectOption('11')
   await page.getByRole('button', { name: /After 3 · 21 ·/ }).click()
   await expect(page.locator('.transport')).toContainText('3 / 10')
-  const lesson = resolve(bundled.find((b) => b.id === 'alex-f2l')!).courses[5][2]
+  const lesson = resolve(bundled.find((b) => b.id === 'alex-f2l')!, { 'case-15': 11 }).courses[5][2]
   const position = (count: number) =>
     expect(page.locator('[data-state]')).toHaveAttribute(
       'data-state',
@@ -950,7 +1061,12 @@ test("Alex's longer cases pause at learned positions and keep free alignment sep
   await join.getByTitle('Go to move 7').click()
   await position(7)
   await page.getByLabel('Longer cases lesson').selectOption('3')
-  await page.getByLabel('Preferred algorithm').selectOption('1')
+  await page.getByRole('button', { name: 'Compare routes', exact: true }).click()
+  const picks = page.locator('.routes section')
+  await expect(picks.locator('.head small')).toHaveText(['7 moves', '8 moves', '9 moves'])
+  await expect(picks.locator('.pick')).toHaveText([/Start here/, /Short insert finish/, /Try for speed/])
+  await picks.last().locator('.choose').click()
+  await page.getByRole('button', { name: 'Show selected route' }).click()
   await expect(page.getByText(/9 counted moves/)).toBeVisible()
   await expect(page.locator('.checkpoint')).toHaveCount(0)
   await page.setViewportSize({ width: 390, height: 844 })
@@ -1045,7 +1161,7 @@ test('Pin an alternative from another course, then reuse the saved lesson from a
   await click('Choose algorithm')
   const source = page.getByLabel('Algorithm source')
   await source.selectOption({ label: "Alex's F2L" })
-  const title = '15 · UR edge → Case 21 · Alternative 1'
+  const title = '15 · UR edge → Front half turns · Alternative 1'
   await page.getByLabel('Find an algorithm').fill(title)
   const cards = page.getByRole('group', { name: 'Algorithm grid' }).getByRole('button')
   await cards.filter({ has: page.getByText(title, { exact: true }) }).click()
@@ -1164,4 +1280,67 @@ test('A perfect session earns only the chosen badge and keeps its grading in his
   await expect(page.locator('.exercise')).toContainText('Masked')
   await page.clock.runFor(1000)
   await expect(page.locator('[data-state] .sticker.muted').first()).toBeVisible()
+})
+
+test('9m teaches and grades the direct double insert', async ({ page }) => {
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') })
+  await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'))
+  await page.goto('/')
+  await click('Courses')
+  await click("Open Alex's F2L")
+  await page.locator('.stages button').filter({ hasText: 'Corner in slot' }).click()
+  await page.getByLabel('Corner in slot lesson').selectOption('3')
+  const answer = "R U2 R' F' U2 F"
+  await expect(page.locator('.moves .sequence .tokens button')).toHaveText(answer.split(' '))
+  await click('Spaced repetition')
+  const set = page.getByRole('combobox', { name: 'Algorithm set' })
+  await expect(set.locator('option:checked')).toContainText('13 · Corner')
+  // Pick the last of 26 new cards, then deal its written setup.
+  await page.evaluate(() => {
+    let draw = 0
+    Math.random = () => ++draw < 26 ? 0.5 : 0
+  })
+  await click('Start 20 problems')
+  await page.clock.runFor(3000)
+  const c = resolve(bundled.find((b) => b.id === 'alex-f2l')!).courses[3][3]
+  await expect(page.locator('[data-state]')).toHaveAttribute('data-state', c.start.join(''))
+  for (const token of "R U U R' F' U U F".split(' ')) {
+    await click(token)
+    await expect(page.getByText(/Undo with/)).toHaveCount(0)
+  }
+  await expect(page.getByRole('status')).toContainText('Correct')
+  await click('End session')
+  await page.locator('details').filter({ hasText: answer }).first().locator('summary').first().click()
+  await expect(page.getByText(answer, { exact: false }).first()).toBeVisible()
+})
+
+test('A cached v7 course applies the move limit to a solved three-Join route', async ({ page }) => {
+  const alex = structuredClone(bundled.find((b) => b.id === 'alex-f2l')!)
+  alex.version = '7'
+  const routes = alex.chapters[5].steps[7].alternatives!
+  const index = routes.findIndex((m) => m.join(' ') === "R U R' U' R U R' U' R U R'")
+  routes.splice(13, 0, ...routes.splice(index, 1))
+  await page.addInitScript((book) => {
+    localStorage.setItem('course-library:', JSON.stringify({
+      active: book.id, drafts: [], installed: [book],
+      places: { [book.id]: { version: book.version, step: 'case-5', preferences: { 'case-5': 14 } } }
+    }))
+    Math.random = () => 0
+  }, alex)
+  await page.clock.install({ time: new Date('2026-01-01T00:00:00Z') })
+  await page.clock.pauseAt(new Date('2026-01-01T00:00:01Z'))
+  await page.goto('/')
+  const click = (name: string) => page.getByRole('button', { name, exact: true }).click()
+  await expect(page.locator('.moves .count')).toContainText('Too long for Spaced')
+  await click('Spaced repetition')
+  await expect(page.getByText(/within two moves of optimal/)).toBeVisible()
+  await click('Start 20 problems')
+  await page.clock.runFor(3000)
+  for (const t of "R U R' U' R U R' U' R U R'".split(' ')) await click(t)
+  await expect(page.getByRole('status')).toContainText('Too long · 11 moves')
+  await click('End session')
+  const row = page.locator('details').filter({ hasText: 'Too long · 11 moves' })
+  await row.locator('summary').click()
+  await expect(row).toContainText('R2 U R2 U R2 U2 R2')
 })

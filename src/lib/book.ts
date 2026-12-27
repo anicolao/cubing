@@ -31,7 +31,7 @@ export const goals: Record<Goal, string> = {
   corners: 'Aligned corners',
   solve: 'Solved cube'
 }
-export const maxAlternatives = 12
+export const maxAlternatives = 88
 export type Step = {
   id: string
   title: string
@@ -44,6 +44,8 @@ export type Step = {
   setup?: string[]
   freeFace?: string
   flexibleInsert?: boolean
+  // Shortest F2L solution in face turns after free U alignment.
+  optimalMoves?: number
   showYPrime?: boolean
   finish?: string[]
   alternatives?: string[][]
@@ -90,17 +92,39 @@ export type Lesson = Omit<Step, 'goal'> & {
 }
 
 // A regrip changes the demonstration, never the setup or the list of graded answers.
-// Append views after the canonical choices to preserve existing preference indices.
+export const offersYPrime = (step: Step) =>
+  step.showYPrime ?? (step.goal === 'pair' && step.freeFace === 'U')
+
 export function demonstrations(step: Step) {
-  const answers = [step.moves, ...(step.alternatives ?? [])].map((moves, index) => ({
+  const answers = listed(step).map((moves, index) => ({
     moves, index, rotated: false
   }))
-  if (!step.showYPrime) return answers
-  return answers.concat(
-    answers.filter(({ moves }) =>
-      moves.some((m) => m[0] === 'F') && moves.every((m) => 'FU'.includes(m[0]))
-    ).map((answer) => ({ ...answer, rotated: true }))
-  )
+  if (!offersYPrime(step)) return answers
+  const rotated = answers
+    .filter(({ moves }) => moves.some((m) => m[0] === 'F') && moves.every((m) => 'FU'.includes(m[0])))
+    .map((answer) => ({ ...answer, rotated: true }))
+  // Preferences are demonstration indices. Append newly automatic views after the
+  // original answers. Explicitly enabled views already occupy the adjacent slots.
+  const demos = [...answers, ...rotated]
+  return step.showYPrime ? demos.sort((a, b) => a.index - b.index) : demos
+}
+
+// A saved choice identifies a demonstration, including its grip. Menu positions
+// can change when a new course edition promotes or inserts a route.
+export function remapPreferences(from: Book, to: Book, choices: Record<string, number>) {
+  const before = new Map(from.chapters.flatMap(ch => ch.steps).map(s => [s.id, s]))
+  const next: Record<string, number> = {}
+  for (const step of to.chapters.flatMap(ch => ch.steps)) {
+    const old = before.get(step.id)
+    if (!old || !Object.hasOwn(choices, step.id)) continue
+    const selected = demonstrations(old)[choices[step.id]]
+    if (!selected) continue
+    const index = demonstrations(step).findIndex(d =>
+      d.rotated === selected.rotated && d.moves.join(' ') === selected.moves.join(' ')
+    )
+    if (index >= 0) next[step.id] = index
+  }
+  return next
 }
 export type Deck = ReviewSet & { cases: Lesson[]; course: string }
 // Index course moves without saving copies into the learner's private library.
@@ -108,7 +132,7 @@ export type Deck = ReviewSet & { cases: Lesson[]; course: string }
 export function courseAlgorithms(book: Book) {
   const rows: Algorithm[] = []
   function add(step: Step, chapter: string) {
-    for (const [index, moves] of [step.moves, ...(step.alternatives ?? [])].entries()) {
+    for (const [index, moves] of listed(step).entries()) {
       const source = step.sources?.[index]
       const suffix = index ? ' · Alternative ' + index : ''
       const focus = step.focus ?? source?.focus
@@ -148,11 +172,50 @@ export function startingMoves(step: Step) {
 }
 export const adjustments = (face?: string) => (face ? ['', face, face + '2', face + "'"] : [''])
 
-export function freeOpening(lesson: Lesson) {
+export function freeOpening(lesson: Pick<Step, 'route' | 'freeFace' | 'moves'>) {
   if (lesson.route || !lesson.freeFace) return 0
   let n = 0
   while (lesson.moves[n]?.[0] === lesson.freeFace) n++
   return n
+}
+
+export function endsInInsert(moves: string[]) {
+  const open = moves.at(-3)
+  return (
+    (open === 'R' || open === "F'") && moves.at(-2)?.[0] === 'U' && moves.at(-1) === inverseTurn(open)
+  )
+}
+
+export function listed(step: Step) {
+  return [step.moves, ...(step.alternatives ?? [])]
+}
+
+// The cube sends two identical quarter turns for a half turn. Count them
+// once even when a lesson writes them separately at a trigger boundary.
+export function countedMoves(moves: string[], freeFace?: string) {
+  let i = 0
+  while (i < moves.length && moves[i][0] === freeFace) i++
+  let count = 0
+  while (i < moves.length) {
+    const t = moves[i++]
+    if (!t.endsWith('2') && moves[i] === t) i++
+    count++
+  }
+  return count
+}
+
+export function withinSpacedLimit(step: Step, moves: string[]) {
+  if (step.optimalMoves === undefined) return true
+  const allowance = moves.every((t) => 'RU'.includes(t[0])) ? 3 : 2
+  return countedMoves(moves, step.freeFace) <= step.optimalMoves + allowance
+}
+
+export function spacedRoutes(step: Step) {
+  const routes = listed(step).filter((m) => withinSpacedLimit(step, m))
+  // Keep a preferred route when eligible. Otherwise hint with the shortest.
+  if (routes[0] !== step.moves)
+    routes.sort((a, b) => countedMoves(a, step.freeFace) - countedMoves(b, step.freeFace))
+  return routes
 }
 
 // Identify a learned F2L position in any U alignment. Ignore only the
@@ -193,7 +256,7 @@ export function trainingStart(lesson: Lesson, random = Math.random, background?:
   const done = (s: number[]) => satisfies(s, lesson.target ?? lesson.goal)
   // A custom setup or an alternative may put a different piece in a
   // target slot. Never deal a variation that invalidates a listed answer.
-  for (const moves of [lesson.moves, ...(lesson.alternatives ?? [])]) {
+  for (const moves of listed(lesson)) {
     let state = mixed
     for (const token of movesFrom(lesson, start, moves)) {
       if (done(state)) return start
@@ -320,7 +383,7 @@ export function checkStep(step: Step, method: Method) {
   const test = (state: number[]) => satisfies(state, goal)
   if (test(lesson.start))
     throw Error('The start already meets the goal “' + name + '”. Change the scramble or goal.')
-  for (const [index, moves] of [step.moves, ...(step.alternatives ?? [])].entries()) {
+  for (const [index, moves] of listed(step).entries()) {
     const label = index ? 'Alternative ' + index : 'Solution'
     let state = lesson.start
     for (const [i, m] of moves.entries()) {
@@ -343,6 +406,8 @@ export function checkStep(step: Step, method: Method) {
       throw Error(label + ' does not reach “' + name + '” after move ' + moves.length + '. ' + why)
     }
   }
+  if (!spacedRoutes(step).length)
+    throw Error('Choose at least one demonstration within the Spaced move limit.')
   return lesson
 }
 export function resolve(book: Book, preferences: Record<string, number> = {}) {

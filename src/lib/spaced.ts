@@ -8,8 +8,11 @@ import { gradeTiming, gradingOf, variantOf, timed } from './grading.ts'
 import { initialContent } from './lessons.ts'
 import {
   adjustedMoves,
+  endsInInsert,
   adjustments,
+  listed,
   movesFrom,
+  spacedRoutes,
   satisfies,
   skill,
   type Deck,
@@ -28,14 +31,13 @@ export function timedTurn(token: string, time: number, first: number, recognitio
 }
 
 const amount = (token: string) => (token.endsWith('2') ? 2 : token.endsWith("'") ? -1 : 1)
-function insert(moves: string[]) {
-  const open = moves.at(-3)
-  return (
-    (open === 'R' || open === "F'") && moves.at(-2)?.[0] === 'U' && moves.at(-1) === inverseTurn(open)
-  )
-}
 function flexible(lesson: Lesson) {
   return lesson.flexibleInsert && lesson.goal === 'pair' && lesson.freeFace === 'U'
+}
+
+// With a move budget, still allow a solving U2 but require its exact turns.
+function allowExtraTurns(lesson: Lesson) {
+  return flexible(lesson) && !lesson.optimalMoves
 }
 
 // Only the opening alignment and an explicitly flexible insert use net turns.
@@ -50,7 +52,7 @@ export function matches(moves: string[], turns: Turn[], freeFace?: string, flexi
   }
   for (; j < moves.length; j++) {
     const expected = moves[j]
-    if (flexibleInsert && j === moves.length - 2 && insert(moves)) {
+    if (flexibleInsert && j === moves.length - 2 && endsInInsert(moves)) {
       let offset = -amount(expected)
       while (turns[i]?.token[0] === 'U') offset += amount(turns[i++].token)
       if (offset % 4) return false
@@ -65,15 +67,17 @@ export function matches(moves: string[], turns: Turn[], freeFace?: string, flexi
 }
 
 export function matchedAnswer(lesson: Lesson, start: number[], turns: Turn[]) {
-  return answersFor(lesson, start).find((m) => matches(m, turns, lesson.freeFace, flexible(lesson)))
+  return answersFor(lesson, start).find((m) =>
+    matches(m, turns, lesson.freeFace, allowExtraTurns(lesson))
+  )
 }
 
 // Keep the hint in sync if the solver overshoots or reverses the top layer.
 export function drillTurn(review: Review, answer: string[], token: string, lesson: Lesson) {
   const middle = answer.length - 2
   if (
-    flexible(lesson) &&
-    insert(answer) &&
+    allowExtraTurns(lesson) &&
+    endsInInsert(answer) &&
     token[0] === 'U' &&
     !review.undo.length &&
     (review.cursor === middle || review.cursor === middle + 1)
@@ -85,14 +89,12 @@ export function drillTurn(review: Review, answer: string[], token: string, lesso
   return reviewTurn(review, answer, token, false)
 }
 
-export function listed(lesson: Lesson) {
-  return [lesson.moves, ...(lesson.alternatives ?? [])]
-}
+export { listed }
 
 // A symmetric pattern (e.g. Line) may have more than one valid alignment.
 // Enumerate the distinct alignments for hints and grading.
 export function answersFor(lesson: Lesson, start: number[]) {
-  const choices = listed(lesson)
+  const choices = spacedRoutes(lesson)
   if (!lesson.freeFace) return choices
   const goal = lesson.target ?? lesson.goal
   const paths = choices.flatMap((moves) => {
@@ -110,7 +112,7 @@ export function answersFor(lesson: Lesson, start: number[]) {
   })
   // Extra finishes are for scoring only. They must solve the actual deal.
   if (flexible(lesson)) {
-    for (const moves of choices.filter(insert)) {
+    for (const moves of choices.filter(endsInInsert)) {
       for (const u of ['U', "U'", 'U2']) {
         if (u === moves.at(-2)) continue
         for (const turn of adjustments('U')) {
