@@ -4,7 +4,9 @@
 use crate::Result;
 
 pub const SERVICE: &str = "00001000-0000-1000-8000-00805f9b34fb";
+pub const READ: &str = "00001002-0000-1000-8000-00805f9b34fb";
 pub const TURN: &str = "00001003-0000-1000-8000-00805f9b34fb";
+pub const GYRO: &str = "00001004-0000-1000-8000-00805f9b34fb";
 const INVALID: &str = "Lost turns. Invalid MoYu turn data. Reconnect with the layers aligned.";
 
 #[derive(Default)]
@@ -68,6 +70,35 @@ mod tests {
             bytes.extend([0, 0, 0, 0, face, delta as u8]);
         }
         bytes
+    }
+
+    #[test]
+    fn weilong_ai_white_turn_and_undo() {
+        // Hardware capture. Each 20-byte notification repeats its six-byte
+        // report count times, then pads with zeros.
+        let mut cube = Decoder::default();
+        let mut turns = Vec::new();
+        for (count, seconds, fraction, delta) in [
+            (3, 0xc0, 0x05d6u16, 0x24),
+            (1, 0xc0, 0x0748, 0x24),
+            (1, 0xc0, 0x0a14, 0x24),
+            (1, 0xc0, 0x0ce3, 0x24),
+            (3, 0xc0, 0x1036, 0x24),
+            (3, 0xc1, 0x91e5, 0xdc),
+            (1, 0xc1, 0x95c0, 0xdc),
+            (1, 0xc1, 0x9915, 0xdc),
+            (1, 0xc1, 0x9f8e, 0xdc),
+            (3, 0xc1, 0xa1c1, 0xdc),
+        ] {
+            let mut bytes = [0; 20];
+            bytes[0] = count;
+            let [lo, hi] = fraction.to_le_bytes();
+            for chunk in bytes[1..].chunks_exact_mut(6).take(count as usize) {
+                chunk.copy_from_slice(&[seconds, 0x12, lo, hi, 5, delta]);
+            }
+            turns.extend(cube.decode(&bytes).unwrap());
+        }
+        assert_eq!(turns, [("U".into(), 0), ("U'".into(), 1559)]);
     }
 
     #[test]
