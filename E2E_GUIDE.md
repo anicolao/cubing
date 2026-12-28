@@ -124,9 +124,9 @@ Run `npm run tauri dev` on macOS and Linux. Repeat with a Monster Go, GAN iCarry
 
 ### Original MoYu WeiLong AI
 
-The [decoder tests](src-tauri/src/moyu.rs) use synthetic reports. The [MoYu browser test](tests/e2e/reliability.spec.ts) starts at the Tauri channel, completes a physical solve and checks recalibration after automatic reconnect. Hardware verification is pending.
+The [decoder tests](src-tauri/src/moyu.rs) replay a captured white turn and undo alongside synthetic reports. The [MoYu browser test](tests/e2e/reliability.spec.ts) starts at the Tauri channel, completes a physical solve and checks recalibration after automatic reconnect.
 
-1. Wake the cube, square the layers and choose the `MHC…` device without an address. Wait ten seconds before the first move. The connection should stay open.
+1. Close other Bluetooth clients and diagnostic listeners first. A second listener can enable the missing subscriptions and hide a silent connection. Wake the cube, square the layers and choose the `MHC…` device without an address. Wait ten seconds before the first move. The connection should stay open.
 2. With white up and green front selected, try F and F′ in Learn. Check the last turn and direction. Try a small movement short of halfway and return to alignment. It should produce no turn. Repeat the six-face and rapid-turn checks above.
 3. Verify virtual practice works immediately. Enter Physical with an unsolved cube. Solve it while connected and check the scramble still waits for **Use this position as solved**. Confirm, complete the scramble and solve. Reconnect and verify that a new confirmation is required, even if the cube is already solved.
 

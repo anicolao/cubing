@@ -271,6 +271,50 @@ enum Sensor {
     Moyu(moyu::Decoder),
 }
 
+// The original WeiLong AI can acknowledge a turn-only subscription but stay
+// silent. Enable all three channels before Ready, then decode only the first.
+fn moyu_channels(
+    characteristics: &std::collections::BTreeSet<Characteristic>,
+) -> Result<Option<[&Characteristic; 3]>> {
+    let find = |id: &str| {
+        characteristics
+            .iter()
+            .find(|c| c.service_uuid.to_string() == moyu::SERVICE && c.uuid.to_string() == id)
+    };
+    let Some(turn) = find(moyu::TURN) else {
+        return Ok(None);
+    };
+    Ok(Some([
+        turn,
+        find(moyu::GYRO).ok_or("Missing MoYu gyro channel (1004).")?,
+        find(moyu::READ).ok_or("Missing MoYu read channel (1002).")?,
+    ]))
+}
+
+#[test]
+fn moyu_needs_all_three_notifications_and_decodes_turns_first() {
+    let channel = |uuid: &str| Characteristic {
+        uuid: uuid.parse().unwrap(),
+        service_uuid: moyu::SERVICE.parse().unwrap(),
+        properties: CharPropFlags::NOTIFY,
+        descriptors: Default::default(),
+    };
+    let mut chars = std::collections::BTreeSet::new();
+    assert!(moyu_channels(&chars).unwrap().is_none());
+    chars.insert(channel(moyu::TURN));
+    assert!(moyu_channels(&chars).is_err());
+    chars.insert(channel(moyu::GYRO));
+    assert!(moyu_channels(&chars).is_err());
+    chars.insert(channel(moyu::READ));
+    assert_eq!(
+        moyu_channels(&chars)
+            .unwrap()
+            .unwrap()
+            .map(|c| c.uuid.to_string()),
+        [moyu::TURN, moyu::GYRO, moyu::READ]
+    );
+}
+
 async fn open_sensor(
     p: &Peripheral,
     address: String,
@@ -280,11 +324,14 @@ async fn open_sensor(
     }
     p.discover_services().await.map_err(error)?;
     let characteristics = p.characteristics();
-    let turn = characteristics
-        .iter()
-        .find(|c| c.service_uuid.to_string() == moyu::SERVICE && c.uuid.to_string() == moyu::TURN);
-    let (sensor, notify) = if let Some(turn) = turn {
-        (Sensor::Moyu(moyu::Decoder::default()), turn)
+    let packets = p.notifications().await.map_err(error)?;
+    let (sensor, notify) = if let Some(channels) = moyu_channels(&characteristics)? {
+        for channel in channels {
+            p.subscribe(channel)
+                .await
+                .map_err(|e| format!("Could not enable MoYu channel {}: {e}", channel.uuid))?;
+        }
+        (Sensor::Moyu(moyu::Decoder::default()), channels[0])
     } else {
         let find = |id: &str| {
             characteristics
@@ -295,13 +342,10 @@ async fn open_sensor(
         let notify = find(gan::NOTIFY)?;
         let write = find(gan::WRITE)?;
         let protocol = Box::new(gan_protocol(p, address).await?);
+        p.subscribe(notify).await.map_err(error)?;
+        request_state(p, write, &protocol).await?;
         (Sensor::Gan(protocol, write.clone()), notify)
     };
-    let packets = p.notifications().await.map_err(error)?;
-    p.subscribe(notify).await.map_err(error)?;
-    if let Sensor::Gan(protocol, write) = &sensor {
-        request_state(p, write, protocol).await?;
-    }
     let id = notify.uuid;
     let packets =
         packets.filter_map(move |msg| std::future::ready((msg.uuid == id).then_some(msg.value)));
